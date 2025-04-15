@@ -1,7 +1,6 @@
-import { users, type User, type InsertUser, type Session, type InsertSession, type Message, type InsertMessage, type Feedback, type InsertFeedback } from "@shared/schema";
-
-// modify the interface with any CRUD methods
-// you might need
+import { users, sessions, messages, feedback, type User, type InsertUser, type Session, type InsertSession, type Message, type InsertMessage, type Feedback, type InsertFeedback } from "@shared/schema";
+import { db } from "./db";
+import { eq, asc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -22,7 +21,98 @@ export interface IStorage {
   getFeedbackBySessionId(sessionId: number): Promise<Feedback | undefined>;
 }
 
-export class MemStorage implements IStorage {
+// Database implementation of storage
+export class DatabaseStorage implements IStorage {
+  // User methods
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  // Session methods
+  async createSession(insertSession: InsertSession): Promise<Session> {
+    const [session] = await db
+      .insert(sessions)
+      .values({
+        ...insertSession,
+        startTime: new Date(),
+        endTime: null,
+        duration: null,
+      })
+      .returning();
+    return session;
+  }
+
+  async getSession(id: number): Promise<Session | undefined> {
+    const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
+    return session;
+  }
+
+  async updateSession(id: number, data: Partial<Session>): Promise<Session | undefined> {
+    const [updatedSession] = await db
+      .update(sessions)
+      .set(data)
+      .where(eq(sessions.id, id))
+      .returning();
+    return updatedSession;
+  }
+
+  // Message methods
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const [message] = await db
+      .insert(messages)
+      .values({
+        ...insertMessage,
+        timestamp: new Date(),
+      })
+      .returning();
+    return message;
+  }
+
+  async getMessagesBySessionId(sessionId: number): Promise<Message[]> {
+    return await db
+      .select()
+      .from(messages)
+      .where(eq(messages.sessionId, sessionId))
+      .orderBy(asc(messages.timestamp));
+  }
+
+  // Feedback methods
+  async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
+    const [feedbackRecord] = await db
+      .insert(feedback)
+      .values({
+        ...insertFeedback,
+        timestamp: new Date(),
+      })
+      .returning();
+    return feedbackRecord;
+  }
+
+  async getFeedbackBySessionId(sessionId: number): Promise<Feedback | undefined> {
+    const [feedbackRecord] = await db
+      .select()
+      .from(feedback)
+      .where(eq(feedback.sessionId, sessionId));
+    return feedbackRecord;
+  }
+}
+
+// Keep the in-memory storage for reference
+class MemStorage implements IStorage {
   private users: Map<number, User>;
   private sessions: Map<number, Session>;
   private messages: Map<number, Message>;
@@ -124,4 +214,5 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Use database storage
+export const storage = new DatabaseStorage();
