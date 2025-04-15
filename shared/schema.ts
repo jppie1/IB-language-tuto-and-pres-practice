@@ -1,0 +1,95 @@
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+
+// Conversation sessions
+export const sessions = pgTable("sessions", {
+  id: serial("id").primaryKey(),
+  topic: text("topic").notNull(),
+  startTime: timestamp("start_time").notNull().defaultNow(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"), // in seconds
+  userId: integer("user_id").references(() => users.id),
+});
+
+export const insertSessionSchema = createInsertSchema(sessions).pick({
+  topic: true,
+  userId: true,
+});
+
+export type InsertSession = z.infer<typeof insertSessionSchema>;
+export type Session = typeof sessions.$inferSelect;
+
+// Messages within a conversation
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").references(() => sessions.id).notNull(),
+  content: text("content").notNull(),
+  isAI: boolean("is_ai").notNull(), // true if AI message, false if student
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const insertMessageSchema = createInsertSchema(messages).pick({
+  sessionId: true,
+  content: true,
+  isAI: true,
+});
+
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type Message = typeof messages.$inferSelect;
+
+// Feedback for sessions
+export const feedback = pgTable("feedback", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").references(() => sessions.id).notNull(),
+  grammar: text("grammar"),
+  fluency: text("fluency"),
+  vocabulary: text("vocabulary"),
+  structure: text("structure"),
+  overallAssessment: text("overall_assessment"),
+  modelAnswer: text("model_answer"),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const insertFeedbackSchema = createInsertSchema(feedback).omit({
+  id: true,
+  timestamp: true,
+});
+
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type Feedback = typeof feedback.$inferSelect;
+
+// For the API routes
+export const validateApiKeySchema = z.object({
+  apiKey: z.string().min(1, "API key is required")
+});
+
+export type ValidateApiKey = z.infer<typeof validateApiKeySchema>;
+
+export const sendMessageSchema = z.object({
+  sessionId: z.number().optional(),
+  message: z.string().min(1, "Message cannot be empty"),
+  topic: z.string().optional()
+});
+
+export type SendMessage = z.infer<typeof sendMessageSchema>;
+
+export const endSessionSchema = z.object({
+  sessionId: z.number()
+});
+
+export type EndSession = z.infer<typeof endSessionSchema>;

@@ -1,0 +1,266 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { openaiService } from "./openai";
+import { z } from "zod";
+import { validateApiKeySchema, sendMessageSchema, endSessionSchema } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // OpenAI API key validation
+  app.post("/api/validate-api-key", async (req: Request, res: Response) => {
+    try {
+      const { apiKey } = validateApiKeySchema.parse(req.body);
+      
+      const isValid = await openaiService.validateAPIKey(apiKey);
+      
+      if (isValid) {
+        return res.status(200).json({ valid: true, message: "API key is valid" });
+      } else {
+        return res.status(400).json({ valid: false, message: "Invalid API key" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      return res.status(500).json({ error: "Failed to validate API key" });
+    }
+  });
+
+  // Create a new session
+  app.post("/api/sessions", async (req: Request, res: Response) => {
+    try {
+      const { topic } = req.body;
+      
+      if (!topic || typeof topic !== "string") {
+        return res.status(400).json({ error: "Topic is required" });
+      }
+      
+      // Create an anonymous user if one doesn't exist
+      let userId = 1; // Default anonymous user
+      
+      const existingUser = await storage.getUserByUsername("anonymous");
+      if (!existingUser) {
+        const user = await storage.createUser({
+          username: "anonymous",
+          password: "anonymous"
+        });
+        userId = user.id;
+      } else {
+        userId = existingUser.id;
+      }
+      
+      const session = await storage.createSession({
+        topic,
+        userId
+      });
+      
+      // Generate initial prompt based on topic
+      const initialPrompt = await openaiService.generateInitialPrompt(topic);
+      
+      // Save AI's initial message
+      const initialMessage = await storage.createMessage({
+        sessionId: session.id,
+        content: initialPrompt,
+        isAI: true
+      });
+      
+      return res.status(201).json({ 
+        session, 
+        initialMessage 
+      });
+    } catch (error) {
+      console.error("Error creating session:", error);
+      return res.status(500).json({ error: "Failed to create session" });
+    }
+  });
+
+  // Send a message in a conversation
+  app.post("/api/messages", async (req: Request, res: Response) => {
+    try {
+      const { sessionId, message, topic } = sendMessageSchema.parse(req.body);
+      
+      if (!openaiService.isInitialized()) {
+        return res.status(400).json({ error: "OpenAI API key not provided" });
+      }
+      
+      let currentSessionId = sessionId;
+      
+      // If no sessionId is provided, create a new session
+      if (!currentSessionId && topic) {
+        // Create anonymous user if needed
+        let userId = 1;
+        const existingUser = await storage.getUserByUsername("anonymous");
+        if (!existingUser) {
+          const user = await storage.createUser({
+            username: "anonymous",
+            password: "anonymous"
+          });
+          userId = user.id;
+        } else {
+          userId = existingUser.id;
+        }
+        
+        // Create new session
+        const newSession = await storage.createSession({
+          topic,
+          userId
+        });
+        
+        currentSessionId = newSession.id;
+      }
+      
+      if (!currentSessionId) {
+        return res.status(400).json({ error: "SessionId or topic must be provided" });
+      }
+      
+      // Get session to verify it exists
+      const session = await storage.getSession(currentSessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
+      // Create student message
+      const studentMessage = await storage.createMessage({
+        sessionId: currentSessionId,
+        content: message,
+        isAI: false
+      });
+      
+      // Get conversation history
+      const allMessages = await storage.getMessagesBySessionId(currentSessionId);
+      
+      // Format messages for OpenAI
+      const conversationHistory = allMessages.map(msg => ({
+        role: msg.isAI ? "assistant" as const : "user" as const,
+        content: msg.content
+      }));
+      
+      // Generate AI response
+      const aiResponseContent = await openaiService.generateResponse(
+        message,
+        conversationHistory
+      );
+      
+      // Save AI response
+      const aiMessage = await storage.createMessage({
+        sessionId: currentSessionId,
+        content: aiResponseContent,
+        isAI: true
+      });
+      
+      return res.status(200).json({
+        studentMessage,
+        aiMessage,
+        sessionId: currentSessionId
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      console.error("Error sending message:", error);
+      return res.status(500).json({ error: "Failed to process message" });
+    }
+  });
+
+  // End session and generate feedback
+  app.post("/api/sessions/end", async (req: Request, res: Response) => {
+    try {
+      const { sessionId } = endSessionSchema.parse(req.body);
+      
+      // Get session
+      const session = await storage.getSession(sessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
+      // Calculate duration
+      const endTime = new Date();
+      const duration = Math.floor((endTime.getTime() - session.startTime.getTime()) / 1000); // in seconds
+      
+      // Update session
+      await storage.updateSession(sessionId, {
+        endTime,
+        duration
+      });
+      
+      // Get conversation history
+      const messages = await storage.getMessagesBySessionId(sessionId);
+      
+      if (messages.length < 2) {
+        return res.status(400).json({ 
+          error: "Conversation too short to generate feedback" 
+        });
+      }
+      
+      // Format messages for OpenAI
+      const conversationHistory = messages.map(msg => ({
+        role: msg.isAI ? "assistant" as const : "user" as const,
+        content: msg.content
+      }));
+      
+      // Generate feedback
+      const aiFeedback = await openaiService.generateFeedback(
+        conversationHistory,
+        session.topic
+      );
+      
+      // Save feedback
+      const feedback = await storage.createFeedback({
+        sessionId,
+        grammar: aiFeedback.grammar,
+        fluency: aiFeedback.fluency,
+        vocabulary: aiFeedback.vocabulary,
+        structure: aiFeedback.structure,
+        overallAssessment: aiFeedback.overallAssessment,
+        modelAnswer: aiFeedback.modelAnswer
+      });
+      
+      return res.status(200).json({
+        session: {
+          ...session,
+          endTime,
+          duration
+        },
+        feedback,
+        messages
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      console.error("Error ending session:", error);
+      return res.status(500).json({ error: "Failed to end session and generate feedback" });
+    }
+  });
+
+  // Get session data with messages and feedback
+  app.get("/api/sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      
+      if (isNaN(sessionId)) {
+        return res.status(400).json({ error: "Invalid session ID" });
+      }
+      
+      const session = await storage.getSession(sessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
+      const messages = await storage.getMessagesBySessionId(sessionId);
+      const feedback = await storage.getFeedbackBySessionId(sessionId);
+      
+      return res.status(200).json({
+        session,
+        messages,
+        feedback
+      });
+    } catch (error) {
+      console.error("Error getting session:", error);
+      return res.status(500).json({ error: "Failed to get session data" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

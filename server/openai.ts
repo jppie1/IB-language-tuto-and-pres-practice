@@ -1,0 +1,158 @@
+import OpenAI from "openai";
+
+// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+const OPENAI_MODEL = "gpt-4o";
+
+export interface AIFeedback {
+  grammar: string;
+  fluency: string;
+  vocabulary: string;
+  structure: string;
+  overallAssessment: string;
+  modelAnswer: string;
+}
+
+class OpenAIService {
+  private client: OpenAI | null = null;
+
+  initialize(apiKey: string) {
+    this.client = new OpenAI({ apiKey });
+  }
+
+  isInitialized(): boolean {
+    return this.client !== null;
+  }
+
+  async validateAPIKey(apiKey: string): Promise<boolean> {
+    try {
+      const tempClient = new OpenAI({ apiKey });
+      // Make a small, inexpensive request to validate the API key
+      await tempClient.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [{ role: "user", content: "Test" }],
+        max_tokens: 5
+      });
+      
+      // If no error, the API key is valid
+      this.client = tempClient;
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async generateResponse(
+    message: string, 
+    conversationHistory: { role: "user" | "assistant"; content: string }[]
+  ): Promise<string> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+
+    const systemPrompt = `
+    You are an IB English B teacher having a conversation with a student. 
+    Your goal is to help them practice their English speaking skills for their IB exam.
+    Ask natural follow-up questions based on what the student says.
+    Be encouraging but also challenging. Create an authentic conversational experience.
+    Your responses should be concise (1-3 short paragraphs) and conversational in tone.
+    Do not evaluate the student's responses yet - save feedback for the end of the conversation.
+    `;
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...conversationHistory,
+          { role: "user", content: message }
+        ]
+      });
+
+      return response.choices[0].message.content || "I'm sorry, I couldn't generate a response.";
+    } catch (error) {
+      console.error("Error generating response from OpenAI:", error);
+      throw new Error("Failed to generate AI response. Please try again.");
+    }
+  }
+
+  async generateInitialPrompt(topic: string): Promise<string> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+
+    const systemPrompt = `
+    You are an IB English B teacher starting a conversation with a student on the topic: "${topic}".
+    Create a friendly, engaging opening question to begin the conversation.
+    The question should be relatively simple but open-ended to encourage the student to speak.
+    Your response should be concise (1-2 sentences) and conversational in tone.
+    `;
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Start a conversation about the topic: ${topic}` }
+        ]
+      });
+
+      return response.choices[0].message.content || "Hello! Let's start our conversation. Could you tell me a bit about yourself?";
+    } catch (error) {
+      console.error("Error generating initial prompt from OpenAI:", error);
+      throw new Error("Failed to generate conversation starter. Please try again.");
+    }
+  }
+
+  async generateFeedback(
+    conversationHistory: { role: "user" | "assistant"; content: string }[],
+    topic: string
+  ): Promise<AIFeedback> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+
+    const systemPrompt = `
+    You are an experienced IB English B examiner tasked with providing detailed feedback on a student's speaking practice.
+    Analyze the conversation and provide constructive feedback in the following areas:
+    
+    1. Grammar: Assess the student's grammatical accuracy, highlighting strengths and areas for improvement.
+    2. Fluency: Evaluate how smoothly and naturally the student speaks, including pace and hesitation.
+    3. Vocabulary: Comment on the range and appropriateness of vocabulary used.
+    4. Structure (REE): Assess how well the student follows the Response-Explain-Example structure in their answers.
+    5. Overall Assessment: Provide a summarized assessment of the student's performance.
+    6. Model Answer: Create an exemplary response to one of the questions discussed in the conversation, following ideal REE structure.
+    
+    Format your response as a JSON object with these fields: grammar, fluency, vocabulary, structure, overallAssessment, and modelAnswer.
+    Make your feedback specific, constructive, and actionable.
+    For each category, note both strengths and areas for improvement.
+    `;
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...conversationHistory,
+          { 
+            role: "user", 
+            content: `Please provide detailed feedback on my speaking practice about "${topic}". Format your response as JSON.` 
+          }
+        ],
+        response_format: { type: "json_object" }
+      });
+
+      const content = response.choices[0].message.content;
+      if (!content) {
+        throw new Error("No content in response");
+      }
+      
+      const parsedFeedback = JSON.parse(content) as AIFeedback;
+      return parsedFeedback;
+    } catch (error) {
+      console.error("Error generating feedback from OpenAI:", error);
+      throw new Error("Failed to generate feedback. Please try again.");
+    }
+  }
+}
+
+export const openaiService = new OpenAIService();

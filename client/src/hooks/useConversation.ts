@@ -1,0 +1,489 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useSpeechRecognition } from './useSpeechRecognition';
+import { useSpeechSynthesis } from './useSpeechSynthesis';
+import { apiRequest } from '@/lib/queryClient';
+import { useMutation } from '@tanstack/react-query';
+import { formatTranscript, formatTime, buildTranscriptFeedback } from '@/lib/conversationUtils';
+import { ibTopics } from '@/lib/ibTopics';
+import { useToast } from '@/hooks/use-toast';
+
+// Types
+interface Message {
+  id: number;
+  content: string;
+  isAI: boolean;
+  timestamp: Date;
+}
+
+interface Session {
+  id: number;
+  topic: string;
+  startTime: string;
+  endTime?: string;
+  duration?: number;
+}
+
+interface Feedback {
+  id: number;
+  sessionId: number;
+  grammar: string;
+  fluency: string;
+  vocabulary: string;
+  structure: string;
+  overallAssessment: string;
+  modelAnswer: string;
+  timestamp: Date;
+}
+
+interface AppSettings {
+  apiKey: string;
+  model: string;
+  voice: string;
+  speechRate: number;
+  showTimer: boolean;
+  showTranscript: boolean;
+}
+
+export function useConversation() {
+  // State
+  const [session, setSession] = useState<Session | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [topic, setTopic] = useState<string>('');
+  const [apiKey, setApiKey] = useState<string>('');
+  const [apiKeyValidationResult, setApiKeyValidationResult] = useState<{ valid: boolean; message: string } | null>(null);
+  const [transcript, setTranscript] = useState<string>('');
+  const [showingTranscript, setShowingTranscript] = useState<boolean>(true);
+  const [transcriptFeedback, setTranscriptFeedback] = useState<string>('');
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [settings, setSettings] = useState<AppSettings>({
+    apiKey: '',
+    model: 'gpt-4o',
+    voice: 'female',
+    speechRate: 1,
+    showTimer: true,
+    showTranscript: true,
+  });
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [timer, setTimer] = useState<string>('00:00');
+  const [sessionDuration, setSessionDuration] = useState<string>('00:00');
+  
+  // References
+  const startTimeRef = useRef<Date | null>(null);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const sessionIdRef = useRef<number | null>(null);
+  
+  // Hooks
+  const { toast } = useToast();
+  
+  // Speech hooks
+  const { 
+    transcript: recognitionTranscript, 
+    isListening, 
+    startListening, 
+    stopListening, 
+    resetTranscript,
+    browserSupportsSpeechRecognition
+  } = useSpeechRecognition({
+    continuous: true,
+    onResult: (result) => {
+      // We'll process this when the user stops speaking
+    },
+  });
+  
+  const {
+    speak,
+    cancel,
+    speaking,
+    supported: speechSynthesisSupported,
+    voices
+  } = useSpeechSynthesis({
+    rate: settings.speechRate,
+  });
+  
+  // Set up the preferred voice based on settings
+  useEffect(() => {
+    if (voices.length > 0) {
+      const preferredVoice = voices.find(voice => 
+        voice.lang.includes('en-') && 
+        ((settings.voice === 'female' && voice.name.includes('Female')) ||
+         (settings.voice === 'male' && voice.name.includes('Male')))
+      );
+      
+      if (preferredVoice) {
+        speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance();
+        utterance.voice = preferredVoice;
+        speechSynthesis.speak(utterance);
+        speechSynthesis.cancel();
+      }
+    }
+  }, [voices, settings.voice]);
+
+  // Update speech rate when settings change
+  useEffect(() => {
+    if (speechSynthesisSupported) {
+      const utterance = new SpeechSynthesisUtterance();
+      utterance.rate = settings.speechRate;
+      speechSynthesis.speak(utterance);
+      speechSynthesis.cancel();
+    }
+  }, [settings.speechRate, speechSynthesisSupported]);
+  
+  // Mutations
+  const validateApiKeyMutation = useMutation({
+    mutationFn: async (apiKey: string) => {
+      const response = await apiRequest('POST', '/api/validate-api-key', { apiKey });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setApiKeyValidationResult({ valid: data.valid, message: data.message });
+      if (data.valid) {
+        setApiKey(apiKey);
+        setSettings(prev => ({ ...prev, apiKey }));
+        localStorage.setItem('openai_api_key', apiKey);
+      }
+    },
+    onError: (error) => {
+      setApiKeyValidationResult({ valid: false, message: 'Failed to validate API key' });
+      console.error('API key validation error:', error);
+    }
+  });
+  
+  const startSessionMutation = useMutation({
+    mutationFn: async (topic: string) => {
+      const response = await apiRequest('POST', '/api/sessions', { topic });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const { session, initialMessage } = data;
+      setSession(session);
+      sessionIdRef.current = session.id;
+      setTopic(session.topic);
+      setMessages([initialMessage]);
+      
+      // Start timer
+      startTimeRef.current = new Date();
+      startTimer();
+      
+      // Speak the initial message
+      if (settings.voice) {
+        speak(initialMessage.content);
+      }
+      
+      // Format the transcript
+      updateTranscript([initialMessage]);
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to start conversation session. Please try again."
+      });
+      console.error('Start session error:', error);
+    }
+  });
+  
+  const sendMessageMutation = useMutation({
+    mutationFn: async ({ message, sessionId, topic }: { message: string; sessionId?: number; topic?: string }) => {
+      const response = await apiRequest('POST', '/api/messages', {
+        message,
+        sessionId,
+        topic
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const { studentMessage, aiMessage, sessionId } = data;
+      
+      if (!sessionIdRef.current) {
+        sessionIdRef.current = sessionId;
+      }
+      
+      setMessages(prev => [...prev, studentMessage, aiMessage]);
+      setIsProcessing(false);
+      
+      // Speak the AI response
+      if (settings.voice) {
+        speak(aiMessage.content);
+      }
+      
+      // Update transcript
+      updateTranscript([...messages, studentMessage, aiMessage]);
+    },
+    onError: (error) => {
+      setIsProcessing(false);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to process your message. Please try again."
+      });
+      console.error('Send message error:', error);
+    }
+  });
+  
+  const endSessionMutation = useMutation({
+    mutationFn: async (sessionId: number) => {
+      const response = await apiRequest('POST', '/api/sessions/end', { sessionId });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const { session, feedback, messages: allMessages } = data;
+      
+      stopTimer();
+      setFeedback(feedback);
+      setSessionDuration(formatTime(session.duration || 0));
+      
+      // Format full transcript and feedback
+      updateTranscript(allMessages);
+      
+      // Generate feedback preview for the transcript panel
+      setTranscriptFeedback(buildTranscriptFeedback(feedback));
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to end session and generate feedback. Please try again."
+      });
+      console.error('End session error:', error);
+    }
+  });
+  
+  // Timer functions
+  const startTimer = useCallback(() => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+    }
+    
+    startTimeRef.current = new Date();
+    
+    timerIntervalRef.current = setInterval(() => {
+      if (!startTimeRef.current || isPaused) return;
+      
+      const now = new Date();
+      const elapsed = Math.floor((now.getTime() - startTimeRef.current.getTime()) / 1000);
+      setTimer(formatTime(elapsed));
+      
+      // Auto-end session after 10 minutes
+      if (elapsed >= 600) { // 10 minutes
+        endSession();
+      }
+    }, 1000);
+  }, [isPaused]);
+  
+  const stopTimer = useCallback(() => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+  }, []);
+  
+  const pauseTimer = useCallback(() => {
+    setIsPaused(true);
+  }, []);
+  
+  const resumeTimer = useCallback(() => {
+    setIsPaused(false);
+  }, []);
+  
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stopTimer();
+      if (speaking) {
+        cancel();
+      }
+    };
+  }, [stopTimer, cancel, speaking]);
+  
+  // Load API key from localStorage on mount
+  useEffect(() => {
+    const savedApiKey = localStorage.getItem('openai_api_key');
+    if (savedApiKey) {
+      setApiKey(savedApiKey);
+      setSettings(prev => ({ ...prev, apiKey: savedApiKey }));
+    }
+    
+    // Check for browser support
+    if (!browserSupportsSpeechRecognition) {
+      toast({
+        variant: "destructive",
+        title: "Browser Incompatibility",
+        description: "Your browser doesn't support speech recognition. Please use Chrome for the best experience."
+      });
+    }
+    
+    if (!speechSynthesisSupported) {
+      toast({
+        variant: "destructive",
+        title: "Browser Incompatibility",
+        description: "Your browser doesn't support speech synthesis. Please use Chrome for the best experience."
+      });
+    }
+  }, [browserSupportsSpeechRecognition, speechSynthesisSupported, toast]);
+  
+  // Helper functions
+  const updateTranscript = (messageList: Message[]) => {
+    const formattedTranscript = formatTranscript(messageList);
+    setTranscript(formattedTranscript);
+  };
+  
+  // Public API
+  const validateApiKey = async (key: string) => {
+    validateApiKeyMutation.mutate(key);
+    return validateApiKeyMutation.isSuccess;
+  };
+  
+  const startNewSession = async (
+    sessionTopic: string, 
+    key: string, 
+    spokenFeedback: boolean, 
+    writtenFeedback: boolean
+  ) => {
+    setApiKey(key);
+    setFeedback(null);
+    setMessages([]);
+    resetTranscript();
+    setTranscript('');
+    setTranscriptFeedback('');
+    
+    // Use a random topic if not provided
+    const topicToUse = sessionTopic || ibTopics[Math.floor(Math.random() * ibTopics.length)];
+    setTopic(topicToUse);
+    
+    // Start the session with the API
+    startSessionMutation.mutate(topicToUse);
+    
+    // Update settings
+    setSettings(prev => ({
+      ...prev,
+      apiKey: key
+    }));
+  };
+  
+  const startRecording = () => {
+    if (!isListening && !isProcessing) {
+      resetTranscript();
+      startListening();
+    }
+  };
+  
+  const stopRecording = () => {
+    if (isListening) {
+      stopListening();
+      setIsProcessing(true);
+      
+      // Use the transcript from speech recognition
+      const message = recognitionTranscript.trim();
+      
+      if (message) {
+        // Send the message to the API
+        sendMessageMutation.mutate({
+          message,
+          sessionId: sessionIdRef.current || undefined,
+          topic: !sessionIdRef.current ? topic : undefined
+        });
+      } else {
+        setIsProcessing(false);
+        toast({
+          title: "No speech detected",
+          description: "Please try speaking again.",
+        });
+      }
+    }
+  };
+  
+  const pauseSession = () => {
+    if (isPaused) {
+      resumeTimer();
+      toast({
+        title: "Conversation resumed",
+      });
+    } else {
+      pauseTimer();
+      toast({
+        title: "Conversation paused",
+        description: "Take your time to think before continuing.",
+      });
+    }
+  };
+  
+  const endSession = () => {
+    if (!sessionIdRef.current) return;
+    
+    // Stop recording and speech synthesis
+    if (isListening) {
+      stopListening();
+    }
+    
+    if (speaking) {
+      cancel();
+    }
+    
+    // End the session with the API
+    endSessionMutation.mutate(sessionIdRef.current);
+  };
+  
+  const showTranscript = () => {
+    setShowingTranscript(true);
+  };
+  
+  const showTranscriptFeedback = () => {
+    setShowingTranscript(false);
+  };
+  
+  const updateSettings = (newSettings: AppSettings) => {
+    setSettings(newSettings);
+    
+    // Save API key to localStorage
+    if (newSettings.apiKey) {
+      localStorage.setItem('openai_api_key', newSettings.apiKey);
+      setApiKey(newSettings.apiKey);
+    }
+  };
+  
+  const reset = () => {
+    setSession(null);
+    setMessages([]);
+    setFeedback(null);
+    resetTranscript();
+    setTranscript('');
+    setTranscriptFeedback('');
+    setTimer('00:00');
+    sessionIdRef.current = null;
+    stopTimer();
+  };
+  
+  return {
+    // State
+    session,
+    messages,
+    topic,
+    apiKey,
+    isValidatingApiKey: validateApiKeyMutation.isPending,
+    apiKeyValidationResult,
+    transcript,
+    transcriptFeedback,
+    showingTranscript,
+    feedback,
+    isProcessing,
+    isRecording: isListening,
+    isPaused,
+    timer,
+    sessionDuration,
+    settings,
+    
+    // Methods
+    validateApiKey,
+    startNewSession,
+    startRecording,
+    stopRecording,
+    pauseSession,
+    endSession,
+    showTranscript,
+    showTranscriptFeedback,
+    updateSettings,
+    reset,
+  };
+}
