@@ -4,8 +4,11 @@ import { storage } from "./storage";
 import { openaiService } from "./openai";
 import { z } from "zod";
 import { validateApiKeySchema, sendMessageSchema, endSessionSchema } from "@shared/schema";
+import { setupAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication routes and middleware
+  setupAuth(app);
   // OpenAI API key validation
   app.post("/api/validate-api-key", async (req: Request, res: Response) => {
     try {
@@ -35,18 +38,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Topic is required" });
       }
       
-      // Create an anonymous user if one doesn't exist
-      let userId = 1; // Default anonymous user
+      // Use the logged in user if available, otherwise create/use an anonymous user
+      let userId: number;
       
-      const existingUser = await storage.getUserByUsername("anonymous");
-      if (!existingUser) {
-        const user = await storage.createUser({
-          username: "anonymous",
-          password: "anonymous"
-        });
-        userId = user.id;
+      if (req.isAuthenticated() && req.user) {
+        userId = req.user.id;
       } else {
-        userId = existingUser.id;
+        // Create an anonymous user if one doesn't exist
+        const existingUser = await storage.getUserByUsername("anonymous");
+        if (!existingUser) {
+          const user = await storage.createUser({
+            username: "anonymous",
+            password: "anonymous"
+          });
+          userId = user.id;
+        } else {
+          userId = existingUser.id;
+        }
       }
       
       const session = await storage.createSession({
@@ -87,17 +95,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If no sessionId is provided, create a new session
       if (!currentSessionId && topic) {
-        // Create anonymous user if needed
-        let userId = 1;
-        const existingUser = await storage.getUserByUsername("anonymous");
-        if (!existingUser) {
-          const user = await storage.createUser({
-            username: "anonymous",
-            password: "anonymous"
-          });
-          userId = user.id;
+        // Use the logged in user if available, otherwise create/use an anonymous user
+        let userId: number;
+        
+        if (req.isAuthenticated() && req.user) {
+          userId = req.user.id;
         } else {
-          userId = existingUser.id;
+          // Create an anonymous user if one doesn't exist
+          const existingUser = await storage.getUserByUsername("anonymous");
+          if (!existingUser) {
+            const user = await storage.createUser({
+              username: "anonymous",
+              password: "anonymous"
+            });
+            userId = user.id;
+          } else {
+            userId = existingUser.id;
+          }
         }
         
         // Create new session
@@ -247,6 +261,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Session not found" });
       }
       
+      // Optional: Add authorization check to ensure the user can access this session
+      if (req.isAuthenticated() && req.user && req.user.id !== session.userId) {
+        return res.status(403).json({ error: "You don't have permission to access this session" });
+      }
+      
       const messages = await storage.getMessagesBySessionId(sessionId);
       const feedback = await storage.getFeedbackBySessionId(sessionId);
       
@@ -258,6 +277,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting session:", error);
       return res.status(500).json({ error: "Failed to get session data" });
+    }
+  });
+  
+  // Get all sessions for the logged in user
+  app.get("/api/my-sessions", async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "You must be logged in to view your sessions" });
+      }
+      
+      const userId = req.user!.id;
+      const sessions = await storage.getSessionsByUserId(userId);
+      
+      return res.status(200).json({ sessions });
+    } catch (error) {
+      console.error("Error getting user sessions:", error);
+      return res.status(500).json({ error: "Failed to get user sessions" });
     }
   });
 
