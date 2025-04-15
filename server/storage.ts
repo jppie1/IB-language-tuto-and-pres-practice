@@ -10,6 +10,7 @@ export interface IStorage {
   // Session methods
   createSession(session: InsertSession): Promise<Session>;
   getSession(id: number): Promise<Session | undefined>;
+  getSessionsByUserId(userId: number): Promise<Session[]>;
   updateSession(id: number, data: Partial<Session>): Promise<Session | undefined>;
   
   // Message methods
@@ -48,6 +49,7 @@ export class DatabaseStorage implements IStorage {
       .insert(sessions)
       .values({
         ...insertSession,
+        userId: insertSession.userId || null, // Ensure userId is never undefined
         startTime: new Date(),
         endTime: null,
         duration: null,
@@ -59,6 +61,14 @@ export class DatabaseStorage implements IStorage {
   async getSession(id: number): Promise<Session | undefined> {
     const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
     return session;
+  }
+  
+  async getSessionsByUserId(userId: number): Promise<Session[]> {
+    return await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.userId, userId))
+      .orderBy(asc(sessions.startTime));
   }
 
   async updateSession(id: number, data: Partial<Session>): Promise<Session | undefined> {
@@ -96,6 +106,13 @@ export class DatabaseStorage implements IStorage {
       .insert(feedback)
       .values({
         ...insertFeedback,
+        // Ensure all feedback fields are never undefined
+        grammar: insertFeedback.grammar || null,
+        fluency: insertFeedback.fluency || null,
+        vocabulary: insertFeedback.vocabulary || null,
+        structure: insertFeedback.structure || null,
+        overallAssessment: insertFeedback.overallAssessment || null,
+        modelAnswer: insertFeedback.modelAnswer || null,
         timestamp: new Date(),
       })
       .returning();
@@ -157,6 +174,7 @@ class MemStorage implements IStorage {
     const session: Session = {
       ...insertSession,
       id,
+      userId: insertSession.userId || null, // Ensure userId is never undefined
       startTime: new Date(),
       endTime: null,
       duration: null,
@@ -167,6 +185,12 @@ class MemStorage implements IStorage {
 
   async getSession(id: number): Promise<Session | undefined> {
     return this.sessions.get(id);
+  }
+  
+  async getSessionsByUserId(userId: number): Promise<Session[]> {
+    return Array.from(this.sessions.values())
+      .filter(session => session.userId === userId)
+      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }
 
   async updateSession(id: number, data: Partial<Session>): Promise<Session | undefined> {
@@ -201,6 +225,13 @@ class MemStorage implements IStorage {
     const id = this.currentFeedbackId++;
     const feedback: Feedback = {
       ...insertFeedback,
+      // Ensure all feedback fields are never undefined
+      grammar: insertFeedback.grammar || null,
+      fluency: insertFeedback.fluency || null,
+      vocabulary: insertFeedback.vocabulary || null,
+      structure: insertFeedback.structure || null,
+      overallAssessment: insertFeedback.overallAssessment || null,
+      modelAnswer: insertFeedback.modelAnswer || null,
       id,
       timestamp: new Date(),
     };
