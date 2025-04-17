@@ -30,6 +30,15 @@ export default function SetupSection({
   
   // Check if the environment API key is available
   const envApiKey = useEnvironmentApiKey();
+  
+  // Debug environment API key state
+  useEffect(() => {
+    console.log('Environment API key state:', {
+      isLoading: envApiKey.isLoading,
+      isValid: envApiKey.isValid,
+      error: envApiKey.error
+    });
+  }, [envApiKey.isLoading, envApiKey.isValid, envApiKey.error]);
 
   const handleTopicSelection = (topic: string) => {
     setSelectedTopic(topic);

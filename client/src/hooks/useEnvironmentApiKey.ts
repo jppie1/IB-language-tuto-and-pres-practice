@@ -15,6 +15,7 @@ export function useEnvironmentApiKey() {
         const response = await apiRequest('GET', '/api/check-api-key');
         const data = await response.json();
         
+        console.log('Environment API key check:', data);
         setIsValid(data.valid);
         setError(data.valid ? null : 'No valid API key available');
       } catch (err) {
