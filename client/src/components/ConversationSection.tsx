@@ -64,8 +64,14 @@ export default function ConversationSection({
               <span id="conversationTimer" className="text-secondary-600 font-medium mr-3">{timer}</span>
               {isRecording && (
                 <span id="recordingIndicator" className="flex items-center">
-                  <span className="h-3 w-3 bg-danger-500 rounded-full pulse-animation mr-1"></span>
+                  <span className="h-3 w-3 bg-danger-500 rounded-full animate-pulse mr-1"></span>
                   <span className="text-sm text-danger-500">Recording</span>
+                </span>
+              )}
+              {isProcessing && (
+                <span id="processingIndicator" className="flex items-center ml-2">
+                  <span className="h-3 w-3 bg-blue-500 rounded-full animate-spin mr-1"></span>
+                  <span className="text-sm text-blue-500">Processing</span>
                 </span>
               )}
             </div>

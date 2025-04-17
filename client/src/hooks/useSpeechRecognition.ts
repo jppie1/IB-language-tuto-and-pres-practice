@@ -81,7 +81,12 @@ export function useSpeechRecognition({
   }, [continuous, interimResults, onResult, onEnd, onError]);
   
   const startListening = useCallback(() => {
-    if (!recognitionRef.current) return;
+    if (!recognitionRef.current) {
+      console.warn('No speech recognition available - using fallback input mode');
+      setIsListening(true);
+      if (onStart) onStart();
+      return;
+    }
     
     try {
       recognitionRef.current.start();
@@ -89,18 +94,31 @@ export function useSpeechRecognition({
       if (onStart) onStart();
     } catch (error) {
       console.error('Error starting speech recognition:', error);
+      // Set listening to true anyway, so we can at least show the UI elements
+      setIsListening(true);
+      if (onStart) onStart();
     }
   }, [onStart]);
   
   const stopListening = useCallback(() => {
-    if (!recognitionRef.current) return;
+    if (!recognitionRef.current) {
+      console.warn('No speech recognition available - ending fallback input mode');
+      setIsListening(false);
+      if (onEnd) onEnd();
+      return;
+    }
     
     try {
       recognitionRef.current.stop();
+      // Sometimes the onEnd event doesn't fire in some browsers, so we'll force it
+      setIsListening(false);
     } catch (error) {
       console.error('Error stopping speech recognition:', error);
+      // Ensure we end the listening state even if there's an error
+      setIsListening(false);
+      if (onEnd) onEnd();
     }
-  }, []);
+  }, [onEnd]);
   
   const resetTranscript = useCallback(() => {
     setTranscript('');
