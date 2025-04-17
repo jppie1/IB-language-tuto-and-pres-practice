@@ -39,6 +39,16 @@ export default function SetupSection({
       error: envApiKey.error
     });
   }, [envApiKey.isLoading, envApiKey.isValid, envApiKey.error]);
+  
+  // Set a random topic on component mount
+  useEffect(() => {
+    if (topicSelectionMethod === "random") {
+      const randomIndex = Math.floor(Math.random() * ibTopics.length);
+      const randomTopic = ibTopics[randomIndex];
+      console.log("Initial random topic selected:", randomTopic);
+      setSelectedTopic(randomTopic);
+    }
+  }, []);
 
   const handleTopicSelection = (topic: string) => {
     setSelectedTopic(topic);
@@ -124,6 +134,14 @@ export default function SetupSection({
                 Choose Topic
               </Button>
             </div>
+            
+            {topicSelectionMethod === "random" && selectedTopic && (
+              <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
+                <p className="text-lg font-medium text-blue-800">
+                  Selected Random Topic: <span className="font-bold">{selectedTopic}</span>
+                </p>
+              </div>
+            )}
             
             {topicSelectionMethod === "choose" && (
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -218,14 +236,15 @@ export default function SetupSection({
             </div>
           )}
           
-          <div className="flex justify-end">
+          <div className="mt-6 flex justify-center">
             <Button
               id="startSessionBtn"
               onClick={handleStartSession}
               disabled={topicSelectionMethod === "choose" && !selectedTopic}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+              size="lg"
             >
-              Start Practice Session
+              🎙️ START PRACTICE SESSION
             </Button>
           </div>
           
