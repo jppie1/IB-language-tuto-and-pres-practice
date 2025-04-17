@@ -21,6 +21,7 @@ interface Session {
   startTime: string;
   endTime?: string;
   duration?: number;
+  paused?: boolean;
 }
 
 interface Feedback {

@@ -113,24 +113,39 @@ export default function ConversationSection({
           
           {/* Conversation Controls */}
           <div className="p-4 border-t border-secondary-200">
-            {/* Text Input Fallback (only shown when recording or processing) */}
-            {isRecording && (
-              <div className="mb-4">
-                <div className="relative">
-                  <textarea
-                    id="textInputFallback"
-                    className="w-full p-3 border border-secondary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                    placeholder="Type your message here if voice recording doesn't work..."
-                    rows={3}
-                  ></textarea>
-                  <div className="absolute bottom-2 right-2">
-                    <div className="text-xs text-secondary-500">
-                      Fallback text input (in case voice doesn't work)
-                    </div>
+            {/* Text Input Fallback (always shown, but emphasized when recording) */}
+            <div className="mb-4">
+              <div className="relative">
+                <textarea
+                  id="textInputFallback"
+                  className={`w-full p-3 border rounded-md focus:ring-primary-500 focus:border-primary-500 ${
+                    isRecording 
+                      ? "border-primary-400 bg-primary-50" 
+                      : "border-secondary-300 bg-white"
+                  }`}
+                  placeholder={isRecording ? "Speak or type your response here..." : "You'll be able to type here when recording starts..."}
+                  rows={3}
+                  disabled={!isRecording}
+                ></textarea>
+                <div className="absolute bottom-2 right-2">
+                  <div className={`text-xs ${isRecording ? "text-primary-600 font-medium" : "text-secondary-500"}`}>
+                    {isRecording ? "✏️ Type here if voice isn't working" : "Start recording to respond"}
                   </div>
                 </div>
               </div>
-            )}
+            </div>
+            
+            {/* Microphone permissions notice */}
+            <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-800">
+              <p className="font-semibold mb-1">📢 Microphone Access Required</p>
+              <p>For voice recognition to work, please ensure you:</p>
+              <ol className="list-decimal pl-5 my-2 space-y-1">
+                <li>Allow microphone access when prompted</li>
+                <li>Use Chrome for best compatibility</li>
+                <li>If you don't see a microphone prompt, check the icon in your browser's address bar</li>
+              </ol>
+              <p>If your voice isn't being captured, you can type your responses in the text area below.</p>
+            </div>
             
             <div id="conversationControls" className="flex flex-wrap items-center justify-center gap-4">
               {!isRecording ? (

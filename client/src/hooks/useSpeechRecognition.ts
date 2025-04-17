@@ -48,28 +48,56 @@ export function useSpeechRecognition({
     setBrowserSupportsSpeechRecognition(true);
     
     // Initialize recognition
+    console.log("Initializing speech recognition");
     const recognition = new SpeechRecognition();
     recognition.continuous = continuous;
     recognition.interimResults = interimResults;
     recognition.lang = 'en-US';
     
     recognition.onresult = (event: any) => {
+      console.log("Speech recognition result received");
       let currentTranscript = '';
       for (let i = 0; i < event.results.length; i++) {
         currentTranscript += event.results[i][0].transcript;
       }
+      console.log("Transcript:", currentTranscript);
       setTranscript(currentTranscript);
       if (onResult) onResult(currentTranscript);
     };
     
     recognition.onend = () => {
+      console.log("Speech recognition ended");
       setIsListening(false);
       if (onEnd) onEnd();
     };
     
     recognition.onerror = (event: any) => {
       console.error('Speech recognition error', event);
+      
+      // Help the user troubleshoot common issues
+      if (event.error === 'not-allowed') {
+        console.error("Microphone permission denied");
+        alert("Please allow microphone access for speech recognition to work. You may need to click the microphone icon in the browser address bar and enable it.");
+      } else if (event.error === 'no-speech') {
+        console.log("No speech detected");
+      } else if (event.error === 'audio-capture') {
+        console.error("No microphone found");
+        alert("No microphone found. Please check your microphone is connected and working.");
+      }
+      
       if (onError) onError(event);
+    };
+    
+    recognition.onaudiostart = () => {
+      console.log("Audio capturing started");
+    };
+    
+    recognition.onsoundstart = () => {
+      console.log("Sound detected");
+    };
+    
+    recognition.onspeechstart = () => {
+      console.log("Speech started");
     };
     
     recognitionRef.current = recognition;
