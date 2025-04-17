@@ -25,12 +25,15 @@ interface ConversationSectionProps {
   transcript: string;
   transcriptFeedback: string;
   showingTranscript: boolean;
+  micPermissionState: boolean | null;
+  browserSupport: boolean;
   onStartSpeaking: () => void;
   onStopSpeaking: () => void;
   onPauseConversation: () => void;
   onEndConversation: () => void;
   onShowTranscript: () => void;
   onShowFeedback: () => void;
+  onAllowMicrophone: () => void;
 }
 
 export default function ConversationSection({
@@ -43,12 +46,15 @@ export default function ConversationSection({
   transcript,
   transcriptFeedback,
   showingTranscript,
+  micPermissionState,
+  browserSupport,
   onStartSpeaking,
   onStopSpeaking,
   onPauseConversation,
   onEndConversation,
   onShowTranscript,
-  onShowFeedback
+  onShowFeedback,
+  onAllowMicrophone
 }: ConversationSectionProps) {
   return (
     <div className="flex flex-col lg:flex-row gap-6">
@@ -135,16 +141,48 @@ export default function ConversationSection({
               </div>
             </div>
             
-            {/* Microphone permissions notice */}
+            {/* Microphone permissions notice - changed depending on current state */}
             <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-800">
-              <p className="font-semibold mb-1">📢 Microphone Access Required</p>
-              <p>For voice recognition to work, please ensure you:</p>
-              <ol className="list-decimal pl-5 my-2 space-y-1">
-                <li>Allow microphone access when prompted</li>
-                <li>Use Chrome for best compatibility</li>
-                <li>If you don't see a microphone prompt, check the icon in your browser's address bar</li>
-              </ol>
-              <p>If your voice isn't being captured, you can type your responses in the text area below.</p>
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-semibold mb-1">📢 Microphone Access Required</p>
+                  <p>For voice recognition to work, please ensure you:</p>
+                  <ol className="list-decimal pl-5 my-2 space-y-1">
+                    <li>Allow microphone access when prompted</li>
+                    <li>Use Chrome for best compatibility</li>
+                    <li>If you don't see a microphone prompt, check the icon in your browser's address bar</li>
+                  </ol>
+                  <p>If your voice isn't being captured, you can type your responses in the text area above.</p>
+                </div>
+                <Button 
+                  onClick={onAllowMicrophone}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Mic className="h-4 w-4 mr-1" />
+                  Allow Microphone
+                </Button>
+              </div>
+              <div className="mt-3 flex items-center">
+                <div className="flex-1">
+                  <div className="text-xs">Microphone Access: 
+                    {micPermissionState === true && 
+                      <span className="text-green-600 font-medium ml-1">Granted ✓</span>
+                    }
+                    {micPermissionState === false && 
+                      <span className="text-red-600 font-medium ml-1">Denied ✗</span>
+                    }
+                    {micPermissionState === null && 
+                      <span className="text-amber-600 font-medium ml-1">Not Requested</span>
+                    }
+                  </div>
+                </div>
+                <div className="text-xs">Browser Support: 
+                  {browserSupport ? 
+                    <span className="text-green-600 font-medium ml-1">Available ✓</span> :
+                    <span className="text-red-600 font-medium ml-1">Unsupported ✗</span>
+                  }
+                </div>
+              </div>
             </div>
             
             <div id="conversationControls" className="flex flex-wrap items-center justify-center gap-4">

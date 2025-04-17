@@ -61,14 +61,17 @@ export default function Home() {
               isProcessing={conversation.isProcessing}
               timer={conversation.timer}
               transcript={conversation.transcript}
+              transcriptFeedback={conversation.transcriptFeedback}
+              showingTranscript={conversation.showingTranscript}
+              micPermissionState={conversation.microphoneAccessGranted}
+              browserSupport={conversation.browserSupportsSpeechRecognition}
               onStartSpeaking={conversation.startRecording}
               onStopSpeaking={conversation.stopRecording}
               onPauseConversation={conversation.pauseSession}
               onEndConversation={handleEndSession}
               onShowTranscript={conversation.showTranscript}
               onShowFeedback={conversation.showTranscriptFeedback}
-              showingTranscript={conversation.showingTranscript}
-              transcriptFeedback={conversation.transcriptFeedback}
+              onAllowMicrophone={() => conversation.requestMicrophoneAccess()}
             />
           )}
           

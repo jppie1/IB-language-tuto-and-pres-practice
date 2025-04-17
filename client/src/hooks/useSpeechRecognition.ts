@@ -149,7 +149,7 @@ export function useSpeechRecognition({
     // Only check if the browser supports the necessary APIs
     if (browserSupportsSpeechRecognition && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       // Try to query microphone permission state if the browser supports it
-      if (navigator.permissions && navigator.permissions.query) {
+      if (navigator.permissions && typeof navigator.permissions.query === 'function') {
         navigator.permissions.query({ name: 'microphone' as PermissionName })
           .then(result => {
             console.log("Current microphone permission state:", result.state);
