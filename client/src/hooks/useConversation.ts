@@ -374,8 +374,18 @@ export function useConversation() {
       stopListening();
       setIsProcessing(true);
       
-      // Use the transcript from speech recognition
-      const message = recognitionTranscript.trim();
+      // Check if we have text from speech recognition
+      let message = recognitionTranscript.trim();
+      
+      // If no speech detected, try to get text from the fallback text area
+      if (!message) {
+        const textareaElement = document.getElementById('textInputFallback') as HTMLTextAreaElement;
+        if (textareaElement && textareaElement.value.trim()) {
+          message = textareaElement.value.trim();
+          // Clear the textarea for next input
+          textareaElement.value = '';
+        }
+      }
       
       if (message) {
         // Send the message to the API
@@ -384,11 +394,13 @@ export function useConversation() {
           sessionId: sessionIdRef.current || undefined,
           topic: !sessionIdRef.current ? topic : undefined
         });
+        // Reset the transcript for the next recording
+        resetTranscript();
       } else {
         setIsProcessing(false);
         toast({
-          title: "No speech detected",
-          description: "Please try speaking again.",
+          title: "No input detected",
+          description: "Please try speaking or typing your response.",
         });
       }
     }

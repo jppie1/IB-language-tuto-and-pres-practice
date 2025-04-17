@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, Square, Pause, Check } from "lucide-react";
+import { Mic, Square, Pause, Play, Check } from "lucide-react";
 
 interface Message {
   id: number;
@@ -12,6 +12,7 @@ interface Message {
 interface Session {
   id: number;
   topic: string;
+  paused?: boolean;
 }
 
 interface ConversationSectionProps {
@@ -112,7 +113,26 @@ export default function ConversationSection({
           
           {/* Conversation Controls */}
           <div className="p-4 border-t border-secondary-200">
-            <div id="conversationControls" className="flex items-center justify-center space-x-4">
+            {/* Text Input Fallback (only shown when recording or processing) */}
+            {isRecording && (
+              <div className="mb-4">
+                <div className="relative">
+                  <textarea
+                    id="textInputFallback"
+                    className="w-full p-3 border border-secondary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
+                    placeholder="Type your message here if voice recording doesn't work..."
+                    rows={3}
+                  ></textarea>
+                  <div className="absolute bottom-2 right-2">
+                    <div className="text-xs text-secondary-500">
+                      Fallback text input (in case voice doesn't work)
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <div id="conversationControls" className="flex flex-wrap items-center justify-center gap-4">
               {!isRecording ? (
                 <Button
                   id="startSpeakingBtn"
@@ -131,17 +151,25 @@ export default function ConversationSection({
                   className="inline-flex items-center px-6 py-3 text-base font-medium rounded-full shadow-sm"
                 >
                   <Square className="h-5 w-5 mr-2" />
-                  Stop Speaking
+                  Submit Response
                 </Button>
               )}
               <Button
                 id="pauseConversationBtn"
                 onClick={onPauseConversation}
-                variant="outline"
-                className="inline-flex items-center px-4 py-2 border border-secondary-300 text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                variant={session?.paused ? "secondary" : "outline"}
+                className={`inline-flex items-center px-4 py-2 border border-secondary-300 text-sm font-medium rounded-md ${
+                  session?.paused 
+                  ? "text-white bg-secondary-600 hover:bg-secondary-700" 
+                  : "text-secondary-700 bg-white hover:bg-secondary-50"
+                } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500`}
               >
-                <Pause className="h-5 w-5 mr-1" />
-                Pause
+                {session?.paused ? (
+                  <Play className="h-5 w-5 mr-1" />
+                ) : (
+                  <Pause className="h-5 w-5 mr-1" />
+                )}
+                {session?.paused ? "Resume" : "Pause"}
               </Button>
               <Button
                 id="endConversationBtn"

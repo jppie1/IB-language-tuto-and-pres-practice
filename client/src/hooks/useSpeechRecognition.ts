@@ -36,7 +36,8 @@ export function useSpeechRecognition({
     if (typeof window === 'undefined') return;
     
     // Check for browser support
-    const SpeechRecognition = window.SpeechRecognition || 
+    // TypeScript doesn't know about SpeechRecognition by default
+    const SpeechRecognition = (window as any).SpeechRecognition || 
                              (window as any).webkitSpeechRecognition;
     
     if (!SpeechRecognition) {
