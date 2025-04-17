@@ -167,8 +167,20 @@ export function useConversation() {
       startTimer();
       
       // Speak the initial message
-      if (settings.voice) {
-        speak(initialMessage.content);
+      console.log("Attempting to speak initial message:", initialMessage.content);
+      console.log("Voice settings:", settings.voice, "Speech rate:", settings.speechRate);
+      try {
+        if (settings.voice && speechSynthesisSupported) {
+          // Force a small delay to ensure speech synthesis is ready
+          setTimeout(() => {
+            speak(initialMessage.content);
+            console.log("Speaking initial message");
+          }, 500);
+        } else {
+          console.warn("Speech synthesis not supported or disabled");
+        }
+      } catch (err) {
+        console.error("Error speaking initial message:", err);
       }
       
       // Format the transcript
@@ -204,8 +216,19 @@ export function useConversation() {
       setIsProcessing(false);
       
       // Speak the AI response
-      if (settings.voice) {
-        speak(aiMessage.content);
+      console.log("Attempting to speak AI response:", aiMessage.content);
+      try {
+        if (settings.voice && speechSynthesisSupported) {
+          // Force a small delay to ensure speech synthesis is ready
+          setTimeout(() => {
+            speak(aiMessage.content);
+            console.log("Speaking AI response");
+          }, 500);
+        } else {
+          console.warn("Speech synthesis not supported or disabled");
+        }
+      } catch (err) {
+        console.error("Error speaking AI response:", err);
       }
       
       // Update transcript
@@ -252,24 +275,37 @@ export function useConversation() {
   
   // Timer functions
   const startTimer = useCallback(() => {
+    console.log("Starting timer...");
+    
+    // Clear any existing timer
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
     }
     
     startTimeRef.current = new Date();
+    setIsPaused(false);
     
+    // Create a new interval timer that updates every second
     timerIntervalRef.current = setInterval(() => {
-      if (!startTimeRef.current || isPaused) return;
+      if (!startTimeRef.current) return;
+      if (isPaused) return; // Skip updates when paused
       
       const now = new Date();
       const elapsed = Math.floor((now.getTime() - startTimeRef.current.getTime()) / 1000);
-      setTimer(formatTime(elapsed));
+      const formattedTime = formatTime(elapsed);
+      console.log("Timer update:", formattedTime);
+      setTimer(formattedTime);
       
       // Auto-end session after 10 minutes
       if (elapsed >= 600) { // 10 minutes
-        endSession();
+        if (sessionIdRef.current) {
+          console.log("10 minutes reached, auto-ending session");
+          endSession();
+        }
       }
     }, 1000);
+    
+    console.log("Timer started, interval ID:", timerIntervalRef.current);
   }, [isPaused]);
   
   const stopTimer = useCallback(() => {
@@ -408,12 +444,32 @@ export function useConversation() {
   
   const pauseSession = () => {
     if (isPaused) {
+      console.log("Resuming session");
       resumeTimer();
+      
+      // Update the session object with paused state
+      if (session) {
+        setSession({
+          ...session,
+          paused: false
+        });
+      }
+      
       toast({
         title: "Conversation resumed",
       });
     } else {
+      console.log("Pausing session");
       pauseTimer();
+      
+      // Update the session object with paused state
+      if (session) {
+        setSession({
+          ...session,
+          paused: true
+        });
+      }
+      
       toast({
         title: "Conversation paused",
         description: "Take your time to think before continuing.",

@@ -98,38 +98,70 @@ export function useSpeechSynthesis({
   }, [volume]);
   
   const speak = useCallback((text: string) => {
-    if (!supported) return;
-    
-    window.speechSynthesis.cancel();
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    
-    if (voiceRef.current) {
-      utterance.voice = voiceRef.current;
+    if (!supported) {
+      console.warn("Speech synthesis not supported");
+      return;
     }
     
-    utterance.rate = rateRef.current;
-    utterance.pitch = pitchRef.current;
-    utterance.volume = volumeRef.current;
-    
-    utterance.onstart = () => {
-      setSpeaking(true);
-      if (onStart) onStart();
-    };
-    
-    utterance.onend = () => {
-      setSpeaking(false);
-      if (onEnd) onEnd();
-    };
-    
-    utterance.onerror = (event) => {
-      console.error('Speech synthesis error', event);
-      if (onError) onError(event);
-      setSpeaking(false);
-    };
-    
-    window.speechSynthesis.speak(utterance);
-  }, [supported, onStart, onEnd, onError]);
+    try {
+      console.log("Speaking text:", text.substring(0, 50) + "...");
+      console.log("Speech params - Voice:", voiceRef.current?.name || "default", 
+                 "Rate:", rateRef.current, 
+                 "Pitch:", pitchRef.current);
+      
+      // Some browsers have issues if we don't cancel before speaking
+      window.speechSynthesis.cancel();
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Only set the voice if we have one (can cause issues in some browsers otherwise)
+      if (voiceRef.current) {
+        utterance.voice = voiceRef.current;
+      } else if (voices.length > 0) {
+        // Try to find a good default English voice
+        const defaultVoice = voices.find(v => v.lang.includes('en-'));
+        if (defaultVoice) {
+          utterance.voice = defaultVoice;
+          console.log("Using default English voice:", defaultVoice.name);
+        }
+      }
+      
+      utterance.rate = rateRef.current;
+      utterance.pitch = pitchRef.current;
+      utterance.volume = volumeRef.current;
+      
+      utterance.onstart = () => {
+        console.log("Speech started");
+        setSpeaking(true);
+        if (onStart) onStart();
+      };
+      
+      utterance.onend = () => {
+        console.log("Speech ended");
+        setSpeaking(false);
+        if (onEnd) onEnd();
+      };
+      
+      utterance.onerror = (event) => {
+        console.error('Speech synthesis error', event);
+        if (onError) onError(event);
+        setSpeaking(false);
+      };
+      
+      // Chrome and other browsers sometimes need a timeout before they're ready to speak
+      setTimeout(() => {
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.error("Error in speech synthesis speak:", err);
+          if (onError) onError(err);
+        }
+      }, 100);
+    } catch (error) {
+      console.error("Error setting up speech synthesis:", error);
+      if (onError) onError(error);
+    }
+  }, [supported, voices, onStart, onEnd, onError]);
   
   const cancel = useCallback(() => {
     if (!supported) return;
