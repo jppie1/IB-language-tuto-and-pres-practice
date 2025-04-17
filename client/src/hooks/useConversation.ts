@@ -84,11 +84,14 @@ export function useConversation() {
     startListening, 
     stopListening, 
     resetTranscript,
-    browserSupportsSpeechRecognition
+    browserSupportsSpeechRecognition,
+    microphoneAccessGranted,
+    requestMicrophoneAccess
   } = useSpeechRecognition({
     continuous: true,
     onResult: (result) => {
       // We'll process this when the user stops speaking
+      console.log("Recognition result updated:", result);
     },
   });
   
@@ -542,6 +545,8 @@ export function useConversation() {
     timer,
     sessionDuration,
     settings,
+    microphoneAccessGranted,
+    browserSupportsSpeechRecognition,
     
     // Methods
     validateApiKey,
@@ -554,5 +559,6 @@ export function useConversation() {
     showTranscriptFeedback,
     updateSettings,
     reset,
+    requestMicrophoneAccess,
   };
 }
