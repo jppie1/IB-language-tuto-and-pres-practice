@@ -9,6 +9,18 @@ import { setupAuth } from "./auth";
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes and middleware
   setupAuth(app);
+  // Check if environment API key is available
+  app.get("/api/check-api-key", async (_req: Request, res: Response) => {
+    try {
+      // Check if the service is already initialized with the environment API key
+      const isAvailable = openaiService.isInitialized();
+      return res.status(200).json({ valid: isAvailable });
+    } catch (error) {
+      console.error("Error checking API key:", error);
+      return res.status(500).json({ valid: false, error: "Failed to check API key" });
+    }
+  });
+
   // OpenAI API key validation
   app.post("/api/validate-api-key", async (req: Request, res: Response) => {
     try {

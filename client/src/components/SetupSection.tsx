@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ibTopics } from "@/lib/ibTopics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { useEnvironmentApiKey } from "@/hooks/useEnvironmentApiKey";
+import { Loader2 } from "lucide-react";
 
 interface SetupSectionProps {
   onStartSession: (topic: string, apiKey: string, spokenFeedback: boolean, writtenFeedback: boolean) => void;
@@ -25,6 +27,9 @@ export default function SetupSection({
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
   const [writtenFeedback, setWrittenFeedback] = useState<boolean>(true);
   const [isApiKeyValid, setIsApiKeyValid] = useState<boolean>(false);
+  
+  // Check if the environment API key is available
+  const envApiKey = useEnvironmentApiKey();
 
   const handleTopicSelection = (topic: string) => {
     setSelectedTopic(topic);

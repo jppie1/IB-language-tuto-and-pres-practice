@@ -156,3 +156,9 @@ class OpenAIService {
 }
 
 export const openaiService = new OpenAIService();
+
+// Initialize the OpenAI service with the environment variable if available
+if (process.env.OPENAI_API_KEY) {
+  openaiService.initialize(process.env.OPENAI_API_KEY);
+  console.log("OpenAI service initialized with environment API key");
+}
