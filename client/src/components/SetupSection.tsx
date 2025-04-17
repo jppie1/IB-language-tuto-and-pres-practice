@@ -48,7 +48,9 @@ export default function SetupSection({
     setTopicSelectionMethod(method);
     if (method === "random") {
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
-      setSelectedTopic(ibTopics[randomIndex]);
+      const randomTopic = ibTopics[randomIndex];
+      console.log("Selected random topic:", randomTopic);
+      setSelectedTopic(randomTopic);
     } else {
       setSelectedTopic("");
     }
@@ -69,7 +71,17 @@ export default function SetupSection({
     if (topicSelectionMethod === "random" || !selectedTopic) {
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
       finalTopic = ibTopics[randomIndex];
+      console.log("Using random topic for session:", finalTopic);
+    } else {
+      console.log("Using selected topic for session:", finalTopic);
     }
+    
+    console.log("Starting session with params:", {
+      topic: finalTopic,
+      apiKey: envApiKey.isValid ? "[ENV KEY]" : (apiKey ? "[USER KEY]" : "NONE"),
+      spokenFeedback,
+      writtenFeedback
+    });
     
     // If environment API key is valid, use it (empty string as we'll use env key on server)
     if (envApiKey.isValid) {
@@ -210,11 +222,16 @@ export default function SetupSection({
             <Button
               id="startSessionBtn"
               onClick={handleStartSession}
-              disabled={!selectedTopic}
+              disabled={topicSelectionMethod === "choose" && !selectedTopic}
               className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Start Practice Session
             </Button>
+          </div>
+          
+          {/* Debug message */}
+          <div className="mt-2 text-xs text-gray-500">
+            Selected Topic: {selectedTopic || "(none)"}, Method: {topicSelectionMethod}
           </div>
           
           {/* Debug info */}
