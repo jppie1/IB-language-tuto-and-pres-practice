@@ -166,9 +166,45 @@ export function useConversation() {
       setTopic(session.topic);
       setMessages([initialMessage]);
       
-      // Start timer
+      // Start timer - explicitly call with console logs for debugging
+      console.log("Setting start time reference and starting timer");
       startTimeRef.current = new Date();
-      startTimer();
+      setIsPaused(false);
+      
+      // Create a new interval timer that updates every second
+      if (timerIntervalRef.current) {
+        console.log("Clearing existing timer");
+        clearInterval(timerIntervalRef.current);
+      }
+      
+      console.log("Creating new timer interval");
+      timerIntervalRef.current = setInterval(() => {
+        if (!startTimeRef.current) {
+          console.log("No start time reference, skipping timer update");
+          return;
+        }
+        
+        if (isPaused) {
+          console.log("Timer is paused, skipping update");
+          return;
+        }
+        
+        const now = new Date();
+        const elapsed = Math.floor((now.getTime() - startTimeRef.current.getTime()) / 1000);
+        const formattedTime = formatTime(elapsed);
+        console.log("Timer update:", formattedTime);
+        setTimer(formattedTime);
+        
+        // Auto-end session after 10 minutes
+        if (elapsed >= 600) { // 10 minutes
+          if (sessionIdRef.current) {
+            console.log("10 minutes reached, auto-ending session");
+            endSession();
+          }
+        }
+      }, 1000);
+      
+      console.log("Timer started, interval ID:", timerIntervalRef.current);
       
       // Speak the initial message
       console.log("Attempting to speak initial message:", initialMessage.content);
