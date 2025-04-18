@@ -124,30 +124,38 @@ export default function ConversationSection({
               <textarea id="textInputFallback"></textarea>
             </div>
             
-            {/* Speech Status Indicator */}
-            <div className="mb-4 p-4 bg-primary-50 border border-primary-200 rounded-lg shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
+            {/* Speech Status Indicator - Made more prominent */}
+            <div className="mb-6 p-5 bg-primary-50 border-2 border-primary-300 rounded-lg shadow-md">
+              <div className="flex flex-col sm:flex-row items-center">
+                {/* Recording Status Indicator */}
+                <div className="flex-shrink-0 mb-4 sm:mb-0 sm:mr-6">
                   {isRecording ? (
-                    <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mr-4 relative">
-                      <div className="w-8 h-8 rounded-full bg-red-500 animate-pulse"></div>
+                    <div className="relative flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-full bg-red-500 animate-pulse"></div>
+                      </div>
                       <div className="absolute inset-0 rounded-full border-4 border-red-300"></div>
+                      {/* Animated recording rings */}
+                      <div className="absolute -inset-1 rounded-full border-2 border-red-200 animate-ping opacity-75"></div>
+                      <div className="absolute -inset-3 rounded-full border border-red-100 animate-ping opacity-50"></div>
                     </div>
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-secondary-100 flex items-center justify-center mr-4">
-                      <Mic className="w-6 h-6 text-secondary-500" />
+                    <div className="w-16 h-16 rounded-full bg-primary-100 border-2 border-primary-300 flex items-center justify-center">
+                      <Mic className="w-8 h-8 text-primary-500" />
                     </div>
                   )}
-                  <div>
-                    <h3 className="font-medium text-lg text-secondary-900">
-                      {isRecording ? "Recording in progress..." : "Ready to record your voice"}
-                    </h3>
-                    <p className="text-secondary-600">
-                      {isRecording 
-                        ? "Speak clearly and at a normal pace. Click 'Submit Response' when finished." 
-                        : "Click 'Start Speaking' button to begin recording your voice."}
-                    </p>
-                  </div>
+                </div>
+                
+                {/* Status Text */}
+                <div className="text-center sm:text-left">
+                  <h3 className="font-bold text-xl text-secondary-900 mb-1">
+                    {isRecording ? "🎙️ Recording Your Voice..." : "Voice Recognition Ready"}
+                  </h3>
+                  <p className="text-secondary-700 text-base max-w-lg">
+                    {isRecording 
+                      ? "Speak clearly at a normal pace into your microphone. When you're finished speaking, click the 'STOP SPEAKING' button below." 
+                      : "Click the large 'START SPEAKING' button below to begin the voice conversation with your AI teacher."}
+                  </p>
                 </div>
               </div>
             </div>
@@ -205,58 +213,72 @@ export default function ConversationSection({
               </div>
             </div>
             
-            <div id="conversationControls" className="flex flex-wrap items-center justify-center gap-4">
-              {!isRecording ? (
-                <Button
-                  id="startSpeakingBtn"
-                  onClick={onStartSpeaking}
-                  className="inline-flex items-center px-6 py-4 text-base font-medium rounded-full shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                  disabled={isProcessing}
-                >
-                  <div className="flex items-center">
-                    <Mic className="h-5 w-5 mr-2" />
-                    <span>Start Speaking</span>
-                  </div>
-                </Button>
-              ) : (
-                <Button
-                  id="stopSpeakingBtn"
-                  onClick={onStopSpeaking}
-                  variant="destructive"
-                  className="inline-flex items-center px-6 py-4 text-base font-medium rounded-full shadow-sm"
-                >
-                  <div className="flex items-center">
-                    <Square className="h-5 w-5 mr-2" />
-                    <span>Stop Speaking</span>
-                  </div>
-                </Button>
-              )}
-              <Button
-                id="pauseConversationBtn"
-                onClick={onPauseConversation}
-                variant={session?.paused ? "secondary" : "outline"}
-                className={`inline-flex items-center px-4 py-2 border border-secondary-300 text-sm font-medium rounded-md ${
-                  session?.paused 
-                  ? "text-white bg-secondary-600 hover:bg-secondary-700" 
-                  : "text-secondary-700 bg-white hover:bg-secondary-50"
-                } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500`}
-              >
-                {session?.paused ? (
-                  <Play className="h-5 w-5 mr-1" />
-                ) : (
-                  <Pause className="h-5 w-5 mr-1" />
-                )}
-                {session?.paused ? "Resume" : "Pause"}
-              </Button>
-              <Button
-                id="endConversationBtn"
-                onClick={onEndConversation}
-                variant="outline"
-                className="inline-flex items-center px-4 py-2 border border-secondary-300 text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-              >
-                <Check className="h-5 w-5 mr-1" />
-                End Session
-              </Button>
+            {/* Main Control Buttons - Made much larger and more visible */}
+            <div className="bg-white p-4 rounded-lg border-2 border-primary-200 shadow-md mb-6">
+              <div className="text-center mb-4">
+                <h3 className="text-lg font-semibold text-primary-700">Conversation Controls</h3>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                {/* Primary Action Button (Start/Stop Speaking) */}
+                <div className="w-full sm:w-auto">
+                  {!isRecording ? (
+                    <Button
+                      id="startSpeakingBtn"
+                      onClick={onStartSpeaking}
+                      className="w-full py-6 px-8 text-lg font-bold rounded-lg shadow-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-300 transition-all duration-200 transform hover:scale-105"
+                      disabled={isProcessing}
+                    >
+                      <div className="flex items-center justify-center">
+                        <Mic className="h-6 w-6 mr-3" />
+                        <span>START SPEAKING</span>
+                      </div>
+                    </Button>
+                  ) : (
+                    <Button
+                      id="stopSpeakingBtn"
+                      onClick={onStopSpeaking}
+                      variant="destructive"
+                      className="w-full py-6 px-8 text-lg font-bold rounded-lg shadow-lg transition-all duration-200 transform hover:scale-105"
+                    >
+                      <div className="flex items-center justify-center">
+                        <Square className="h-6 w-6 mr-3" />
+                        <span>STOP SPEAKING</span>
+                      </div>
+                    </Button>
+                  )}
+                </div>
+                
+                {/* Secondary Action Buttons */}
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Button
+                    id="pauseConversationBtn"
+                    onClick={onPauseConversation}
+                    variant={session?.paused ? "secondary" : "outline"}
+                    className={`flex items-center px-4 py-3 border border-secondary-300 text-sm font-medium rounded-md ${
+                      session?.paused 
+                      ? "text-white bg-secondary-600 hover:bg-secondary-700" 
+                      : "text-secondary-700 bg-white hover:bg-secondary-50"
+                    } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500`}
+                  >
+                    {session?.paused ? (
+                      <Play className="h-5 w-5 mr-1" />
+                    ) : (
+                      <Pause className="h-5 w-5 mr-1" />
+                    )}
+                    {session?.paused ? "Resume" : "Pause"}
+                  </Button>
+                  <Button
+                    id="endConversationBtn"
+                    onClick={onEndConversation}
+                    variant="outline"
+                    className="flex items-center px-4 py-3 border border-secondary-300 text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                  >
+                    <Check className="h-5 w-5 mr-1" />
+                    End Session
+                  </Button>
+                </div>
+              </div>
             </div>
             
             {isProcessing && (
