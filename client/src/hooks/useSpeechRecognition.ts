@@ -88,14 +88,44 @@ export function useSpeechRecognition({
     recognition.lang = 'en-US';
     
     recognition.onresult = (event: any) => {
-      console.log("Speech recognition result received");
-      let currentTranscript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        currentTranscript += event.results[i][0].transcript;
+      console.log("Speech recognition result received", event);
+      
+      try {
+        // Get the most recent results
+        const current = event.results[event.results.length - 1];
+        
+        // Check if this is a final result
+        if (current.isFinal) {
+          console.log("Final result received:", current[0].transcript);
+          // For final results, we add to the accumulated transcript
+          const finalTranscript = current[0].transcript;
+          
+          // Update the overall transcript (concatenate with existing text)
+          setTranscript(prev => {
+            const newTranscript = prev ? prev + ' ' + finalTranscript : finalTranscript;
+            console.log("Updated transcript:", newTranscript);
+            
+            // Call the onResult callback with the full transcript
+            if (onResult) onResult(newTranscript);
+            
+            return newTranscript;
+          });
+        } else {
+          // For interim results, we just log it but don't update the UI
+          console.log("Interim result:", current[0].transcript);
+        }
+      } catch (error) {
+        console.error("Error processing speech recognition results:", error);
+        
+        // Fallback to the old method if something went wrong
+        let currentTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          currentTranscript += event.results[i][0].transcript;
+        }
+        console.log("Fallback transcript processing:", currentTranscript);
+        setTranscript(currentTranscript);
+        if (onResult) onResult(currentTranscript);
       }
-      console.log("Transcript:", currentTranscript);
-      setTranscript(currentTranscript);
-      if (onResult) onResult(currentTranscript);
     };
     
     recognition.onend = () => {
@@ -204,11 +234,66 @@ export function useSpeechRecognition({
     }
     
     try {
+      console.log("Attempting to start speech recognition...");
+      
+      // Sometimes there's a DOMException "Failed to execute 'start' on 'SpeechRecognition': recognition has already started."
+      // So we'll abort any existing recognitions first
+      if (recognitionRef.current.state === 'active') {
+        console.log("Recognition was already active, aborting first");
+        recognitionRef.current.abort();
+      }
+      
+      // Reset the transcript to ensure we're starting with a clean slate
+      resetTranscript();
+      
+      // Start the recognition
       recognitionRef.current.start();
+      console.log("Speech recognition started successfully");
+      
+      // Update UI state
       setIsListening(true);
       if (onStart) onStart();
     } catch (error) {
       console.error('Error starting speech recognition:', error);
+      
+      // Log more detailed error information for debugging
+      if (error instanceof DOMException) {
+        console.error(`DOMException: ${error.name} - ${error.message}`);
+      }
+      
+      // Try reinitializing speech recognition
+      console.log("Attempting to reinitialize speech recognition...");
+      try {
+        // Get a fresh instance
+        const SpeechRecognition = (window as any).SpeechRecognition || 
+                               (window as any).webkitSpeechRecognition;
+        
+        if (SpeechRecognition) {
+          const newRecognition = new SpeechRecognition();
+          newRecognition.continuous = recognitionRef.current.continuous;
+          newRecognition.interimResults = recognitionRef.current.interimResults;
+          newRecognition.lang = 'en-US';
+          
+          // Copy over event handlers
+          newRecognition.onresult = recognitionRef.current.onresult;
+          newRecognition.onend = recognitionRef.current.onend;
+          newRecognition.onerror = recognitionRef.current.onerror;
+          newRecognition.onaudiostart = recognitionRef.current.onaudiostart;
+          newRecognition.onsoundstart = recognitionRef.current.onsoundstart;
+          newRecognition.onspeechstart = recognitionRef.current.onspeechstart;
+          
+          // Replace the old recognition instance
+          recognitionRef.current = newRecognition;
+          
+          // Try starting again
+          console.log("Attempting to start with new recognition instance");
+          newRecognition.start();
+          console.log("Successfully started with new recognition instance");
+        }
+      } catch (reinitError) {
+        console.error("Failed to reinitialize speech recognition:", reinitError);
+      }
+      
       // Set listening to true anyway, so we can at least show the UI elements
       setIsListening(true);
       if (onStart) onStart();
@@ -224,16 +309,46 @@ export function useSpeechRecognition({
     }
     
     try {
-      recognitionRef.current.stop();
+      console.log("Attempting to stop speech recognition...");
+      
+      // Log the current state of the recognition
+      console.log("Current recognition state:", recognitionRef.current.state);
+      
+      // Only call stop if it's actually running
+      if (recognitionRef.current.state === 'active') {
+        recognitionRef.current.stop();
+        console.log("Successfully stopped speech recognition");
+      } else {
+        console.log("Speech recognition was not active, aborting instead");
+        recognitionRef.current.abort();
+      }
+      
+      // Save the final transcript for processing
+      console.log("Final transcript on stop:", transcript);
+      
       // Sometimes the onEnd event doesn't fire in some browsers, so we'll force it
       setIsListening(false);
     } catch (error) {
       console.error('Error stopping speech recognition:', error);
+      
+      // Log more detailed error information for debugging
+      if (error instanceof DOMException) {
+        console.error(`DOMException: ${error.name} - ${error.message}`);
+      }
+      
+      // Try to abort the recognition instead
+      try {
+        console.log("Attempting to abort recognition as a fallback");
+        recognitionRef.current.abort();
+      } catch (abortError) {
+        console.error("Failed to abort recognition:", abortError);
+      }
+      
       // Ensure we end the listening state even if there's an error
       setIsListening(false);
       if (onEnd) onEnd();
     }
-  }, [onEnd]);
+  }, [onEnd, transcript]);
   
   const resetTranscript = useCallback(() => {
     setTranscript('');

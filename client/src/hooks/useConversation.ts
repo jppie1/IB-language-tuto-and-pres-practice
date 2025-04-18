@@ -440,45 +440,64 @@ export function useConversation() {
   
   const startRecording = () => {
     if (!isListening && !isProcessing) {
+      console.log("Starting voice recording...");
+      // Clear any previous transcript before we begin
       resetTranscript();
+      // Start the speech recognition
       startListening();
     }
   };
   
   const stopRecording = () => {
     if (isListening) {
+      console.log("Stopping voice recording...");
+      
+      // Stop the speech recognition first
       stopListening();
+      
+      // Show processing indicator
       setIsProcessing(true);
+      console.log("Processing speech input...");
       
-      // Check if we have text from speech recognition
-      let message = recognitionTranscript.trim();
+      // Log the current transcript for debugging
+      console.log("Current transcription at stop:", recognitionTranscript);
       
-      // If no speech detected, try to get text from the fallback text area
-      if (!message) {
-        const textareaElement = document.getElementById('textInputFallback') as HTMLTextAreaElement;
-        if (textareaElement && textareaElement.value.trim()) {
-          message = textareaElement.value.trim();
-          // Clear the textarea for next input
-          textareaElement.value = '';
+      // Delay a bit to make sure the transcript is finished
+      setTimeout(() => {
+        // Check if we have text from speech recognition
+        let message = recognitionTranscript.trim();
+        console.log("Processing message from transcript:", message);
+        
+        // If no speech detected, try to get text from the fallback text area
+        if (!message) {
+          const textareaElement = document.getElementById('textInputFallback') as HTMLTextAreaElement;
+          if (textareaElement && textareaElement.value.trim()) {
+            message = textareaElement.value.trim();
+            console.log("Using fallback text input:", message);
+            // Clear the textarea for next input
+            textareaElement.value = '';
+          }
         }
-      }
-      
-      if (message) {
-        // Send the message to the API
-        sendMessageMutation.mutate({
-          message,
-          sessionId: sessionIdRef.current || undefined,
-          topic: !sessionIdRef.current ? topic : undefined
-        });
-        // Reset the transcript for the next recording
-        resetTranscript();
-      } else {
-        setIsProcessing(false);
-        toast({
-          title: "No input detected",
-          description: "Please try speaking or typing your response.",
-        });
-      }
+        
+        if (message) {
+          console.log("Sending message to API:", message);
+          // Send the message to the API
+          sendMessageMutation.mutate({
+            message,
+            sessionId: sessionIdRef.current || undefined,
+            topic: !sessionIdRef.current ? topic : undefined
+          });
+          // Reset the transcript for the next recording
+          resetTranscript();
+        } else {
+          setIsProcessing(false);
+          console.warn("No input detected");
+          toast({
+            title: "No voice input detected",
+            description: "The system couldn't detect your voice. Please try again, speaking clearly and at a normal pace.",
+          });
+        }
+      }, 300); // Small delay to ensure transcript is complete
     }
   };
   
