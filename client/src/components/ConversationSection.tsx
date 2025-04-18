@@ -247,6 +247,20 @@ export default function ConversationSection({
                       </div>
                     </Button>
                   )}
+                  
+                  {/* Fallback text input - make visible for emergency use case */}
+                  <div className="my-3 p-3 border border-amber-300 bg-amber-50 rounded-md">
+                    <p className="text-amber-800 font-medium mb-2">💡 Having trouble with speech recognition?</p>
+                    <textarea 
+                      id="textInputFallback" 
+                      placeholder="Type your response here if voice recognition isn't working..." 
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                      rows={4}
+                    ></textarea>
+                    <div className="text-xs text-amber-700 mt-1">
+                      Then click "STOP SPEAKING" to send your typed response.
+                    </div>
+                  </div>
                 </div>
                 
                 {/* Secondary Action Buttons */}

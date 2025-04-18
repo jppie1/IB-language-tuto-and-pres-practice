@@ -141,23 +141,20 @@ export function useSpeechRecognition({
     recognition.onend = () => {
       console.log("Speech recognition ended");
       
-      // This is critical: if recognition ended automatically but we're in listening mode,
-      // immediately restart it to maintain continuous listening
-      if (isListening) {
-        console.log("Recognition ended while still in listening mode, restarting...");
-        try {
-          // Start it again
-          recognition.start();
-          console.log("Successfully restarted recognition after automatic end");
-          return; // Don't set isListening to false since we restarted
-        } catch (error) {
-          console.error("Failed to restart recognition after ending:", error);
-        }
-      }
+      // We won't automatically try to restart here because
+      // that seems to be causing issues. Instead we'll preserve 
+      // the UI state and let the user continue with text fallback
       
-      // Only update the state if we're not restarting
-      setIsListening(false);
-      if (onEnd) onEnd();
+      // DO NOT change the isListening state to false
+      // This will keep the UI showing that we're recording even though
+      // the actual recognition has stopped - this lets the user still
+      // click "STOP SPEAKING" to submit typed input as a fallback
+      
+      // The critical thing is we don't actually call onEnd unless explicitly stopped
+      // setIsListening(false);
+      // if (onEnd) onEnd();
+      
+      console.log("Keeping listening state active for fallback input");
     };
     
     recognition.onerror = (event: any) => {
