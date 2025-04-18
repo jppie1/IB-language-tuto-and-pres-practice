@@ -83,9 +83,19 @@ export function useSpeechRecognition({
     // Initialize recognition
     console.log("Initializing speech recognition");
     const recognition = new SpeechRecognition();
-    recognition.continuous = continuous;
-    recognition.interimResults = interimResults;
+    
+    // Important: Chrome requires 'continuous' to be set to true
+    // for ongoing speech recognition
+    recognition.continuous = true;
+    
+    // Use interimResults so we can see partial recognition results
+    recognition.interimResults = true;
+    
+    // Set the language to English
     recognition.lang = 'en-US';
+    
+    // Make sure it keeps going
+    recognition.maxAlternatives = 1;
     
     recognition.onresult = (event: any) => {
       console.log("Speech recognition result received", event);
@@ -130,6 +140,22 @@ export function useSpeechRecognition({
     
     recognition.onend = () => {
       console.log("Speech recognition ended");
+      
+      // This is critical: if recognition ended automatically but we're in listening mode,
+      // immediately restart it to maintain continuous listening
+      if (isListening) {
+        console.log("Recognition ended while still in listening mode, restarting...");
+        try {
+          // Start it again
+          recognition.start();
+          console.log("Successfully restarted recognition after automatic end");
+          return; // Don't set isListening to false since we restarted
+        } catch (error) {
+          console.error("Failed to restart recognition after ending:", error);
+        }
+      }
+      
+      // Only update the state if we're not restarting
       setIsListening(false);
       if (onEnd) onEnd();
     };
