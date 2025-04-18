@@ -119,23 +119,34 @@ export default function ConversationSection({
           
           {/* Conversation Controls */}
           <div className="p-4 border-t border-secondary-200">
-            {/* Text Input Fallback (always shown, but emphasized when recording) */}
-            <div className="mb-4">
-              <div className="relative">
-                <textarea
-                  id="textInputFallback"
-                  className={`w-full p-3 border rounded-md focus:ring-primary-500 focus:border-primary-500 ${
-                    isRecording 
-                      ? "border-primary-400 bg-primary-50" 
-                      : "border-secondary-300 bg-white"
-                  }`}
-                  placeholder={isRecording ? "Speak or type your response here..." : "You'll be able to type here when recording starts..."}
-                  rows={3}
-                  disabled={!isRecording}
-                ></textarea>
-                <div className="absolute bottom-2 right-2">
-                  <div className={`text-xs ${isRecording ? "text-primary-600 font-medium" : "text-secondary-500"}`}>
-                    {isRecording ? "✏️ Type here if voice isn't working" : "Start recording to respond"}
+            {/* Text area is hidden but needed for internal functionality */}
+            <div className="hidden">
+              <textarea id="textInputFallback"></textarea>
+            </div>
+            
+            {/* Speech Status Indicator */}
+            <div className="mb-4 p-4 bg-primary-50 border border-primary-200 rounded-lg shadow-sm">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  {isRecording ? (
+                    <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mr-4 relative">
+                      <div className="w-8 h-8 rounded-full bg-red-500 animate-pulse"></div>
+                      <div className="absolute inset-0 rounded-full border-4 border-red-300"></div>
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-secondary-100 flex items-center justify-center mr-4">
+                      <Mic className="w-6 h-6 text-secondary-500" />
+                    </div>
+                  )}
+                  <div>
+                    <h3 className="font-medium text-lg text-secondary-900">
+                      {isRecording ? "Recording in progress..." : "Ready to record your voice"}
+                    </h3>
+                    <p className="text-secondary-600">
+                      {isRecording 
+                        ? "Speak clearly and at a normal pace. Click 'Submit Response' when finished." 
+                        : "Click 'Start Speaking' button to begin recording your voice."}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -143,44 +154,53 @@ export default function ConversationSection({
             
             {/* Microphone permissions notice - changed depending on current state */}
             <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-800">
-              <div className="flex justify-between items-start">
+              <div className="flex flex-col md:flex-row justify-between items-start gap-4">
                 <div>
-                  <p className="font-semibold mb-1">📢 Microphone Access Required</p>
-                  <p>For voice recognition to work, please ensure you:</p>
+                  <p className="font-semibold mb-1">📢 Voice Recognition Information</p>
+                  <p>For best voice recognition results:</p>
                   <ol className="list-decimal pl-5 my-2 space-y-1">
-                    <li>Allow microphone access when prompted</li>
-                    <li>Use Chrome for best compatibility</li>
-                    <li>If you don't see a microphone prompt, check the icon in your browser's address bar</li>
+                    <li>Use Chrome on desktop for optimal performance</li>
+                    <li>Speak clearly at a normal pace</li>
+                    <li>Make sure you're in a quiet environment</li>
                   </ol>
-                  <p>If your voice isn't being captured, you can type your responses in the text area above.</p>
+                  <p className="font-medium">Please grant microphone permissions when prompted!</p>
                 </div>
-                <Button 
-                  onClick={onAllowMicrophone}
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                >
-                  <Mic className="h-4 w-4 mr-1" />
-                  Allow Microphone
-                </Button>
-              </div>
-              <div className="mt-3 flex items-center">
-                <div className="flex-1">
-                  <div className="text-xs">Microphone Access: 
-                    {micPermissionState === true && 
-                      <span className="text-green-600 font-medium ml-1">Granted ✓</span>
-                    }
-                    {micPermissionState === false && 
-                      <span className="text-red-600 font-medium ml-1">Denied ✗</span>
-                    }
-                    {micPermissionState === null && 
-                      <span className="text-amber-600 font-medium ml-1">Not Requested</span>
-                    }
+                <div className="flex flex-col gap-2 w-full md:w-auto">
+                  <Button 
+                    onClick={onAllowMicrophone}
+                    className="bg-green-600 hover:bg-green-700 text-white w-full md:w-auto"
+                  >
+                    <Mic className="h-4 w-4 mr-1" />
+                    Allow Microphone Access
+                  </Button>
+                  
+                  <div className="text-xs w-full bg-white p-2 rounded border border-amber-200">
+                    <div className="mb-1">Microphone Status:</div>
+                    <div className="flex flex-col gap-1">
+                      <div>Access Permission: 
+                        {micPermissionState === true && 
+                          <span className="text-green-600 font-medium ml-1">Granted ✓</span>
+                        }
+                        {micPermissionState === false && 
+                          <span className="text-red-600 font-medium ml-1">Denied ✗</span>
+                        }
+                        {micPermissionState === null && 
+                          <span className="text-amber-600 font-medium ml-1">Not Requested</span>
+                        }
+                      </div>
+                      <div>Browser Compatibility: 
+                        {browserSupport ? 
+                          <span className="text-green-600 font-medium ml-1">Supported ✓</span> :
+                          <span className="text-red-600 font-medium ml-1">Unsupported ✗</span>
+                        }
+                      </div>
+                      {!browserSupport && (
+                        <div className="text-red-600 mt-1">
+                          Your browser doesn't support speech recognition. Please try Chrome on desktop.
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="text-xs">Browser Support: 
-                  {browserSupport ? 
-                    <span className="text-green-600 font-medium ml-1">Available ✓</span> :
-                    <span className="text-red-600 font-medium ml-1">Unsupported ✗</span>
-                  }
                 </div>
               </div>
             </div>
@@ -190,21 +210,25 @@ export default function ConversationSection({
                 <Button
                   id="startSpeakingBtn"
                   onClick={onStartSpeaking}
-                  className="inline-flex items-center px-6 py-3 text-base font-medium rounded-full shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                  className="inline-flex items-center px-6 py-4 text-base font-medium rounded-full shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                   disabled={isProcessing}
                 >
-                  <Mic className="h-5 w-5 mr-2" />
-                  Start Speaking
+                  <div className="flex items-center">
+                    <Mic className="h-5 w-5 mr-2" />
+                    <span>Start Speaking</span>
+                  </div>
                 </Button>
               ) : (
                 <Button
                   id="stopSpeakingBtn"
                   onClick={onStopSpeaking}
                   variant="destructive"
-                  className="inline-flex items-center px-6 py-3 text-base font-medium rounded-full shadow-sm"
+                  className="inline-flex items-center px-6 py-4 text-base font-medium rounded-full shadow-sm"
                 >
-                  <Square className="h-5 w-5 mr-2" />
-                  Submit Response
+                  <div className="flex items-center">
+                    <Square className="h-5 w-5 mr-2" />
+                    <span>Stop Speaking</span>
+                  </div>
                 </Button>
               )}
               <Button
