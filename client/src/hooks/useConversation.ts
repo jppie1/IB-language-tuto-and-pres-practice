@@ -453,8 +453,60 @@ export function useConversation() {
   const startRecording = () => {
     if (!isListening && !isProcessing) {
       console.log("Starting voice recording...");
+      
+      // IMPORTANT: Start the timer immediately and explicitly
+      // This ensures the timer starts when recording begins
+      console.log("Explicitly starting the timer as first action");
+      
+      // Set a global timer start time
+      (window as any)._timerStartTime = new Date();
+      startTimeRef.current = (window as any)._timerStartTime;
+      setIsPaused(false);
+      
+      // Force an immediate timer update to make it visible
+      const now = new Date();
+      const startTime = startTimeRef.current;
+      if (startTime) {
+        const elapsedSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
+        const minutes = Math.floor(elapsedSeconds / 60).toString().padStart(2, '0');
+        const seconds = (elapsedSeconds % 60).toString().padStart(2, '0');
+        const timeString = `${minutes}:${seconds}`;
+        
+        // Set the timer display
+        setTimer(timeString);
+        console.log("Timer initialized with:", timeString);
+      }
+      
+      // Create a timer interval if none exists
+      if (!timerIntervalRef.current) {
+        timerIntervalRef.current = window.setInterval(() => {
+          const st = (window as any)._timerStartTime;
+          if (!st) return;
+          
+          const now = new Date();
+          const elapsed = Math.floor((now.getTime() - st.getTime()) / 1000);
+          const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+          const secs = (elapsed % 60).toString().padStart(2, '0');
+          const ts = `${mins}:${secs}`;
+          
+          // Update DOM directly to ensure visibility
+          const timerElement = document.getElementById('conversationTimer');
+          if (timerElement) {
+            timerElement.textContent = ts;
+            timerElement.classList.add('text-primary-600', 'font-bold');
+          }
+          
+          // Also update React state
+          setTimer(ts);
+          
+          console.log("Timer tick:", ts);
+        }, 1000);
+        console.log("Created new timer interval:", timerIntervalRef.current);
+      }
+      
       // Clear any previous transcript before we begin
       resetTranscript();
+      
       // Start the speech recognition
       startListening();
     }

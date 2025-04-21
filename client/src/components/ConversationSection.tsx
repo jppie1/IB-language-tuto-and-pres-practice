@@ -225,7 +225,19 @@ export default function ConversationSection({
                   {!isRecording ? (
                     <Button
                       id="startSpeakingBtn"
-                      onClick={onStartSpeaking}
+                      onClick={() => {
+                        // Add a reliable timer element to the DOM
+                        const timerEl = document.getElementById('conversationTimer');
+                        if (timerEl) {
+                          // Add special attribute to track timer status
+                          timerEl.setAttribute('data-timer-active', 'true');
+                          // Also add a CSS class to make it more visible
+                          timerEl.classList.add('text-primary-600', 'font-bold');
+                        }
+                        
+                        // Call the original handler
+                        onStartSpeaking();
+                      }}
                       className="w-full py-6 px-8 text-lg font-bold rounded-lg shadow-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-300 transition-all duration-200 transform hover:scale-105"
                       disabled={isProcessing}
                     >

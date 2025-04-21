@@ -89,32 +89,40 @@ export function useContinuousSpeechRecognition({
     recognition.lang = 'en-US';
     recognition.maxAlternatives = 1;
     
-    // Handle recognition results
+    // Handle recognition results - COMPLETELY REWRITTEN
     recognition.onresult = (event: any) => {
       console.log("Speech recognition result received");
       
       try {
-        let currentTranscript = '';
+        // NEW APPROACH: Only use the most recent complete result
+        // This avoids the repetitive text issue by replacing the transcript
+        // rather than appending to it
         
-        // Get all results, including interim ones
-        for (let i = 0; i < event.results.length; i++) {
-          // Only use final results for updating transcript
-          if (event.results[i].isFinal) {
-            currentTranscript += event.results[i][0].transcript + ' ';
+        // Build a fresh transcript from all final results 
+        // but process them differently
+        let finalTranscript = '';
+        
+        // Get the most recent final result 
+        const results = event.results;
+        
+        // Take only the latest final result to avoid repetition
+        // Or use all results if we need to build a fresh transcript
+        for (let i = 0; i < results.length; i++) {
+          if (results[i].isFinal) {
+            // Replace the transcript instead of appending
+            // This is key to avoiding repetition
+            finalTranscript = results[i][0].transcript.trim();
           }
         }
         
-        // If we have a final transcript, update state
-        if (currentTranscript.trim()) {
-          setTranscript(prev => {
-            const newTranscript = prev ? prev + ' ' + currentTranscript.trim() : currentTranscript.trim();
-            console.log("Updated transcript:", newTranscript);
-            
-            // Notify parent components
-            if (onResult) onResult(newTranscript);
-            
-            return newTranscript;
-          });
+        if (finalTranscript) {
+          // Set the entire transcript to this final result
+          // DO NOT append to previous transcript
+          console.log("Recognition result updated:", finalTranscript);
+          setTranscript(finalTranscript);
+          
+          // Notify parent components of the new transcript
+          if (onResult) onResult(finalTranscript);
         }
       } catch (error) {
         console.error("Error processing speech recognition results:", error);
