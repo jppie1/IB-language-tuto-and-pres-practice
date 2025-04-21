@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { useEnvironmentApiKey } from "@/hooks/useEnvironmentApiKey";
-import { Loader2, BookOpen } from "lucide-react";
+import { Loader2, BookOpen, PlusCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
