@@ -75,17 +75,39 @@ class OpenAIService {
     }
   }
 
-  async generateInitialPrompt(topic: string): Promise<string> {
+  async generateInitialPrompt(
+    topic: string, 
+    customDescription?: string | null, 
+    customQuestions?: string[] | null
+  ): Promise<string> {
     if (!this.client) {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
     }
 
-    const systemPrompt = `
-    You are an IB English B teacher starting a conversation with a student on the topic: "${topic}".
-    Create a friendly, engaging opening question to begin the conversation.
-    The question should be relatively simple but open-ended to encourage the student to speak.
-    Your response should be concise (1-2 sentences) and conversational in tone.
-    `;
+    let systemPrompt = '';
+    
+    if (customDescription && customQuestions && customQuestions.length > 0) {
+      // For custom topics with specific questions
+      systemPrompt = `
+      You are an IB English B teacher starting a conversation with a student on the custom topic: "${topic}".
+      
+      Topic description: ${customDescription || "No additional description provided."}
+      
+      This is a custom topic created by a teacher with these specific questions to discuss:
+      ${customQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
+      
+      Create a friendly, engaging opening that introduces this topic and asks one of the provided questions to begin the conversation.
+      Your response should be conversational in tone and clearly indicate you're an IB English teacher.
+      `;
+    } else {
+      // For standard topics
+      systemPrompt = `
+      You are an IB English B teacher starting a conversation with a student on the topic: "${topic}".
+      Create a friendly, engaging opening question to begin the conversation.
+      The question should be relatively simple but open-ended to encourage the student to speak.
+      Your response should be concise (1-2 sentences) and conversational in tone.
+      `;
+    }
 
     try {
       const response = await this.client.chat.completions.create({

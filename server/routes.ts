@@ -44,7 +44,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new session
   app.post("/api/sessions", async (req: Request, res: Response) => {
     try {
-      const { topic } = req.body;
+      const { 
+        topic, 
+        customTopic, 
+        customTopicId, 
+        customTopicDescription, 
+        customTopicQuestions 
+      } = req.body;
       
       if (!topic || typeof topic !== "string") {
         return res.status(400).json({ error: "Topic is required" });
@@ -74,8 +80,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId
       });
       
-      // Generate initial prompt based on topic
-      const initialPrompt = await openaiService.generateInitialPrompt(topic);
+      // Generate initial prompt based on topic type (standard or custom)
+      let initialPrompt;
+      
+      if (customTopic) {
+        // For custom topics, use the provided description and questions
+        initialPrompt = await openaiService.generateInitialPrompt(
+          topic,
+          customTopicDescription,
+          Array.isArray(customTopicQuestions) ? customTopicQuestions : null
+        );
+      } else {
+        // For standard topics
+        initialPrompt = await openaiService.generateInitialPrompt(topic);
+      }
       
       // Save AI's initial message
       const initialMessage = await storage.createMessage({
