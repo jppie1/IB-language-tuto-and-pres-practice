@@ -308,6 +308,175 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ error: "Failed to get user sessions" });
     }
   });
+  
+  // Custom topics endpoints
+  app.get("/api/custom-topics", async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const userId = req.user!.id;
+      const topics = await storage.getCustomTopicsByUserId(userId);
+      
+      return res.status(200).json({ topics });
+    } catch (error) {
+      console.error("Failed to fetch custom topics:", error);
+      return res.status(500).json({ error: "Failed to fetch custom topics" });
+    }
+  });
+
+  app.get("/api/custom-topics/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const topicId = parseInt(req.params.id);
+      if (isNaN(topicId)) {
+        return res.status(400).json({ error: "Invalid topic ID" });
+      }
+      
+      const topic = await storage.getCustomTopic(topicId);
+      
+      if (!topic) {
+        return res.status(404).json({ error: "Topic not found" });
+      }
+      
+      // Check if the topic belongs to the user
+      if (topic.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Unauthorized access to topic" });
+      }
+      
+      return res.status(200).json({ topic });
+    } catch (error) {
+      console.error("Failed to fetch custom topic:", error);
+      return res.status(500).json({ error: "Failed to fetch custom topic" });
+    }
+  });
+
+  app.post("/api/custom-topics", async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const userId = req.user!.id;
+      const { name, description, questions } = req.body;
+      
+      // Validate required fields
+      if (!name || typeof name !== 'string') {
+        return res.status(400).json({ error: "Topic name is required" });
+      }
+      
+      // Ensure questions is an array of strings if provided
+      let validatedQuestions: string[] | null = null;
+      if (questions) {
+        if (!Array.isArray(questions)) {
+          return res.status(400).json({ error: "Questions must be an array" });
+        }
+        validatedQuestions = questions.filter(q => typeof q === 'string');
+      }
+      
+      const topic = await storage.createCustomTopic({
+        name,
+        userId,
+        description: description || null,
+        questions: validatedQuestions
+      });
+      
+      return res.status(201).json({ topic });
+    } catch (error) {
+      console.error("Failed to create custom topic:", error);
+      return res.status(500).json({ error: "Failed to create custom topic" });
+    }
+  });
+
+  app.put("/api/custom-topics/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const topicId = parseInt(req.params.id);
+      if (isNaN(topicId)) {
+        return res.status(400).json({ error: "Invalid topic ID" });
+      }
+      
+      const topic = await storage.getCustomTopic(topicId);
+      
+      if (!topic) {
+        return res.status(404).json({ error: "Topic not found" });
+      }
+      
+      // Check if the topic belongs to the user
+      if (topic.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Unauthorized access to topic" });
+      }
+      
+      const { name, description, questions } = req.body;
+      
+      // Prepare update data
+      const updateData: Record<string, any> = {};
+      
+      if (name !== undefined && typeof name === 'string') {
+        updateData.name = name;
+      }
+      
+      if (description !== undefined) {
+        updateData.description = description;
+      }
+      
+      if (questions !== undefined) {
+        if (!Array.isArray(questions)) {
+          return res.status(400).json({ error: "Questions must be an array" });
+        }
+        updateData.questions = questions.filter(q => typeof q === 'string');
+      }
+      
+      const updatedTopic = await storage.updateCustomTopic(topicId, updateData);
+      
+      return res.status(200).json({ topic: updatedTopic });
+    } catch (error) {
+      console.error("Failed to update custom topic:", error);
+      return res.status(500).json({ error: "Failed to update custom topic" });
+    }
+  });
+
+  app.delete("/api/custom-topics/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const topicId = parseInt(req.params.id);
+      if (isNaN(topicId)) {
+        return res.status(400).json({ error: "Invalid topic ID" });
+      }
+      
+      const topic = await storage.getCustomTopic(topicId);
+      
+      if (!topic) {
+        return res.status(404).json({ error: "Topic not found" });
+      }
+      
+      // Check if the topic belongs to the user
+      if (topic.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Unauthorized access to topic" });
+      }
+      
+      const success = await storage.deleteCustomTopic(topicId);
+      
+      if (success) {
+        return res.status(200).json({ success: true });
+      } else {
+        return res.status(500).json({ error: "Failed to delete custom topic" });
+      }
+    } catch (error) {
+      console.error("Failed to delete custom topic:", error);
+      return res.status(500).json({ error: "Failed to delete custom topic" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

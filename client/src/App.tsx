@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
+import TopicsPage from "@/pages/TopicsPage";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Navbar } from "@/components/Navbar";
@@ -19,6 +20,7 @@ function Router() {
           <Route path="/auth" component={AuthPage} />
           <ProtectedRoute path="/" component={Home} />
           <ProtectedRoute path="/profile" component={ProfilePage} />
+          <ProtectedRoute path="/topics" component={TopicsPage} />
           <Route component={NotFound} />
         </Switch>
       </main>

@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Loader2, User, LogOut } from "lucide-react";
+import { Loader2, User, LogOut, BookOpen } from "lucide-react";
 
 export function Navbar() {
   const { user, isLoading, logoutMutation } = useAuth();
