@@ -238,12 +238,12 @@ export default function ConversationSection({
                         // Call the original handler
                         onStartSpeaking();
                       }}
-                      className="w-full py-6 px-8 text-lg font-bold rounded-lg shadow-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-300 transition-all duration-200 transform hover:scale-105"
+                      className="w-full py-6 px-8 text-xl font-bold rounded-lg shadow-lg bg-green-600 hover:bg-green-700 text-white border-2 border-green-400 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-200 transform hover:scale-105"
                       disabled={isProcessing}
                     >
                       <div className="flex items-center justify-center">
-                        <Mic className="h-6 w-6 mr-3" />
-                        <span>START CONVERSATION</span>
+                        <Mic className="h-6 w-6 mr-3 text-white" />
+                        <span className="text-white">START CONVERSATION</span>
                       </div>
                     </Button>
                   ) : (
@@ -251,11 +251,11 @@ export default function ConversationSection({
                       id="stopSpeakingBtn"
                       onClick={onStopSpeaking}
                       variant="destructive"
-                      className="w-full py-6 px-8 text-lg font-bold rounded-lg shadow-lg transition-all duration-200 transform hover:scale-105"
+                      className="w-full py-6 px-8 text-xl font-bold rounded-lg shadow-lg bg-red-600 hover:bg-red-700 text-white border-2 border-red-400 transition-all duration-200 transform hover:scale-105"
                     >
                       <div className="flex items-center justify-center">
-                        <Square className="h-6 w-6 mr-3" />
-                        <span>PROCESS MY SPEECH</span>
+                        <Square className="h-6 w-6 mr-3 text-white" />
+                        <span className="text-white">PROCESS MY SPEECH</span>
                       </div>
                     </Button>
                   )}
