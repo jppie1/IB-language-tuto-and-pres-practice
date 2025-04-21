@@ -190,15 +190,52 @@ export default function SetupSection({
               >
                 Standard Topics
               </Button>
-              <Button
-                type="button"
-                variant={topicSelectionMethod === "custom" ? "default" : "outline"}
-                className={topicSelectionMethod === "custom" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
-                onClick={() => handleTopicMethodSelection("custom")}
-                disabled={!user || isLoadingCustomTopics || (customTopics?.topics?.length === 0)}
-              >
-                My Custom Topics
-              </Button>
+              <div className="relative inline-block">
+                <Button
+                  type="button"
+                  variant={topicSelectionMethod === "custom" ? "default" : "outline"}
+                  className={topicSelectionMethod === "custom" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
+                  onClick={() => handleTopicMethodSelection("custom")}
+                  disabled={!user || isLoadingCustomTopics || (customTopics?.topics?.length === 0)}
+                >
+                  My Custom Topics
+                </Button>
+                {!user && (
+                  <>
+                    <div className="absolute top-full left-0 mt-1 bg-black bg-opacity-80 text-white text-xs p-2 rounded z-10 whitespace-nowrap">
+                      Sign in to use custom topics
+                    </div>
+                    <Link href="/auth" className="absolute top-full left-0 mt-10">
+                      <Button 
+                        type="button" 
+                        variant="default" 
+                        size="sm"
+                        className="bg-primary-600 hover:bg-primary-700 text-white"
+                      >
+                        Sign In / Register
+                      </Button>
+                    </Link>
+                  </>
+                )}
+                {user && customTopics?.topics?.length === 0 && (
+                  <div className="absolute top-full left-0 mt-1 bg-black bg-opacity-80 text-white text-xs p-2 rounded z-10 whitespace-nowrap">
+                    No topics available. Create one first.
+                  </div>
+                )}
+              </div>
+              {user && !isLoadingCustomTopics && customTopics?.topics?.length === 0 && (
+                <Link href="/topics">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="ml-2 text-primary-600 border-primary-300"
+                    size="sm"
+                  >
+                    <PlusCircle className="h-4 w-4 mr-2" />
+                    Create Topic
+                  </Button>
+                </Link>
+              )}
             </div>
             
             {topicSelectionMethod === "random" && selectedTopic && (
