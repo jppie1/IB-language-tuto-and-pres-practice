@@ -52,7 +52,27 @@ export const insertMessageSchema = createInsertSchema(messages).pick({
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
 
-// Feedback for sessions
+// Custom topics and questions for conversation practice
+export const customTopics = pgTable("custom_topics", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  questions: jsonb("questions").$type<string[]>(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertCustomTopicSchema = createInsertSchema(customTopics).pick({
+  name: true,
+  description: true,
+  userId: true,
+  questions: true,
+});
+
+export type InsertCustomTopic = z.infer<typeof insertCustomTopicSchema>;
+export type CustomTopic = typeof customTopics.$inferSelect;
+
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").references(() => sessions.id).notNull(),

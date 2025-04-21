@@ -1,4 +1,4 @@
-import { users, sessions, messages, feedback, type User, type InsertUser, type Session, type InsertSession, type Message, type InsertMessage, type Feedback, type InsertFeedback } from "@shared/schema";
+import { users, sessions, messages, feedback, customTopics, type User, type InsertUser, type Session, type InsertSession, type Message, type InsertMessage, type Feedback, type InsertFeedback, type CustomTopic, type InsertCustomTopic } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc } from "drizzle-orm";
 
@@ -16,6 +16,13 @@ export interface IStorage {
   // Message methods
   createMessage(message: InsertMessage): Promise<Message>;
   getMessagesBySessionId(sessionId: number): Promise<Message[]>;
+  
+  // Custom Topics methods
+  createCustomTopic(topic: InsertCustomTopic): Promise<CustomTopic>;
+  getCustomTopic(id: number): Promise<CustomTopic | undefined>;
+  getCustomTopicsByUserId(userId: number): Promise<CustomTopic[]>;
+  updateCustomTopic(id: number, data: Partial<CustomTopic>): Promise<CustomTopic | undefined>;
+  deleteCustomTopic(id: number): Promise<boolean>;
   
   // Feedback methods
   createFeedback(feedback: InsertFeedback): Promise<Feedback>;
