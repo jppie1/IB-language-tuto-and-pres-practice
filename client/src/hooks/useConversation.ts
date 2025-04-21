@@ -512,67 +512,75 @@ export function useConversation() {
     }
   };
   
+  // New approach for continuous conversation
   const stopRecording = () => {
     if (isListening) {
-      console.log("Stopping voice recording...");
+      console.log("Stopping voice recording to process current message...");
       
       // Store the current transcript immediately before stopping recognition
-      // This is crucial because stopping recognition can reset the transcript
       const capturedTranscript = recognitionTranscript;
-      console.log("CAPTURED TRANSCRIPT BEFORE STOP:", capturedTranscript);
+      console.log("CAPTURED TRANSCRIPT BEFORE PAUSE:", capturedTranscript);
       
-      // Stop the speech recognition
-      stopListening();
+      // Temporarily pause the speech recognition
+      const tempPause = () => {
+        // We'll use the stopListening function that's already available
+        // No need to access recognitionRef directly
+        try {
+          // Just call the stopListening function directly
+          stopListening();
+          console.log("Temporarily paused speech recognition to process");
+        } catch (error) {
+          console.error("Error pausing speech recognition:", error);
+        }
+      };
       
       // Show processing indicator
       setIsProcessing(true);
       console.log("Processing speech input...");
       
-      // Use the transcript we captured before stopping
+      // Use the transcript we captured
       let message = capturedTranscript.trim();
       
-      // If we have a message, use it immediately - don't risk losing it with delays
+      // If we have a message, send it to the API
       if (message) {
-        console.log("Sending message to API IMMEDIATELY:", message);
+        console.log("Sending message to API:", message);
+        
+        // Briefly pause recognition while we process
+        tempPause();
+        
         // Send the message to the API
         sendMessageMutation.mutate({
           message,
           sessionId: sessionIdRef.current || undefined,
           topic: !sessionIdRef.current ? topic : undefined
+        }, {
+          onSuccess: (data) => {
+            // After success, restart the speech recognition automatically
+            // This allows the user to continue speaking seamlessly
+            setTimeout(() => {
+              // Clear transcript for next segment
+              resetTranscript();
+              
+              // Auto-restart listening in 2 seconds (after AI responds)
+              setTimeout(() => {
+                if (!isListening) {
+                  console.log("Auto-restarting speech recognition");
+                  startListening();
+                }
+              }, 2000);
+            }, 500);
+          }
         });
         
-        // Reset for next recording
-        resetTranscript();
-        return; // Exit early since we successfully sent the message
+        return;
       }
       
-      // If no message was captured, try one more time after delay
-      console.log("No immediate transcript, waiting for delayed capture...");
-      setTimeout(() => {
-        // Try again with whatever transcript might be available now
-        const delayedMessage = recognitionTranscript.trim();
-        console.log("Delayed transcript check:", delayedMessage);
-        
-        if (delayedMessage) {
-          console.log("Sending delayed message to API:", delayedMessage);
-          sendMessageMutation.mutate({
-            message: delayedMessage,
-            sessionId: sessionIdRef.current || undefined,
-            topic: !sessionIdRef.current ? topic : undefined
-          });
-        } else {
-          // Send a default message as ultimate fallback
-          console.log("Using fallback message as last resort");
-          sendMessageMutation.mutate({
-            message: "I was speaking, but it seems my speech wasn't captured. Let's continue the conversation.",
-            sessionId: sessionIdRef.current || undefined,
-            topic: !sessionIdRef.current ? topic : undefined
-          });
-        }
-        
-        // Always reset for next recording
-        resetTranscript();
-      }, 300);
+      // If no message was captured, just restart listening
+      console.log("No transcript detected, restarting listening");
+      resetTranscript();
+      
+      // Stop speech recognition completely (for the end of conversation)
+      stopListening();
     }
   };
   

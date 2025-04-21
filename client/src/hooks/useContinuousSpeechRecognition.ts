@@ -89,40 +89,40 @@ export function useContinuousSpeechRecognition({
     recognition.lang = 'en-US';
     recognition.maxAlternatives = 1;
     
-    // Handle recognition results - COMPLETELY REWRITTEN
+    // Handle recognition results - CONTINUOUS CONVERSATION APPROACH
     recognition.onresult = (event: any) => {
       console.log("Speech recognition result received");
       
       try {
-        // NEW APPROACH: Only use the most recent complete result
-        // This avoids the repetitive text issue by replacing the transcript
-        // rather than appending to it
+        // Use a continuous approach that builds up the transcript over time
+        // This will show what's being captured in real-time
         
-        // Build a fresh transcript from all final results 
-        // but process them differently
-        let finalTranscript = '';
-        
-        // Get the most recent final result 
+        // Get the most recent results (final and interim)
         const results = event.results;
+        let latestText = '';
         
-        // Take only the latest final result to avoid repetition
-        // Or use all results if we need to build a fresh transcript
+        // Process all results to build up a continuous transcript
         for (let i = 0; i < results.length; i++) {
+          // Get the latest result, even if it's interim (not final)
+          // This allows showing real-time transcription
+          latestText = results[i][0].transcript.trim();
+          
+          // If this is a final result, update our full transcript
           if (results[i].isFinal) {
-            // Replace the transcript instead of appending
-            // This is key to avoiding repetition
-            finalTranscript = results[i][0].transcript.trim();
+            console.log("Final result received:", latestText);
+          } else {
+            console.log("Interim result:", latestText);
           }
         }
         
-        if (finalTranscript) {
-          // Set the entire transcript to this final result
-          // DO NOT append to previous transcript
-          console.log("Recognition result updated:", finalTranscript);
-          setTranscript(finalTranscript);
+        // Always update with whatever text we have (final or interim)
+        // This gives a more real-time feel to the transcription
+        if (latestText) {
+          console.log("Recognition result updated:", latestText);
+          setTranscript(latestText);
           
           // Notify parent components of the new transcript
-          if (onResult) onResult(finalTranscript);
+          if (onResult) onResult(latestText);
         }
       } catch (error) {
         console.error("Error processing speech recognition results:", error);
@@ -209,7 +209,7 @@ export function useContinuousSpeechRecognition({
   useEffect(() => {
     if (browserSupportsSpeechRecognition && 
         navigator.mediaDevices && 
-        navigator.mediaDevices.getUserMedia) {
+        typeof navigator.mediaDevices.getUserMedia === 'function') {
       
       // Try to query microphone permission state
       if (navigator.permissions && typeof navigator.permissions.query === 'function') {

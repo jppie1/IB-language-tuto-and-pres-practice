@@ -153,8 +153,8 @@ export default function ConversationSection({
                   </h3>
                   <p className="text-secondary-700 text-base max-w-lg">
                     {isRecording 
-                      ? "Speak clearly at a normal pace into your microphone. When you're finished speaking, click the 'STOP SPEAKING' button below." 
-                      : "Click the large 'START SPEAKING' button below to begin the voice conversation with your AI teacher."}
+                      ? "Speak clearly at a normal pace into your microphone. Your voice is being transcribed in real-time. Click 'PROCESS MY SPEECH' when you want the AI to respond." 
+                      : "Click the 'START CONVERSATION' button below to begin a continuous voice conversation with your AI teacher. The system will transcribe your speech in real-time."}
                   </p>
                 </div>
               </div>
@@ -243,7 +243,7 @@ export default function ConversationSection({
                     >
                       <div className="flex items-center justify-center">
                         <Mic className="h-6 w-6 mr-3" />
-                        <span>START SPEAKING</span>
+                        <span>START CONVERSATION</span>
                       </div>
                     </Button>
                   ) : (
@@ -255,7 +255,7 @@ export default function ConversationSection({
                     >
                       <div className="flex items-center justify-center">
                         <Square className="h-6 w-6 mr-3" />
-                        <span>STOP SPEAKING</span>
+                        <span>PROCESS MY SPEECH</span>
                       </div>
                     </Button>
                   )}
