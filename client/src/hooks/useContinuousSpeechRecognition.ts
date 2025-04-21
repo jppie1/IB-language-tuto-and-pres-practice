@@ -225,10 +225,12 @@ export function useContinuousSpeechRecognition({
           })
           .catch(err => {
             console.warn("Could not query microphone permission status:", err);
+            // Directly call the function instead of just referencing it
             requestMicrophoneAccess();
           });
       } else {
         // If permissions API is not available, try to request access directly
+        // Directly call the function
         requestMicrophoneAccess();
       }
     }
