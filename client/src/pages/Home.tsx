@@ -15,7 +15,7 @@ export default function Home() {
   const conversation = useConversation();
   
   const handleStartSession = async (
-    topic: string, 
+    topic: string | { id: number; name: string; description: string | null; questions: string[] | null }, 
     apiKey: string, 
     spokenFeedback: boolean, 
     writtenFeedback: boolean

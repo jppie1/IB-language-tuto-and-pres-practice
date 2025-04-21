@@ -36,6 +36,13 @@ interface Feedback {
   timestamp: Date;
 }
 
+interface CustomTopicData {
+  id: number;
+  name: string;
+  description: string | null;
+  questions: string[] | null;
+}
+
 interface AppSettings {
   apiKey: string;
   model: string;
@@ -155,8 +162,21 @@ export function useConversation() {
   });
   
   const startSessionMutation = useMutation({
-    mutationFn: async (topic: string) => {
-      const response = await apiRequest('POST', '/api/sessions', { topic });
+    mutationFn: async (topic: string | CustomTopicData) => {
+      // If topic is a string, it's a standard topic; otherwise, it's a custom topic object
+      const isCustomTopic = typeof topic !== 'string';
+      
+      const payload = isCustomTopic 
+        ? { 
+            topic: topic.name,
+            customTopic: true,
+            customTopicId: topic.id,
+            customTopicDescription: topic.description,
+            customTopicQuestions: topic.questions
+          }
+        : { topic };
+          
+      const response = await apiRequest('POST', '/api/sessions', payload);
       return response.json();
     },
     onSuccess: (data) => {
@@ -424,7 +444,7 @@ export function useConversation() {
   };
   
   const startNewSession = async (
-    sessionTopic: string, 
+    sessionTopic: string | CustomTopicData, 
     key: string, 
     spokenFeedback: boolean, 
     writtenFeedback: boolean
@@ -436,12 +456,22 @@ export function useConversation() {
     setTranscript('');
     setTranscriptFeedback('');
     
-    // Use a random topic if not provided
-    const topicToUse = sessionTopic || ibTopics[Math.floor(Math.random() * ibTopics.length)];
-    setTopic(topicToUse);
-    
-    // Start the session with the API
-    startSessionMutation.mutate(topicToUse);
+    if (!sessionTopic) {
+      // Use a random topic if not provided
+      const randomTopic = ibTopics[Math.floor(Math.random() * ibTopics.length)];
+      setTopic(randomTopic);
+      startSessionMutation.mutate(randomTopic);
+    } else {
+      // If it's a custom topic object, we need to set the topic name as the display topic
+      if (typeof sessionTopic !== 'string') {
+        setTopic(sessionTopic.name);
+      } else {
+        setTopic(sessionTopic);
+      }
+      
+      // Start the session with the API (passing either the string or custom topic object)
+      startSessionMutation.mutate(sessionTopic);
+    }
     
     // Update settings
     setSettings(prev => ({
