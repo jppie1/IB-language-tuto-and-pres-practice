@@ -454,6 +454,11 @@ export function useConversation() {
     if (!isListening && !isProcessing) {
       console.log("Starting voice recording...");
       
+      // IMPORTANT: Reset the global transcript storage
+      console.log("Resetting global transcript storage");
+      (window as any)._lastFullTranscript = '';
+      (window as any)._fullTranscriptHistory = [];
+      
       // IMPORTANT: Start the timer immediately and explicitly
       // This ensures the timer starts when recording begins
       console.log("Explicitly starting the timer as first action");
@@ -507,7 +512,7 @@ export function useConversation() {
       // Clear any previous transcript before we begin
       resetTranscript();
       
-      // Start the speech recognition
+      // Start the speech recognition with a fresh state
       startListening();
     }
   };
@@ -517,9 +522,10 @@ export function useConversation() {
     if (isListening) {
       console.log("Stopping voice recording to process current message...");
       
-      // Store the current transcript immediately before stopping recognition
-      const capturedTranscript = recognitionTranscript;
-      console.log("CAPTURED TRANSCRIPT BEFORE PAUSE:", capturedTranscript);
+      // IMPORTANT: Get the transcript from both local state and global variable
+      // Using the global variable helps ensure we get the complete transcript
+      const capturedTranscript = (window as any)._lastFullTranscript || recognitionTranscript;
+      console.log("CAPTURED FULL TRANSCRIPT BEFORE PAUSE:", capturedTranscript);
       
       // Temporarily pause the speech recognition
       const tempPause = () => {

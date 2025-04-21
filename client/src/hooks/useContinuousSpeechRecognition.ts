@@ -94,35 +94,55 @@ export function useContinuousSpeechRecognition({
       console.log("Speech recognition result received");
       
       try {
-        // Use a continuous approach that builds up the transcript over time
-        // This will show what's being captured in real-time
-        
-        // Get the most recent results (final and interim)
+        // Build a complete transcript from all results
         const results = event.results;
-        let latestText = '';
+        let fullTranscript = '';
         
-        // Process all results to build up a continuous transcript
+        // NEW APPROACH: Explicitly collect all final results and concat them
+        let fullString = '';
+        
+        // First pass: collect all FINAL results
         for (let i = 0; i < results.length; i++) {
-          // Get the latest result, even if it's interim (not final)
-          // This allows showing real-time transcription
-          latestText = results[i][0].transcript.trim();
+          const transcript = results[i][0].transcript.trim();
           
-          // If this is a final result, update our full transcript
           if (results[i].isFinal) {
-            console.log("Final result received:", latestText);
+            console.log("Final result received:", transcript);
+            // Append all final transcripts to our full string
+            if (fullString.length > 0) {
+              fullString += ' ' + transcript;
+            } else {
+              fullString = transcript;
+            }
           } else {
-            console.log("Interim result:", latestText);
+            console.log("Interim result:", transcript);
           }
         }
         
-        // Always update with whatever text we have (final or interim)
-        // This gives a more real-time feel to the transcription
-        if (latestText) {
-          console.log("Recognition result updated:", latestText);
-          setTranscript(latestText);
+        // If we have a full string from final results, use that
+        if (fullString.length > 0) {
+          fullTranscript = fullString;
+          console.log("Built COMPLETE transcript from segments:", fullTranscript);
+        } 
+        // Otherwise use the last interim result
+        else {
+          const lastResult = results[results.length - 1];
+          if (lastResult) {
+            fullTranscript = lastResult[0].transcript.trim();
+            console.log("Using last interim result:", fullTranscript);
+          }
+        }
+        
+        // CRITICAL: Store the full transcript in a global variable for accessibility
+        // This ensures we capture the complete speech, not just the last few words
+        if (fullTranscript) {
+          console.log("Recognition result updated:", fullTranscript);
           
-          // Notify parent components of the new transcript
-          if (onResult) onResult(latestText);
+          // Store the transcript both in state and in a global variable
+          setTranscript(fullTranscript);
+          (window as any)._lastFullTranscript = fullTranscript;
+          
+          // Notify parent components of the new full transcript
+          if (onResult) onResult(fullTranscript);
         }
       } catch (error) {
         console.error("Error processing speech recognition results:", error);
