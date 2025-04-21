@@ -133,6 +133,65 @@ export class DatabaseStorage implements IStorage {
       .where(eq(feedback.sessionId, sessionId));
     return feedbackRecord;
   }
+
+  // Custom Topic methods
+  async createCustomTopic(insertTopic: InsertCustomTopic): Promise<CustomTopic> {
+    // Create an object that only includes fields from the customTopics schema
+    const topicData = {
+      name: insertTopic.name,
+      userId: insertTopic.userId,
+      description: insertTopic.description || null,
+      questions: Array.isArray(insertTopic.questions) ? insertTopic.questions : null,
+    };
+    
+    const [topic] = await db
+      .insert(customTopics)
+      .values(topicData)
+      .returning();
+    return topic;
+  }
+
+  async getCustomTopic(id: number): Promise<CustomTopic | undefined> {
+    const [topic] = await db
+      .select()
+      .from(customTopics)
+      .where(eq(customTopics.id, id));
+    return topic;
+  }
+
+  async getCustomTopicsByUserId(userId: number): Promise<CustomTopic[]> {
+    return await db
+      .select()
+      .from(customTopics)
+      .where(eq(customTopics.userId, userId))
+      .orderBy(asc(customTopics.createdAt));
+  }
+
+  async updateCustomTopic(id: number, data: Partial<CustomTopic>): Promise<CustomTopic | undefined> {
+    // Create an object that only includes fields from the customTopics schema
+    const updateData: Record<string, unknown> = {};
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.questions !== undefined) updateData.questions = data.questions;
+    
+    // Add updatedAt
+    updateData.updatedAt = new Date();
+    
+    const [updatedTopic] = await db
+      .update(customTopics)
+      .set(updateData)
+      .where(eq(customTopics.id, id))
+      .returning();
+    return updatedTopic;
+  }
+
+  async deleteCustomTopic(id: number): Promise<boolean> {
+    const [deletedTopic] = await db
+      .delete(customTopics)
+      .where(eq(customTopics.id, id))
+      .returning();
+    return !!deletedTopic;
+  }
 }
 
 // Keep the in-memory storage for reference
@@ -141,20 +200,24 @@ class MemStorage implements IStorage {
   private sessions: Map<number, Session>;
   private messages: Map<number, Message>;
   private feedbacks: Map<number, Feedback>;
+  private customTopics: Map<number, CustomTopic>;
   currentUserId: number;
   currentSessionId: number;
   currentMessageId: number;
   currentFeedbackId: number;
+  currentTopicId: number;
 
   constructor() {
     this.users = new Map();
     this.sessions = new Map();
     this.messages = new Map();
     this.feedbacks = new Map();
+    this.customTopics = new Map();
     this.currentUserId = 1;
     this.currentSessionId = 1;
     this.currentMessageId = 1;
     this.currentFeedbackId = 1;
+    this.currentTopicId = 1;
   }
 
   // User methods
@@ -249,6 +312,49 @@ class MemStorage implements IStorage {
   async getFeedbackBySessionId(sessionId: number): Promise<Feedback | undefined> {
     return Array.from(this.feedbacks.values())
       .find(feedback => feedback.sessionId === sessionId);
+  }
+
+  // Custom Topic methods
+  async createCustomTopic(insertTopic: InsertCustomTopic): Promise<CustomTopic> {
+    const id = this.currentTopicId++;
+    const topic: CustomTopic = {
+      name: insertTopic.name,
+      userId: insertTopic.userId,
+      id,
+      description: insertTopic.description || null,
+      questions: Array.isArray(insertTopic.questions) ? insertTopic.questions : null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.customTopics.set(id, topic);
+    return topic;
+  }
+
+  async getCustomTopic(id: number): Promise<CustomTopic | undefined> {
+    return this.customTopics.get(id);
+  }
+
+  async getCustomTopicsByUserId(userId: number): Promise<CustomTopic[]> {
+    return Array.from(this.customTopics.values())
+      .filter(topic => topic.userId === userId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  }
+
+  async updateCustomTopic(id: number, data: Partial<CustomTopic>): Promise<CustomTopic | undefined> {
+    const topic = this.customTopics.get(id);
+    if (!topic) return undefined;
+    
+    const updatedTopic = { 
+      ...topic, 
+      ...data,
+      updatedAt: new Date() 
+    };
+    this.customTopics.set(id, updatedTopic);
+    return updatedTopic;
+  }
+
+  async deleteCustomTopic(id: number): Promise<boolean> {
+    return this.customTopics.delete(id);
   }
 }
 
