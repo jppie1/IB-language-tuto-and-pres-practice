@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useSpeechRecognition } from './useSpeechRecognition';
+import { useContinuousSpeechRecognition } from './useContinuousSpeechRecognition';
 import { useSpeechSynthesis } from './useSpeechSynthesis';
 import { apiRequest } from '@/lib/queryClient';
 import { useMutation } from '@tanstack/react-query';
@@ -87,8 +87,7 @@ export function useConversation() {
     browserSupportsSpeechRecognition,
     microphoneAccessGranted,
     requestMicrophoneAccess
-  } = useSpeechRecognition({
-    continuous: true,
+  } = useContinuousSpeechRecognition({
     onResult: (result) => {
       // We'll process this when the user stops speaking
       console.log("Recognition result updated:", result);
