@@ -96,34 +96,38 @@ export function useContinuousSpeechRecognition({
       try {
         // Build a complete transcript from all results
         const results = event.results;
+        
+        // Initialize the segments array if it doesn't exist
+        if (!(window as any)._fullTranscriptSegments) {
+          (window as any)._fullTranscriptSegments = [];
+        }
+        
+        // Get previous segments for building a complete transcript
+        const previousSegments = (window as any)._fullTranscriptSegments || [];
         let fullTranscript = '';
         
-        // NEW APPROACH: Explicitly collect all final results and concat them
-        let fullString = '';
-        
-        // First pass: collect all FINAL results
+        // Check for final results
         for (let i = 0; i < results.length; i++) {
-          const transcript = results[i][0].transcript.trim();
-          
           if (results[i].isFinal) {
+            const transcript = results[i][0].transcript.trim();
             console.log("Final result received:", transcript);
-            // Append all final transcripts to our full string
-            if (fullString.length > 0) {
-              fullString += ' ' + transcript;
-            } else {
-              fullString = transcript;
+            
+            // Store this final segment
+            if (transcript) {
+              previousSegments.push(transcript);
+              (window as any)._fullTranscriptSegments = previousSegments;
             }
           } else {
-            console.log("Interim result:", transcript);
+            console.log("Interim result:", results[i][0].transcript.trim());
           }
         }
         
-        // If we have a full string from final results, use that
-        if (fullString.length > 0) {
-          fullTranscript = fullString;
-          console.log("Built COMPLETE transcript from segments:", fullTranscript);
+        // Build the full transcript from all stored segments
+        if (previousSegments.length > 0) {
+          fullTranscript = previousSegments.join(' ');
+          console.log("Built COMPLETE transcript from all segments:", fullTranscript);
         } 
-        // Otherwise use the last interim result
+        // If no final segments yet, use the last interim result
         else {
           const lastResult = results[results.length - 1];
           if (lastResult) {
@@ -133,7 +137,6 @@ export function useContinuousSpeechRecognition({
         }
         
         // CRITICAL: Store the full transcript in a global variable for accessibility
-        // This ensures we capture the complete speech, not just the last few words
         if (fullTranscript) {
           console.log("Recognition result updated:", fullTranscript);
           
@@ -268,6 +271,13 @@ export function useContinuousSpeechRecognition({
   const startListening = useCallback(async () => {
     // Update UI state immediately
     setIsListening(true);
+    
+    // Reset transcript state for a fresh start
+    setTranscript('');
+    
+    // Reset global transcript storage to ensure we capture full sentences
+    (window as any)._fullTranscriptSegments = [];
+    (window as any)._lastFullTranscript = '';
     
     // Enable listening mode flag for auto-restart logic
     isListeningModeEnabledRef.current = true;
