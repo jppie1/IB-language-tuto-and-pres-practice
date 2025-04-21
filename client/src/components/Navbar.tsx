@@ -59,6 +59,12 @@ export function Navbar() {
                     Profile
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/topics" className="cursor-pointer w-full flex items-center">
+                    <BookOpen className="mr-2 h-4 w-4" />
+                    Custom Topics
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="cursor-pointer"

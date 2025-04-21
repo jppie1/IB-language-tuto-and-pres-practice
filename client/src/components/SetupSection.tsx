@@ -6,13 +6,33 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { useEnvironmentApiKey } from "@/hooks/useEnvironmentApiKey";
-import { Loader2 } from "lucide-react";
+import { Loader2, BookOpen } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+
+interface CustomTopic {
+  id: number;
+  name: string;
+  description: string | null;
+  questions: string[] | null;
+  userId: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
 interface SetupSectionProps {
-  onStartSession: (topic: string, apiKey: string, spokenFeedback: boolean, writtenFeedback: boolean) => void;
+  onStartSession: (topic: string | CustomTopicData, apiKey: string, spokenFeedback: boolean, writtenFeedback: boolean) => void;
   isApiKeyValidating: boolean;
   apiKeyValidationResult: { valid: boolean; message: string } | null;
   onValidateApiKey: (apiKey: string) => Promise<boolean>;
+}
+
+interface CustomTopicData {
+  id: number;
+  name: string;
+  description: string | null;
+  questions: string[] | null;
 }
 
 export default function SetupSection({
@@ -22,7 +42,8 @@ export default function SetupSection({
   onValidateApiKey
 }: SetupSectionProps) {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
-  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"random" | "choose">("random");
+  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"random" | "choose" | "custom">("random");
+  const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<number | null>(null);
   const [apiKey, setApiKey] = useState<string>("");
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
   const [writtenFeedback, setWrittenFeedback] = useState<boolean>(true);
@@ -30,6 +51,15 @@ export default function SetupSection({
   
   // Check if the environment API key is available
   const envApiKey = useEnvironmentApiKey();
+  
+  // Get the authenticated user
+  const { user } = useAuth();
+  
+  // Fetch custom topics
+  const { data: customTopics, isLoading: isLoadingCustomTopics } = useQuery<{ topics: CustomTopic[] }>({
+    queryKey: ['/api/custom-topics'],
+    enabled: !!user,
+  });
   
   // Debug environment API key state
   useEffect(() => {
@@ -54,16 +84,26 @@ export default function SetupSection({
     setSelectedTopic(topic);
   };
 
-  const handleTopicMethodSelection = (method: "random" | "choose") => {
+  const handleTopicMethodSelection = (method: "random" | "choose" | "custom") => {
     setTopicSelectionMethod(method);
     if (method === "random") {
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
       const randomTopic = ibTopics[randomIndex];
       console.log("Selected random topic:", randomTopic);
       setSelectedTopic(randomTopic);
-    } else {
+      setSelectedCustomTopicId(null);
+    } else if (method === "choose") {
       setSelectedTopic("");
+      setSelectedCustomTopicId(null);
+    } else if (method === "custom") {
+      setSelectedTopic("");
+      setSelectedCustomTopicId(null);
     }
+  };
+  
+  const handleCustomTopicSelection = (topicId: number, topicName: string) => {
+    setSelectedCustomTopicId(topicId);
+    setSelectedTopic(topicName);
   };
 
   const handleValidateApiKey = async () => {
@@ -77,33 +117,50 @@ export default function SetupSection({
 
   const handleStartSession = async () => {
     let finalTopic = selectedTopic;
+    let customTopicInfo = null;
     
     if (topicSelectionMethod === "random" || !selectedTopic) {
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
       finalTopic = ibTopics[randomIndex];
       console.log("Using random topic for session:", finalTopic);
+    } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
+      // If a custom topic is selected, find the topic data
+      const customTopic = customTopics?.topics?.find(t => t.id === selectedCustomTopicId);
+      if (customTopic) {
+        customTopicInfo = {
+          id: customTopic.id,
+          name: customTopic.name,
+          description: customTopic.description,
+          questions: customTopic.questions
+        };
+        console.log("Using custom topic for session:", customTopic.name);
+      }
     } else {
       console.log("Using selected topic for session:", finalTopic);
     }
     
     console.log("Starting session with params:", {
       topic: finalTopic,
+      customTopic: customTopicInfo ? customTopicInfo.name : null,
       apiKey: envApiKey.isValid ? "[ENV KEY]" : (apiKey ? "[USER KEY]" : "NONE"),
       spokenFeedback,
       writtenFeedback
     });
     
+    // If a custom topic is selected, pass the custom topic data to the session
+    let topicData = customTopicInfo || finalTopic;
+    
     // If environment API key is valid, use it (empty string as we'll use env key on server)
     if (envApiKey.isValid) {
-      onStartSession(finalTopic, "", spokenFeedback, writtenFeedback);
+      onStartSession(topicData, "", spokenFeedback, writtenFeedback);
     }
     // Otherwise use the user-provided key if it's valid
     else if (isApiKeyValid) {
-      onStartSession(finalTopic, apiKey, spokenFeedback, writtenFeedback);
+      onStartSession(topicData, apiKey, spokenFeedback, writtenFeedback);
     } else {
       const isValid = await handleValidateApiKey();
       if (isValid) {
-        onStartSession(finalTopic, apiKey, spokenFeedback, writtenFeedback);
+        onStartSession(topicData, apiKey, spokenFeedback, writtenFeedback);
       }
     }
   };
@@ -131,7 +188,16 @@ export default function SetupSection({
                 className={topicSelectionMethod === "choose" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
                 onClick={() => handleTopicMethodSelection("choose")}
               >
-                Choose Topic
+                Standard Topics
+              </Button>
+              <Button
+                type="button"
+                variant={topicSelectionMethod === "custom" ? "default" : "outline"}
+                className={topicSelectionMethod === "custom" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
+                onClick={() => handleTopicMethodSelection("custom")}
+                disabled={!user || isLoadingCustomTopics || (customTopics?.topics?.length === 0)}
+              >
+                My Custom Topics
               </Button>
             </div>
             
@@ -161,6 +227,83 @@ export default function SetupSection({
                   </label>
                 ))}
               </div>
+            )}
+            
+            {topicSelectionMethod === "custom" && (
+              <>
+                {isLoadingCustomTopics ? (
+                  <div className="mt-4 flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary-600 mr-2" />
+                    <span className="text-primary-700">Loading your custom topics...</span>
+                  </div>
+                ) : customTopics?.topics?.length ? (
+                  <div className="mt-4 space-y-4">
+                    <div className="grid grid-cols-1 gap-4">
+                      {customTopics.topics.map((topic) => (
+                        <div
+                          key={topic.id}
+                          className={`p-4 border rounded-lg ${
+                            selectedCustomTopicId === topic.id ? 'border-primary-500 bg-primary-50' : 'border-gray-200'
+                          } cursor-pointer hover:border-primary-300 transition-all`}
+                          onClick={() => handleCustomTopicSelection(topic.id, topic.name)}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h3 className="font-medium text-gray-900">{topic.name}</h3>
+                              {topic.description && (
+                                <p className="mt-1 text-sm text-gray-500">{topic.description}</p>
+                              )}
+                            </div>
+                            <input
+                              type="radio"
+                              name="customTopic"
+                              className="h-4 w-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                              checked={selectedCustomTopicId === topic.id}
+                              onChange={() => handleCustomTopicSelection(topic.id, topic.name)}
+                            />
+                          </div>
+                          {topic.questions && topic.questions.length > 0 && (
+                            <div className="mt-3">
+                              <h4 className="text-sm font-medium text-gray-700">Sample Questions:</h4>
+                              <ul className="mt-1 list-disc list-inside space-y-1">
+                                {topic.questions.slice(0, 2).map((question, idx) => (
+                                  <li key={idx} className="text-sm text-gray-600">{question}</li>
+                                ))}
+                                {topic.questions.length > 2 && (
+                                  <li className="text-xs text-gray-500 italic">
+                                    +{topic.questions.length - 2} more questions
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-center">
+                      <Link href="/topics">
+                        <Button variant="outline" className="mt-2" size="sm">
+                          <BookOpen className="mr-2 h-4 w-4" />
+                          Manage Custom Topics
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 text-center py-8 border border-dashed border-gray-300 rounded-lg">
+                    <BookOpen className="mx-auto h-10 w-10 text-gray-400" />
+                    <h3 className="mt-2 text-sm font-medium text-gray-900">No custom topics</h3>
+                    <p className="mt-1 text-sm text-gray-500">Create custom topics to use in your conversations.</p>
+                    <div className="mt-4">
+                      <Link href="/topics">
+                        <Button variant="default" size="sm">
+                          <span className="mr-1">+</span> Create Custom Topic
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
           
@@ -240,7 +383,8 @@ export default function SetupSection({
             <Button
               id="startSessionBtn"
               onClick={handleStartSession}
-              disabled={topicSelectionMethod === "choose" && !selectedTopic}
+              disabled={(topicSelectionMethod === "choose" && !selectedTopic) || 
+                (topicSelectionMethod === "custom" && !selectedCustomTopicId)}
               className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
               size="lg"
             >
