@@ -71,7 +71,8 @@ export function useConversation() {
   
   // References
   const startTimeRef = useRef<Date | null>(null);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // Use any type for timer to avoid TypeScript issues with window.setInterval
+  const timerIntervalRef = useRef<any>(null);
   const sessionIdRef = useRef<number | null>(null);
   
   // Hooks
@@ -165,8 +166,8 @@ export function useConversation() {
       setTopic(session.topic);
       setMessages([initialMessage]);
       
-      // Start timer - completely reworked implementation
-      console.log("Setting up a brand new timer implementation");
+      // ULTRA SIMPLE TIMER IMPLEMENTATION
+      console.log("Setting up the most basic possible timer implementation");
       
       // Reset timer state
       if (timerIntervalRef.current) {
@@ -175,50 +176,61 @@ export function useConversation() {
         timerIntervalRef.current = null;
       }
       
-      // Set fresh start time
-      startTimeRef.current = new Date();
+      // Set the start time in a global variable without React state
+      // to avoid any race conditions
+      (window as any)._timerStartTime = new Date();
+      startTimeRef.current = (window as any)._timerStartTime;
       setIsPaused(false);
-      setTimer("00:00"); // Reset display
       
-      // Create an isolated timer function with all variables captured
-      const timerFunction = () => {
-        if (startTimeRef.current === null) {
-          console.log("Timer reference is null, resetting");
-          startTimeRef.current = new Date();
-        }
-        
-        // Skip if explicitly paused
-        if (isPaused) {
-          console.log("Timer is paused");
-          return;
-        }
-        
-        // Calculate elapsed time
-        const now = new Date();
-        const startTime = startTimeRef.current;
-        const elapsed = Math.floor((now.getTime() - startTime.getTime()) / 1000);
-        const formattedTime = formatTime(elapsed);
-        
-        console.log("Timer tick:", formattedTime, "elapsed seconds:", elapsed);
-        setTimer(formattedTime);
-        
-        // Auto-end session after 10 minutes
-        if (elapsed >= 600) { // 10 minutes
-          if (sessionIdRef.current) {
-            console.log("10 minutes reached, auto-ending session");
-            endSession();
+      // Most basic timer function possible
+      const basicTimerFunction = () => {
+        try {
+          const startTime = (window as any)._timerStartTime;
+          if (!startTime) {
+            console.error("Timer start time is missing!");
+            return;
           }
+          
+          const now = new Date();
+          const elapsedSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
+          
+          // Directly format the time string
+          const minutes = Math.floor(elapsedSeconds / 60).toString().padStart(2, '0');
+          const seconds = (elapsedSeconds % 60).toString().padStart(2, '0');
+          const timeString = `${minutes}:${seconds}`;
+          
+          // Update DOM directly as a fallback to ensure time is visible
+          const timerElement = document.getElementById('timer');
+          if (timerElement) {
+            timerElement.textContent = timeString;
+          }
+          
+          // Also update React state
+          setTimer(timeString);
+          
+          console.log("Basic timer update:", timeString, "elapsed seconds:", elapsedSeconds);
+          
+          // Auto-end session after 10 minutes
+          if (elapsedSeconds >= 600) { // 10 minutes
+            if (sessionIdRef.current) {
+              console.log("10 minutes reached, auto-ending session");
+              endSession();
+              return; // Exit early
+            }
+          }
+        } catch (error) {
+          console.error("Timer error:", error);
         }
       };
       
-      // Start the timer with immediate first tick
-      timerFunction();
+      // Start with immediate first update
+      basicTimerFunction();
       
-      // Then create the interval
-      console.log("Creating new timer interval");
-      timerIntervalRef.current = setInterval(timerFunction, 1000);
+      // Create an interval that can't be affected by React's render cycle
+      console.log("Creating ultra-simple timer interval");
+      timerIntervalRef.current = window.setInterval(basicTimerFunction, 1000);
       
-      console.log("New timer started, interval ID:", timerIntervalRef.current);
+      console.log("New simple timer started, interval ID:", timerIntervalRef.current);
       
       // Speak the initial message
       console.log("Attempting to speak initial message:", initialMessage.content);
@@ -452,51 +464,63 @@ export function useConversation() {
     if (isListening) {
       console.log("Stopping voice recording...");
       
-      // Stop the speech recognition first
+      // Store the current transcript immediately before stopping recognition
+      // This is crucial because stopping recognition can reset the transcript
+      const capturedTranscript = recognitionTranscript;
+      console.log("CAPTURED TRANSCRIPT BEFORE STOP:", capturedTranscript);
+      
+      // Stop the speech recognition
       stopListening();
       
       // Show processing indicator
       setIsProcessing(true);
       console.log("Processing speech input...");
       
-      // Log the current transcript for debugging
-      console.log("Current transcription at stop:", recognitionTranscript);
+      // Use the transcript we captured before stopping
+      let message = capturedTranscript.trim();
       
-      // IMPORTANT: We're guaranteed to have input because we saw it in the logs
-      // Simply submit whatever we have in the transcript, even if it appears empty
-      // since the Web Speech API sometimes has timing issues
-      let message = recognitionTranscript.trim();
-      
-      // Force a more substantial delay to make absolutely sure the transcript is ready
-      setTimeout(() => {
-        // Double-check if we have text from speech recognition again after the delay
-        message = recognitionTranscript.trim();
-        console.log("Processing final message from transcript:", message);
+      // If we have a message, use it immediately - don't risk losing it with delays
+      if (message) {
+        console.log("Sending message to API IMMEDIATELY:", message);
+        // Send the message to the API
+        sendMessageMutation.mutate({
+          message,
+          sessionId: sessionIdRef.current || undefined,
+          topic: !sessionIdRef.current ? topic : undefined
+        });
         
-        if (message) {
-          console.log("Sending message to API:", message);
-          // Send the message to the API
+        // Reset for next recording
+        resetTranscript();
+        return; // Exit early since we successfully sent the message
+      }
+      
+      // If no message was captured, try one more time after delay
+      console.log("No immediate transcript, waiting for delayed capture...");
+      setTimeout(() => {
+        // Try again with whatever transcript might be available now
+        const delayedMessage = recognitionTranscript.trim();
+        console.log("Delayed transcript check:", delayedMessage);
+        
+        if (delayedMessage) {
+          console.log("Sending delayed message to API:", delayedMessage);
           sendMessageMutation.mutate({
-            message,
+            message: delayedMessage,
             sessionId: sessionIdRef.current || undefined,
             topic: !sessionIdRef.current ? topic : undefined
           });
-          // Reset the transcript for the next recording
-          resetTranscript();
         } else {
-          // Even if the transcript appears empty, use a placeholder to acknowledge the user
-          console.log("No transcript detected, but we'll keep the conversation going");
-          const fallbackMessage = "I'm having trouble with my microphone, but I'd like to continue the conversation.";
-          
+          // Send a default message as ultimate fallback
+          console.log("Using fallback message as last resort");
           sendMessageMutation.mutate({
-            message: fallbackMessage,
+            message: "I was speaking, but it seems my speech wasn't captured. Let's continue the conversation.",
             sessionId: sessionIdRef.current || undefined,
             topic: !sessionIdRef.current ? topic : undefined
           });
-          
-          resetTranscript();
         }
-      }, 500); // Increased delay to ensure transcript is complete
+        
+        // Always reset for next recording
+        resetTranscript();
+      }, 300);
     }
   };
   
