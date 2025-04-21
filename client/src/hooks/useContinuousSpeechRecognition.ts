@@ -112,10 +112,29 @@ export function useContinuousSpeechRecognition({
             const transcript = results[i][0].transcript.trim();
             console.log("Final result received:", transcript);
             
-            // Store this final segment
-            if (transcript) {
-              previousSegments.push(transcript);
-              (window as any)._fullTranscriptSegments = previousSegments;
+            // Only add new segments to avoid duplication
+            // Skip empty segments or segments that match the last one exactly
+            if (transcript && 
+                (previousSegments.length === 0 || 
+                 previousSegments[previousSegments.length - 1] !== transcript)) {
+              
+              // Check for significant overlap with previous segments to avoid repetition
+              let isDuplicate = false;
+              for (let j = 0; j < previousSegments.length; j++) {
+                // If there's >50% overlap between segments, consider it a duplicate
+                if (transcript.includes(previousSegments[j]) || 
+                    previousSegments[j].includes(transcript)) {
+                  isDuplicate = true;
+                  console.log("Skipping duplicate segment:", transcript);
+                  break;
+                }
+              }
+              
+              if (!isDuplicate) {
+                previousSegments.push(transcript);
+                (window as any)._fullTranscriptSegments = previousSegments;
+                console.log("Added new transcript segment:", transcript);
+              }
             }
           } else {
             console.log("Interim result:", results[i][0].transcript.trim());
@@ -124,8 +143,35 @@ export function useContinuousSpeechRecognition({
         
         // Build the full transcript from all stored segments
         if (previousSegments.length > 0) {
-          fullTranscript = previousSegments.join(' ');
-          console.log("Built COMPLETE transcript from all segments:", fullTranscript);
+          // Remove any duplicated segments with a post-processing step
+          const cleanedSegments = [];
+          for (let i = 0; i < previousSegments.length; i++) {
+            let currentSegment = previousSegments[i];
+            let shouldAdd = true;
+            
+            // Check this segment against all segments we've already chosen to add
+            for (let j = 0; j < cleanedSegments.length; j++) {
+              // Skip if either segment fully contains the other or they're too similar
+              if (currentSegment.includes(cleanedSegments[j]) || 
+                  cleanedSegments[j].includes(currentSegment) ||
+                  // Calculate similarity - this helps catch slight variations
+                  (currentSegment.length > 10 && 
+                   cleanedSegments[j].length > 10 && 
+                   (currentSegment.includes(cleanedSegments[j].substring(0, 10)) || 
+                    cleanedSegments[j].includes(currentSegment.substring(0, 10))))) {
+                shouldAdd = false;
+                break;
+              }
+            }
+            
+            if (shouldAdd) {
+              cleanedSegments.push(currentSegment);
+            }
+          }
+          
+          // Join the cleaned segments
+          fullTranscript = cleanedSegments.join(' ');
+          console.log("Built COMPLETE transcript from deduplicated segments:", fullTranscript);
         } 
         // If no final segments yet, use the last interim result
         else {
@@ -347,6 +393,44 @@ export function useContinuousSpeechRecognition({
     // Update UI state
     setIsListening(false);
     
+    // Before stopping, process any accumulated transcript
+    // This ensures we don't lose the last segment
+    if ((window as any)._fullTranscriptSegments?.length > 0) {
+      // Run the deduplication algorithm
+      const segments = (window as any)._fullTranscriptSegments;
+      const cleanedSegments = [];
+      
+      for (let i = 0; i < segments.length; i++) {
+        let currentSegment = segments[i];
+        let shouldAdd = true;
+        
+        for (let j = 0; j < cleanedSegments.length; j++) {
+          if (currentSegment.includes(cleanedSegments[j]) || 
+              cleanedSegments[j].includes(currentSegment) ||
+              (currentSegment.length > 10 && 
+               cleanedSegments[j].length > 10 && 
+               (currentSegment.includes(cleanedSegments[j].substring(0, 10)) || 
+                cleanedSegments[j].includes(currentSegment.substring(0, 10))))) {
+            shouldAdd = false;
+            break;
+          }
+        }
+        
+        if (shouldAdd) {
+          cleanedSegments.push(currentSegment);
+        }
+      }
+      
+      // Create the final transcript
+      const finalTranscript = cleanedSegments.join(' ');
+      console.log("Final transcript on stop:", finalTranscript);
+      
+      // Update state and notify listeners
+      setTranscript(finalTranscript);
+      (window as any)._lastFullTranscript = finalTranscript;
+      if (onResult) onResult(finalTranscript);
+    }
+    
     // Cancel any pending restarts
     if (restartTimerRef.current) {
       clearTimeout(restartTimerRef.current);
@@ -372,7 +456,7 @@ export function useContinuousSpeechRecognition({
     }
     
     if (onEnd) onEnd();
-  }, [onEnd]);
+  }, [onEnd, onResult]);
   
   // Reset transcript function
   const resetTranscript = useCallback(() => {
