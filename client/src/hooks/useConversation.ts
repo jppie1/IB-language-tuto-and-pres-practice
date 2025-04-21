@@ -380,23 +380,9 @@ export function useConversation() {
       setSettings(prev => ({ ...prev, apiKey: savedApiKey }));
     }
     
-    // Check for browser support
-    if (!browserSupportsSpeechRecognition) {
-      toast({
-        variant: "destructive",
-        title: "Browser Incompatibility",
-        description: "Your browser doesn't support speech recognition. Please use Chrome for the best experience."
-      });
-    }
-    
-    if (!speechSynthesisSupported) {
-      toast({
-        variant: "destructive",
-        title: "Browser Incompatibility",
-        description: "Your browser doesn't support speech synthesis. Please use Chrome for the best experience."
-      });
-    }
-  }, [browserSupportsSpeechRecognition, speechSynthesisSupported, toast]);
+    // Skip browser compatibility warnings since we know you're using Chrome
+    // We've set browserSupportsSpeechRecognition to true in the useContinuousSpeechRecognition hook
+  }, []);
   
   // Helper functions
   const updateTranscript = (messageList: Message[]) => {

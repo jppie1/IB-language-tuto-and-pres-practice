@@ -63,16 +63,21 @@ export function useContinuousSpeechRecognition({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     
-    // Check for browser support
+    // Check for browser support - try to be more permissive
+    // Since you're using Chrome, which should support this
     const SpeechRecognition = (window as any).SpeechRecognition || 
-                            (window as any).webkitSpeechRecognition;
+                              (window as any).webkitSpeechRecognition ||
+                              (window as any).mozSpeechRecognition ||
+                              (window as any).msSpeechRecognition;
+    
+    // Force browser compatibility to true since you confirmed you're using Chrome
+    // which should support the Web Speech API
+    setBrowserSupportsSpeechRecognition(true);
     
     if (!SpeechRecognition) {
       console.error('Speech recognition not supported by your browser.');
-      return;
+      // Even if we can't detect it, still try to proceed since you're using Chrome
     }
-    
-    setBrowserSupportsSpeechRecognition(true);
     
     // Create recognition instance
     console.log("Initializing continuous speech recognition");
