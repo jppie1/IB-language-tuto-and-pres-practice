@@ -6,12 +6,15 @@ import ConversationSection from "@/components/ConversationSection";
 import FeedbackSection from "@/components/FeedbackSection";
 import SettingsModal from "@/components/SettingsModal";
 import { useConversation } from "@/hooks/useConversation";
+import { Feedback } from "@shared/schema";
 
 type AppSection = "setup" | "conversation" | "feedback";
 
 export default function Home() {
   const [currentSection, setCurrentSection] = useState<AppSection>("setup");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isRetry, setIsRetry] = useState(false);
+  const [previousFeedback, setPreviousFeedback] = useState<any>(null);
   const conversation = useConversation();
   
   const handleStartSession = async (
@@ -32,7 +35,53 @@ export default function Home() {
   
   const handleStartNewSession = () => {
     conversation.reset();
+    setIsRetry(false);
+    setPreviousFeedback(null);
     setCurrentSection("setup");
+  };
+  
+  // Function to handle "Try Again" with same topic
+  const handleTryAgain = () => {
+    if (conversation.feedback) {
+      // Store the current feedback for comparison
+      setPreviousFeedback(conversation.feedback);
+      
+      // Keep topic and API key, but reset conversation state
+      const currentTopic = conversation.topic;
+      const currentTopicObj = conversation.currentTopicObj;
+      const apiKey = conversation.settings.apiKey;
+      const difficultyLevel = conversation.currentDifficultyLevel || "intermediate";
+      
+      // Reset conversation but keep some settings
+      conversation.reset(false); // partial reset to keep settings
+      
+      // Set retry flag to true for comparative feedback
+      setIsRetry(true);
+      
+      // Start a new session with the same topic
+      if (currentTopicObj && typeof currentTopicObj === 'object') {
+        // For custom topics
+        conversation.startNewSession(
+          currentTopicObj, 
+          apiKey, 
+          false, // spoken feedback
+          true,  // written feedback
+          difficultyLevel
+        );
+      } else {
+        // For standard topics
+        conversation.startNewSession(
+          currentTopic, 
+          apiKey, 
+          false, // spoken feedback
+          true,  // written feedback  
+          difficultyLevel
+        );
+      }
+      
+      // Go back to conversation section
+      setCurrentSection("conversation");
+    }
   };
   
   return (
@@ -82,6 +131,9 @@ export default function Home() {
               sessionDuration={conversation.sessionDuration}
               transcript={conversation.transcript}
               onStartNewSession={handleStartNewSession}
+              onTryAgain={handleTryAgain}
+              isRetry={isRetry}
+              previousFeedback={previousFeedback}
             />
           )}
         </div>
