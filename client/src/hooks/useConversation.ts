@@ -172,9 +172,13 @@ export function useConversation() {
             customTopic: true,
             customTopicId: topic.id,
             customTopicDescription: topic.description,
-            customTopicQuestions: topic.questions
+            customTopicQuestions: topic.questions,
+            difficultyLevel: (window as any)._selectedDifficultyLevel
           }
-        : { topic };
+        : { 
+            topic,
+            difficultyLevel: (window as any)._selectedDifficultyLevel 
+          };
           
       const response = await apiRequest('POST', '/api/sessions', payload);
       return response.json();
@@ -447,7 +451,8 @@ export function useConversation() {
     sessionTopic: string | CustomTopicData, 
     key: string, 
     spokenFeedback: boolean, 
-    writtenFeedback: boolean
+    writtenFeedback: boolean,
+    difficultyLevel: string
   ) => {
     setApiKey(key);
     setFeedback(null);
@@ -455,6 +460,9 @@ export function useConversation() {
     resetTranscript();
     setTranscript('');
     setTranscriptFeedback('');
+    
+    // Store the difficulty level in a global variable for the mutation function to access
+    (window as any)._selectedDifficultyLevel = difficultyLevel;
     
     if (!sessionTopic) {
       // Use a random topic if not provided

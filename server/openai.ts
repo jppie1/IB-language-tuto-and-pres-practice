@@ -133,6 +133,46 @@ class OpenAIService {
     }
 
     let systemPrompt = '';
+    let difficultyGuidelines = '';
+    
+    // Set difficulty level based guidelines
+    switch (difficultyLevel.toLowerCase()) {
+      case "beginner":
+        difficultyGuidelines = `
+        Use simple vocabulary and straightforward sentence structures.
+        Avoid idioms or complex expressions.
+        Speak slowly and clearly in short sentences.
+        Provide more context and guidance in your questions.
+        `;
+        break;
+        
+      case "advanced":
+        difficultyGuidelines = `
+        Use sophisticated vocabulary and complex sentence structures.
+        Include idiomatic expressions, cultural references, and nuanced language.
+        Speak at a natural pace with varied sentence structures.
+        Be more abstract in your questions, encouraging critical thinking.
+        `;
+        break;
+        
+      case "adaptive":
+        difficultyGuidelines = `
+        Start with moderate vocabulary and gradually adjust based on student responses.
+        If they use simple language, respond with moderate complexity to slightly challenge them.
+        If they use sophisticated language, match and slightly exceed their level.
+        Gradually increase complexity if student demonstrates good comprehension.
+        Simplify language if the student seems to struggle.
+        `;
+        break;
+        
+      default: // intermediate
+        difficultyGuidelines = `
+        Use moderate vocabulary and a mix of sentence structures.
+        Include some idiomatic expressions where appropriate.
+        Maintain a natural conversational pace.
+        Balance between guidance and allowing student independence.
+        `;
+    }
     
     if (customDescription && customQuestions && customQuestions.length > 0) {
       // For custom topics with specific questions
@@ -144,6 +184,9 @@ class OpenAIService {
       This is a custom topic created by a teacher with these specific questions to discuss:
       ${customQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
       
+      DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
+      ${difficultyGuidelines}
+      
       Create a friendly, engaging opening that introduces this topic and asks one of the provided questions to begin the conversation.
       Your response should be conversational in tone and clearly indicate you're an IB English teacher.
       `;
@@ -151,8 +194,12 @@ class OpenAIService {
       // For standard topics
       systemPrompt = `
       You are an IB English B teacher starting a conversation with a student on the topic: "${topic}".
+      
+      DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
+      ${difficultyGuidelines}
+      
       Create a friendly, engaging opening question to begin the conversation.
-      The question should be relatively simple but open-ended to encourage the student to speak.
+      The question should be open-ended to encourage the student to speak.
       Your response should be concise (1-2 sentences) and conversational in tone.
       `;
     }
