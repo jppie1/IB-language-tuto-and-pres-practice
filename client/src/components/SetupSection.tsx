@@ -10,6 +10,7 @@ import { Loader2, BookOpen, PlusCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { DifficultyLevel } from "@shared/schema";
 
 interface CustomTopic {
   id: number;
@@ -22,7 +23,7 @@ interface CustomTopic {
 }
 
 interface SetupSectionProps {
-  onStartSession: (topic: string | CustomTopicData, apiKey: string, spokenFeedback: boolean, writtenFeedback: boolean) => void;
+  onStartSession: (topic: string | CustomTopicData, apiKey: string, spokenFeedback: boolean, writtenFeedback: boolean, difficultyLevel: string) => void;
   isApiKeyValidating: boolean;
   apiKeyValidationResult: { valid: boolean; message: string } | null;
   onValidateApiKey: (apiKey: string) => Promise<boolean>;
@@ -48,6 +49,7 @@ export default function SetupSection({
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
   const [writtenFeedback, setWrittenFeedback] = useState<boolean>(true);
   const [isApiKeyValid, setIsApiKeyValid] = useState<boolean>(false);
+  const [difficultyLevel, setDifficultyLevel] = useState<string>(DifficultyLevel.INTERMEDIATE);
   
   // Check if the environment API key is available
   const envApiKey = useEnvironmentApiKey();
@@ -144,7 +146,8 @@ export default function SetupSection({
       customTopic: customTopicInfo ? customTopicInfo.name : null,
       apiKey: envApiKey.isValid ? "[ENV KEY]" : (apiKey ? "[USER KEY]" : "NONE"),
       spokenFeedback,
-      writtenFeedback
+      writtenFeedback,
+      difficultyLevel
     });
     
     // If a custom topic is selected, pass the custom topic data to the session
@@ -152,15 +155,15 @@ export default function SetupSection({
     
     // If environment API key is valid, use it (empty string as we'll use env key on server)
     if (envApiKey.isValid) {
-      onStartSession(topicData, "", spokenFeedback, writtenFeedback);
+      onStartSession(topicData, "", spokenFeedback, writtenFeedback, difficultyLevel);
     }
     // Otherwise use the user-provided key if it's valid
     else if (isApiKeyValid) {
-      onStartSession(topicData, apiKey, spokenFeedback, writtenFeedback);
+      onStartSession(topicData, apiKey, spokenFeedback, writtenFeedback, difficultyLevel);
     } else {
       const isValid = await handleValidateApiKey();
       if (isValid) {
-        onStartSession(topicData, apiKey, spokenFeedback, writtenFeedback);
+        onStartSession(topicData, apiKey, spokenFeedback, writtenFeedback, difficultyLevel);
       }
     }
   };
@@ -363,6 +366,79 @@ export default function SetupSection({
                 />
                 <Label htmlFor="writtenFeedback" className="text-sm text-secondary-800">Written Feedback</Label>
               </div>
+            </div>
+          </div>
+          
+          <div>
+            <Label className="block text-sm font-medium text-secondary-700 mb-2">Difficulty Level</Label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <label 
+                className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.BEGINNER ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => setDifficultyLevel(DifficultyLevel.BEGINNER)}
+              >
+                <input 
+                  type="radio" 
+                  name="difficultyLevel" 
+                  className="sr-only"
+                  checked={difficultyLevel === DifficultyLevel.BEGINNER}
+                  onChange={() => setDifficultyLevel(DifficultyLevel.BEGINNER)}
+                />
+                <div className="text-center">
+                  <span className="block font-medium">Beginner</span>
+                  <span className="text-xs text-gray-500 mt-1">Simple conversations</span>
+                </div>
+              </label>
+              
+              <label 
+                className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.INTERMEDIATE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => setDifficultyLevel(DifficultyLevel.INTERMEDIATE)}
+              >
+                <input 
+                  type="radio" 
+                  name="difficultyLevel" 
+                  className="sr-only"
+                  checked={difficultyLevel === DifficultyLevel.INTERMEDIATE}
+                  onChange={() => setDifficultyLevel(DifficultyLevel.INTERMEDIATE)}
+                />
+                <div className="text-center">
+                  <span className="block font-medium">Intermediate</span>
+                  <span className="text-xs text-gray-500 mt-1">Standard IB level</span>
+                </div>
+              </label>
+              
+              <label 
+                className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADVANCED ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => setDifficultyLevel(DifficultyLevel.ADVANCED)}
+              >
+                <input 
+                  type="radio" 
+                  name="difficultyLevel" 
+                  className="sr-only"
+                  checked={difficultyLevel === DifficultyLevel.ADVANCED}
+                  onChange={() => setDifficultyLevel(DifficultyLevel.ADVANCED)}
+                />
+                <div className="text-center">
+                  <span className="block font-medium">Advanced</span>
+                  <span className="text-xs text-gray-500 mt-1">Challenging topics</span>
+                </div>
+              </label>
+              
+              <label 
+                className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADAPTIVE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => setDifficultyLevel(DifficultyLevel.ADAPTIVE)}
+              >
+                <input 
+                  type="radio" 
+                  name="difficultyLevel" 
+                  className="sr-only"
+                  checked={difficultyLevel === DifficultyLevel.ADAPTIVE}
+                  onChange={() => setDifficultyLevel(DifficultyLevel.ADAPTIVE)}
+                />
+                <div className="text-center">
+                  <span className="block font-medium">Adaptive</span>
+                  <span className="text-xs text-gray-500 mt-1">Adjusts to your level</span>
+                </div>
+              </label>
             </div>
           </div>
           

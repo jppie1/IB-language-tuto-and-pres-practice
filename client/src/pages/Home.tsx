@@ -18,9 +18,10 @@ export default function Home() {
     topic: string | { id: number; name: string; description: string | null; questions: string[] | null }, 
     apiKey: string, 
     spokenFeedback: boolean, 
-    writtenFeedback: boolean
+    writtenFeedback: boolean,
+    difficultyLevel: string
   ) => {
-    await conversation.startNewSession(topic, apiKey, spokenFeedback, writtenFeedback);
+    await conversation.startNewSession(topic, apiKey, spokenFeedback, writtenFeedback, difficultyLevel);
     setCurrentSection("conversation");
   };
   
