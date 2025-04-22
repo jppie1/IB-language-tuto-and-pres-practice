@@ -57,6 +57,8 @@ export function useConversation() {
   const [session, setSession] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [topic, setTopic] = useState<string>('');
+  const [currentTopicObj, setCurrentTopicObj] = useState<CustomTopicData | null>(null);
+  const [currentDifficultyLevel, setCurrentDifficultyLevel] = useState<string>('intermediate');
   const [apiKey, setApiKey] = useState<string>('');
   const [apiKeyValidationResult, setApiKeyValidationResult] = useState<{ valid: boolean; message: string } | null>(null);
   const [transcript, setTranscript] = useState<string>('');
@@ -461,6 +463,9 @@ export function useConversation() {
     setTranscript('');
     setTranscriptFeedback('');
     
+    // Store topic object and difficulty level for retry functionality
+    setCurrentDifficultyLevel(difficultyLevel);
+    
     // Store the difficulty level in a global variable for the mutation function to access
     (window as any)._selectedDifficultyLevel = difficultyLevel;
     
@@ -468,13 +473,16 @@ export function useConversation() {
       // Use a random topic if not provided
       const randomTopic = ibTopics[Math.floor(Math.random() * ibTopics.length)];
       setTopic(randomTopic);
+      setCurrentTopicObj(null);
       startSessionMutation.mutate(randomTopic);
     } else {
       // If it's a custom topic object, we need to set the topic name as the display topic
       if (typeof sessionTopic !== 'string') {
         setTopic(sessionTopic.name);
+        setCurrentTopicObj(sessionTopic); // Store the topic object for retry
       } else {
         setTopic(sessionTopic);
+        setCurrentTopicObj(null); // Reset topic object for standard topics
       }
       
       // Start the session with the API (passing either the string or custom topic object)
@@ -697,7 +705,7 @@ export function useConversation() {
     }
   };
   
-  const reset = () => {
+  const reset = (fullReset = true) => {
     setSession(null);
     setMessages([]);
     setFeedback(null);
@@ -707,6 +715,13 @@ export function useConversation() {
     setTimer('00:00');
     sessionIdRef.current = null;
     stopTimer();
+    
+    // Only reset these values for a full reset (not when retrying the same topic)
+    if (fullReset) {
+      setTopic('');
+      setCurrentTopicObj(null);
+      setCurrentDifficultyLevel('intermediate');
+    }
   };
   
   return {
@@ -714,6 +729,8 @@ export function useConversation() {
     session,
     messages,
     topic,
+    currentTopicObj,
+    currentDifficultyLevel,
     apiKey,
     isValidatingApiKey: validateApiKeyMutation.isPending,
     apiKeyValidationResult,
