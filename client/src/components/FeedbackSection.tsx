@@ -10,6 +10,7 @@ interface FeedbackData {
   structure: string;
   overallAssessment: string;
   modelAnswer: string;
+  practiceSuggestion?: string;
   timestamp: Date;
 }
 
@@ -18,13 +19,19 @@ interface FeedbackSectionProps {
   sessionDuration: string;
   transcript: string;
   onStartNewSession: () => void;
+  onTryAgain?: () => void;
+  isRetry?: boolean;
+  previousFeedback?: FeedbackData | null;
 }
 
 export default function FeedbackSection({
   feedback,
   sessionDuration,
   transcript,
-  onStartNewSession
+  onStartNewSession,
+  onTryAgain,
+  isRetry = false,
+  previousFeedback = null
 }: FeedbackSectionProps) {
   
   const downloadTranscript = () => {
@@ -161,26 +168,80 @@ ${feedback.modelAnswer}
             </div>
           </div>
           
+          {/* Practice Suggestion */}
+          {feedback.practiceSuggestion && (
+            <div>
+              <h3 className="text-lg font-medium text-secondary-900 mb-4">Practice Suggestion</h3>
+              <div className="bg-primary-50 p-4 rounded-lg border-l-4 border-primary-500">
+                <div className="text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.practiceSuggestion.replace(/\n/g, '<br />') }} />
+              </div>
+            </div>
+          )}
+          
+          {/* Improvement Comparison - Only show for retry attempts */}
+          {isRetry && previousFeedback && (
+            <div>
+              <h3 className="text-lg font-medium text-secondary-900 mb-4">
+                <span className="text-primary-600">Improvement Analysis</span>
+              </h3>
+              <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                <h4 className="font-medium text-green-800 mb-2">Areas of Improvement</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <h5 className="font-medium text-secondary-900 mb-1">Previous Issues:</h5>
+                    <ul className="list-disc list-inside text-sm text-secondary-700">
+                      {previousFeedback.grammar.split('\n').filter(line => line.includes('Error:')).slice(0, 3).map((line, i) => (
+                        <li key={`prev-error-${i}`} className="text-red-600">
+                          {line.replace('• Error:', '').split('Correction:')[0].trim()}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-medium text-secondary-900 mb-1">Current Strengths:</h5>
+                    <div className="text-sm text-green-700">
+                      {feedback.grammar.split('\n').find(line => line.includes('Strengths:'))?.replace('Strengths:', '').trim()}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-4">
+          <div className="flex flex-wrap justify-end gap-3">
             <Button
               id="downloadTranscriptBtn"
               onClick={downloadTranscript}
               variant="outline"
-              className="inline-flex items-center px-4 py-2 border border-secondary-300 shadow-sm text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+              className="inline-flex items-center px-3 py-2 border border-secondary-300 shadow-sm text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
             >
-              <Download className="h-5 w-5 mr-2" />
+              <Download className="h-4 w-4 mr-1" />
               Download Transcript
             </Button>
             <Button
               id="downloadFeedbackBtn"
               onClick={downloadFeedback}
               variant="outline"
-              className="inline-flex items-center px-4 py-2 border border-secondary-300 shadow-sm text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+              className="inline-flex items-center px-3 py-2 border border-secondary-300 shadow-sm text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
             >
-              <Download className="h-5 w-5 mr-2" />
+              <Download className="h-4 w-4 mr-1" />
               Download Feedback
             </Button>
+            
+            {onTryAgain && !isRetry && (
+              <Button
+                id="tryAgainBtn"
+                onClick={onTryAgain}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-secondary-600 hover:bg-secondary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-secondary-500"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Try Again (Same Topic)
+              </Button>
+            )}
+            
             <Button
               id="startNewSessionBtn"
               onClick={onStartNewSession}

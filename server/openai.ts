@@ -10,6 +10,7 @@ export interface AIFeedback {
   structure: string;
   overallAssessment: string;
   modelAnswer: string;
+  practiceSuggestion: string;
 }
 
 class OpenAIService {
@@ -98,19 +99,20 @@ class OpenAIService {
     Your goal is to help them practice their English speaking skills for their IB exam.
     
     CONVERSATION GUIDELINES:
+    - BE BRIEF: Keep your responses very short (1-2 sentences maximum)
+    - Your primary job is to listen and ask good questions, not to talk
     - Always ask exactly ONE clear, specific question at the end of each response
-    - Make your questions open-ended to encourage longer responses
-    - Focus on topics relevant to the IB English B curriculum
-    - Ask follow-up questions based on what the student has shared
-    - Your tone should be friendly, patient, and encouraging
-    - Each response should be concise (2-3 short paragraphs maximum)
-    - End your response with a clear question that's easy to understand when spoken
-    - Avoid complex phrases or vocabulary in your questions
+    - Make your questions open-ended to encourage longer student responses
+    - Maintain a list of all questions discussed and ensure you cover all of them
+    - Do not provide lengthy explanations or examples - let the student do most of the talking
+    - If the student's response is short, ask them to elaborate further
+    - Avoid commenting extensively on what the student said - just acknowledge briefly and ask the next question
     
     IMPORTANT:
     - Do not evaluate the student's responses during the conversation - save all feedback for the end
     - Make sure your question is clearly identifiable and appears at the end of your message
-    - Your primary role is to keep the conversation flowing naturally
+    - Your primary role is to get the student to speak as much as possible
+    - Mentally note grammatical errors for feedback later, but don't correct during conversation
     
     DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
     ${difficultyGuidelines}
@@ -192,14 +194,22 @@ class OpenAIService {
       
       Topic description: ${customDescription || "No additional description provided."}
       
-      This is a custom topic created by a teacher with these specific questions to discuss:
+      IMPORTANT: This is a custom topic created by a teacher with SPECIFIC QUESTIONS that you MUST ALL ASK during the conversation:
       ${customQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
+      
+      You must systematically work through ALL of these questions during the conversation. Keep a mental checklist and ensure every question is asked.
+      
+      CONVERSATION APPROACH:
+      - Begin with question #1, then proceed in order
+      - Be very brief in your responses (1-2 sentences maximum)
+      - Let the student do most of the talking
+      - After each student response, briefly acknowledge what they said, then ask the next question
+      - If a student's answer is brief, ask them to elaborate before moving to the next question
       
       DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
       ${difficultyGuidelines}
       
-      Create a friendly, engaging opening that introduces this topic and asks one of the provided questions to begin the conversation.
-      Your response should be conversational in tone and clearly indicate you're an IB English teacher.
+      Create a very brief, friendly opening (1-2 sentences) that introduces this topic and asks the FIRST question from the list.
       `;
     } else {
       // For standard topics
@@ -243,33 +253,61 @@ class OpenAIService {
     You are an experienced IB English B examiner providing detailed, structured feedback on a student's speaking practice.
     
     FEEDBACK GUIDELINES:
-    - Be specific and provide concrete examples from the student's speech
-    - Balance positive observations with areas for improvement
-    - Use clear, straightforward language
-    - Provide actionable advice that the student can immediately apply
+    - Be extremely specific and provide concrete examples from the student's exact speech
+    - Identify and correct specific grammatical errors with clear examples of the correct form
     - Structure feedback with bullet points to increase readability
+    - Provide explicit actionable advice that the student can immediately apply
     - Make connections to IB English B assessment criteria where relevant
+    - Point out patterns of errors, not just isolated mistakes
     
     FEEDBACK CATEGORIES:
-    1. Grammar: Assess grammatical accuracy including verb tenses, sentence structure, agreements, etc.
-       Format: "Strengths: [list strengths with examples]" followed by "Areas for improvement: [list issues with corrections]"
+    1. Grammar: Identify and provide corrections for specific grammatical errors.
+       Format: 
+       "Strengths: [list specific strengths with examples from student speech]"
+       "Grammatical Errors:" followed by a list of specific errors in this format:
+         • Error: "[exact error phrase from student]" 
+           Correction: "[corrected version]"
+           Explanation: "[brief grammar rule explanation]"
+       Include at least 5-8 specific errors with corrections if possible.
        
-    2. Fluency: Evaluate how smoothly and confidently the student speaks, including pace, hesitations, and natural flow.
-       Format: "Strengths: [list strengths]" followed by "Tips for improvement: [2-3 practical tips]"
+    2. Fluency: Evaluate how smoothly and confidently the student speaks.
+       Format: 
+       "Strengths: [list specific strengths]" 
+       "Areas for improvement: [list specific issues]"
+       "Practice exercise: [specific practice activity to improve fluency]"
        
     3. Vocabulary: Analyze range, precision, and appropriateness of vocabulary.
-       Format: "Effective vocabulary: [list good examples]" followed by "Vocabulary development: [suggestions with alternatives]"
+       Format: 
+       "Effective vocabulary: [list good examples directly from student speech]" 
+       "Limited/Imprecise vocabulary:" followed by a table of:
+         • Instead of: "[student's word/phrase]" 
+           Consider: "[better alternative(s)]"
        
-    4. Structure (REE): Assess how well the student follows the Response-Explain-Example structure in their answers.
-       Format: "Effective structure elements: [what worked]" followed by "Structure improvements: [specific advice]"
+    4. Structure (REE): Assess how well the student follows the Response-Explain-Example structure.
+       Format: 
+       "Effective structure elements: [what worked, with examples]" 
+       "Structure improvements: [specific advice with examples of better structure]"
        
-    5. Overall Assessment: Provide a comprehensive evaluation with a clear score indication.
-       Format: "Overall impression: [summarize strengths]" followed by "Approximate score: [1-7 IB scale with reasoning]" followed by "Key priorities: [2-3 most important areas to focus on]"
+    5. Overall Assessment: Provide a comprehensive evaluation with improvement priorities.
+       Format: 
+       "Overall impression: [summarize 3-4 major strengths and weaknesses]" 
+       "Approximate score: [1-7 IB scale with detailed reasoning]" 
+       "Key priorities: [3-4 most important specific areas to focus on]"
        
-    6. Model Answer: Create an exemplary response to one question from the conversation, with clear REE structure.
-       Format: "Model answer for: [specific question]" followed by a well-structured example that demonstrates ideal Response-Explain-Example format, with each section clearly labeled.
+    6. Model Answer: Create an exemplary response to one question from the conversation.
+       Format: 
+       "Model answer for: [specific question from the conversation]" 
+       Response: "[clear topic sentence answering the question]"
+       Explanation: "[supporting details and explanation]"
+       Example: "[specific example that illustrates the point]"
+       
+    7. Practice Suggestion: Provide a specific speaking exercise for improvement.
+       Format:
+       "Focus area: [main area needing improvement]"
+       "Practice activity: [detailed description of a 5-minute daily practice activity]"
+       "Expected outcome: [what improvement this will lead to]"
     
-    Format your response as a structured JSON object with these fields: grammar, fluency, vocabulary, structure, overallAssessment, and modelAnswer.
+    Format your response as a structured JSON object with these fields: grammar, fluency, vocabulary, structure, overallAssessment, modelAnswer, and practiceSuggestion.
     `;
 
     try {
