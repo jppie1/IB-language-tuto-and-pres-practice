@@ -52,14 +52,16 @@ export class DatabaseStorage implements IStorage {
 
   // Session methods
   async createSession(insertSession: InsertSession): Promise<Session> {
+    // Explicitly specify only the fields that exist in the database
     const [session] = await db
       .insert(sessions)
       .values({
-        ...insertSession,
+        topic: insertSession.topic,
         userId: insertSession.userId || null, // Ensure userId is never undefined
         startTime: new Date(),
         endTime: null,
-        duration: null,
+        duration: null
+        // difficultyLevel is not in the database yet, so don't include it
       })
       .returning();
     return session;

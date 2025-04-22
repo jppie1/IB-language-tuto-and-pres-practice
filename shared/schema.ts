@@ -33,7 +33,7 @@ export const sessions = pgTable("sessions", {
   startTime: timestamp("start_time").notNull().defaultNow(),
   endTime: timestamp("end_time"),
   duration: integer("duration"), // in seconds
-  difficultyLevel: text("difficulty_level").notNull().default(DifficultyLevel.INTERMEDIATE),
+  // Remove difficultyLevel as it doesn't exist in the database yet
   userId: integer("user_id").references(() => users.id),
 });
 
