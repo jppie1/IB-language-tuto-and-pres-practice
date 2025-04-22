@@ -289,7 +289,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         session.topic
       );
       
-      // Save feedback
+      // Save feedback, excluding practiceSuggestion since it doesn't exist in the database yet
+      // We'll manually add it to the response later
       const feedback = await storage.createFeedback({
         sessionId,
         grammar: aiFeedback.grammar,
@@ -298,15 +299,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         structure: aiFeedback.structure,
         overallAssessment: aiFeedback.overallAssessment,
         modelAnswer: aiFeedback.modelAnswer
+        // practiceSuggestion is intentionally omitted as it doesn't exist in DB yet
       });
       
+      // Add the practiceSuggestion to the feedback in the response
+      // even though it's not stored in the database
       return res.status(200).json({
         session: {
           ...session,
           endTime,
           duration
         },
-        feedback,
+        feedback: {
+          ...feedback,
+          practiceSuggestion: aiFeedback.practiceSuggestion || null
+        },
         messages
       });
     } catch (error) {
@@ -340,10 +347,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const messages = await storage.getMessagesBySessionId(sessionId);
       const feedback = await storage.getFeedbackBySessionId(sessionId);
       
+      // Ensure feedback includes practiceSuggestion field (null if not in DB)
       return res.status(200).json({
         session,
         messages,
-        feedback
+        feedback: feedback ? {
+          ...feedback,
+          practiceSuggestion: feedback.practiceSuggestion || null
+        } : null
       });
     } catch (error) {
       console.error("Error getting session:", error);
