@@ -116,12 +116,20 @@ export function useContinuousSpeechRecognition({
       console.log("Speech recognition result received");
       
       try {
+        // Safety check - make sure event and results exist
+        if (!event || !event.results || event.results.length === 0) {
+          console.error("Empty speech recognition result received");
+          return;
+        }
+        
         // Build a complete transcript from all results
         const results = event.results;
+        console.log(`Processing ${results.length} result segments`);
         
         // Initialize the segments array if it doesn't exist
         if (!(window as any)._fullTranscriptSegments) {
           (window as any)._fullTranscriptSegments = [];
+          console.log("Initialized transcript segments array");
         }
         
         // Get previous segments for building a complete transcript
@@ -129,25 +137,48 @@ export function useContinuousSpeechRecognition({
         let fullTranscript = '';
         
         // Check for final results
+        let newSegmentsAdded = false;
         for (let i = 0; i < results.length; i++) {
           if (results[i].isFinal) {
-            const transcript = results[i][0].transcript.trim();
-            console.log("Final result received:", transcript);
+            // Get the highest confidence result
+            const result = results[i][0];
+            if (!result || !result.transcript) {
+              console.warn("Empty result at index", i);
+              continue;
+            }
+            
+            const transcript = result.transcript.trim();
+            console.log(`Final result ${i} received:`, transcript, `(confidence: ${result.confidence})`);
+            
+            // Skip empty segments
+            if (!transcript || transcript.length < 2) {
+              console.log("Skipping empty or too short segment");
+              continue;
+            }
             
             // Only add new segments to avoid duplication
-            // Skip empty segments or segments that match the last one exactly
-            if (transcript && 
-                (previousSegments.length === 0 || 
-                 previousSegments[previousSegments.length - 1] !== transcript)) {
+            // Skip segments that match the last one exactly
+            if (previousSegments.length === 0 || 
+                previousSegments[previousSegments.length - 1] !== transcript) {
               
               // Check for significant overlap with previous segments to avoid repetition
               let isDuplicate = false;
               for (let j = 0; j < previousSegments.length; j++) {
-                // Only consider it a duplicate if one text fully contains the other
-                // AND the contained text is at least 20 chars long
-                // This keeps more content while still avoiding obvious duplicates
-                if ((transcript.includes(previousSegments[j]) && previousSegments[j].length > 20) || 
-                    (previousSegments[j].includes(transcript) && transcript.length > 20)) {
+                // Skip comparison with empty segments
+                if (!previousSegments[j] || previousSegments[j].length < 2) continue;
+                
+                // Only consider it a duplicate in these cases:
+                // 1. If one text fully contains the other AND the contained text is at least 20 chars
+                // 2. If they have very similar beginnings (strong indicator of duplication)
+                const significantOverlap = 
+                  (transcript.includes(previousSegments[j]) && previousSegments[j].length > 20) || 
+                  (previousSegments[j].includes(transcript) && transcript.length > 20);
+                  
+                // Check for identical beginnings (first 10 chars)
+                const identicalStart = transcript.length > 15 && previousSegments[j].length > 15 &&
+                  transcript.substring(0, 10) === previousSegments[j].substring(0, 10);
+                
+                if (significantOverlap || identicalStart) {
                   isDuplicate = true;
                   console.log("Skipping duplicate segment:", transcript);
                   break;
@@ -158,39 +189,61 @@ export function useContinuousSpeechRecognition({
                 previousSegments.push(transcript);
                 (window as any)._fullTranscriptSegments = previousSegments;
                 console.log("Added new transcript segment:", transcript);
+                newSegmentsAdded = true;
               }
             }
           } else {
-            console.log("Interim result:", results[i][0].transcript.trim());
+            // Process interim results for immediate feedback
+            const interimTranscript = results[i][0].transcript.trim();
+            if (interimTranscript && interimTranscript.length > 2) {
+              console.log("Interim result:", interimTranscript);
+            }
           }
         }
         
-        // Build the full transcript from all stored segments
-        if (previousSegments.length > 0) {
+        // Build the full transcript from all stored segments - only if we need to
+        // This is an optimization to avoid reprocessing if nothing changed
+        if (previousSegments.length > 0 && (newSegmentsAdded || !fullTranscript)) {
+          console.log("Processing transcript segments:", previousSegments);
+          
           // Remove any duplicated segments with a post-processing step
-          const cleanedSegments = [];
+          const cleanedSegments: string[] = [];
           for (let i = 0; i < previousSegments.length; i++) {
             let currentSegment = previousSegments[i];
+            
+            // Skip empty segments
+            if (!currentSegment || currentSegment.length < 2) continue;
+            
             let shouldAdd = true;
             
             // Check this segment against all segments we've already chosen to add
-            // Only consider it a duplicate in special cases to preserve more content
             for (let j = 0; j < cleanedSegments.length; j++) {
-              // Only filter out:
-              // 1. Exact duplicate passages of significant length (>20 chars)
-              // 2. One segment completely contains the other (and the contained one is 20+ chars)
-              // 3. Very high similarity at the beginning of both segments
-              const exactSamePhraseContained = 
-                (currentSegment.includes(cleanedSegments[j]) && cleanedSegments[j].length > 20) || 
-                (cleanedSegments[j].includes(currentSegment) && currentSegment.length > 20);
+              // Ensure we're not comparing to an empty segment
+              if (!cleanedSegments[j] || cleanedSegments[j].length < 2) continue;
               
-              // Check for identical beginnings (strong indicator of duplication)
-              const minLength = Math.min(currentSegment.length, cleanedSegments[j].length);
-              const identicalStart = minLength > 15 && 
+              // Different deduplication strategies:
+              
+              // 1. Complete or near-complete containment
+              const oneContainsOther = 
+                (currentSegment.includes(cleanedSegments[j]) && cleanedSegments[j].length > 15) || 
+                (cleanedSegments[j].includes(currentSegment) && currentSegment.length > 15);
+              
+              // 2. Very similar beginnings (first 10 chars identical)
+              const similarBeginning = 
+                currentSegment.length > 10 && cleanedSegments[j].length > 10 &&
                 currentSegment.substring(0, 10) === cleanedSegments[j].substring(0, 10);
-                
-              if (exactSamePhraseContained || identicalStart) {
+              
+              // 3. Check for almost identical content with minor differences (substring match > 80%)
+              const shorterLength = Math.min(currentSegment.length, cleanedSegments[j].length);
+              const longerLength = Math.max(currentSegment.length, cleanedSegments[j].length);
+              const substringMatchThreshold = 0.8; // 80% similarity threshold
+              
+              const highSimilarity = shorterLength > 10 && 
+                shorterLength / longerLength > substringMatchThreshold;
+              
+              if (oneContainsOther || similarBeginning || highSimilarity) {
                 shouldAdd = false;
+                console.log("Filtered out duplicate content:", currentSegment);
                 break;
               }
             }
@@ -242,19 +295,93 @@ export function useContinuousSpeechRecognition({
           clearTimeout(restartTimerRef.current);
         }
         
+        // Track restart attempts to prevent infinite restart loops
+        const maxRestartAttempts = 3;
+        // Initialize the restart attempt counter if it doesn't exist
+        if (typeof (window as any)._speechRecognitionRestartAttempts === 'undefined') {
+          (window as any)._speechRecognitionRestartAttempts = 0;
+        }
+        
+        (window as any)._speechRecognitionRestartAttempts++;
+        const currentAttempt = (window as any)._speechRecognitionRestartAttempts;
+        
+        console.log(`Restart attempt ${currentAttempt} of ${maxRestartAttempts}`);
+        
+        // If we've tried too many times in a row, stop trying
+        if (currentAttempt > maxRestartAttempts) {
+          console.error(`Exceeded maximum restart attempts (${maxRestartAttempts}). Giving up.`);
+          isListeningModeEnabledRef.current = false;
+          setIsListening(false);
+          
+          // Reset the counter after a longer delay
+          setTimeout(() => {
+            (window as any)._speechRecognitionRestartAttempts = 0;
+          }, 5000);
+          
+          if (onEnd) onEnd();
+          return;
+        }
+        
+        // Calculate increasing delay based on attempt number
+        const baseDelay = 300;
+        const restartDelay = baseDelay * Math.min(currentAttempt, 3); // Progressive backoff
+        
         restartTimerRef.current = setTimeout(() => {
           try {
+            // Check if we're still supposed to be listening before attempting restart
+            if (!isListeningModeEnabledRef.current) {
+              console.log("Listening mode turned off during restart delay. Cancelling restart.");
+              return;
+            }
+            
             recognition.start();
             console.log("Successfully restarted speech recognition");
+            
+            // Reset attempt counter on successful restart
+            setTimeout(() => {
+              (window as any)._speechRecognitionRestartAttempts = 0;
+            }, 2000);
           } catch (error) {
             console.error("Failed to restart speech recognition:", error);
             
-            // If we can't restart, stop listening mode
-            isListeningModeEnabledRef.current = false;
-            setIsListening(false);
-            if (onEnd) onEnd();
+            // If we can't restart, try one more approach - recreate the recognition object
+            if (currentAttempt === maxRestartAttempts) {
+              try {
+                console.log("Final attempt: Recreating speech recognition instance");
+                const SpeechRecognition = (window as any).SpeechRecognition || 
+                                         (window as any).webkitSpeechRecognition;
+                
+                if (SpeechRecognition) {
+                  const newRecognition = new SpeechRecognition();
+                  newRecognition.continuous = true;
+                  newRecognition.interimResults = true;
+                  newRecognition.lang = 'en-US';
+                  recognitionRef.current = newRecognition;
+                  
+                  // Try starting the new instance
+                  setTimeout(() => {
+                    try {
+                      recognitionRef.current.start();
+                      console.log("Successfully started new speech recognition instance");
+                      return;
+                    } catch (e) {
+                      console.error("Failed to start new speech recognition instance:", e);
+                    }
+                  }, 500);
+                }
+              } catch (e) {
+                console.error("Failed to recreate speech recognition:", e);
+              }
+            }
+            
+            // If we've exhausted all options, stop listening mode
+            if (currentAttempt >= maxRestartAttempts) {
+              isListeningModeEnabledRef.current = false;
+              setIsListening(false);
+              if (onEnd) onEnd();
+            }
           }
-        }, 300);
+        }, restartDelay);
       } else {
         // If listening mode is off, update UI state
         console.log("Recognition ended and listening mode is off. Not restarting.");
@@ -263,22 +390,72 @@ export function useContinuousSpeechRecognition({
       }
     };
     
-    // Handle recognition errors
+    // Handle recognition errors - provide more detailed information
     recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event);
+      console.error('Speech recognition error:', event.error);
       
       // Help the user troubleshoot common issues
-      if (event.error === 'not-allowed') {
-        console.error("Microphone permission denied");
-        setMicrophoneAccessGranted(false);
-      } else if (event.error === 'no-speech') {
-        console.log("No speech detected");
-      } else if (event.error === 'audio-capture') {
-        console.error("No microphone found");
-        setMicrophoneAccessGranted(false);
+      switch (event.error) {
+        case 'not-allowed':
+          console.error("Microphone permission denied - check browser settings");
+          setMicrophoneAccessGranted(false);
+          break;
+          
+        case 'no-speech':
+          console.log("No speech detected - the microphone may not be picking up audio");
+          // No speech detected is a common, normal event - not a critical error
+          // Try re-requesting microphone access 
+          requestMicrophoneAccess().catch(e => 
+            console.warn("Failed to re-request microphone access:", e)
+          );
+          break;
+          
+        case 'audio-capture':
+          console.error("No microphone found - check if microphone is connected and enabled");
+          setMicrophoneAccessGranted(false);
+          break;
+          
+        case 'network':
+          console.error("Network error occurred during speech recognition");
+          // This is often temporary - will auto-restart
+          break;
+          
+        case 'aborted':
+          console.log("Speech recognition was aborted");
+          // This is normal when stopping is requested
+          break;
+          
+        case 'service-not-allowed':
+          console.error("Speech recognition service not allowed by the browser");
+          // This might be due to HTTPS requirements or browser policies
+          break;
+          
+        case 'bad-grammar':
+          console.error("Speech grammar error");
+          break;
+          
+        case 'language-not-supported':
+          console.error("The selected language is not supported by this browser");
+          // Try using a more common language
+          recognition.lang = 'en-US';
+          break;
+          
+        default:
+          console.error(`Unknown speech recognition error: ${event.error}`);
       }
       
+      // Log additional debugging information
+      if (event.message) {
+        console.error("Error message:", event.message);
+      }
+      
+      // Notify parent components
       if (onError) onError(event);
+      
+      // Reset restart attempts counter if this was a network or temporary error
+      if (['network', 'no-speech'].includes(event.error)) {
+        (window as any)._speechRecognitionRestartAttempts = 0;
+      }
     };
     
     // Set up additional event handlers for debugging
