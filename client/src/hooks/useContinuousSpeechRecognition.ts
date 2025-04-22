@@ -318,7 +318,13 @@ export function useContinuousSpeechRecognition({
             let interimTranscript = lastResult[0].transcript.trim();
             
             // Apply the same filtering to this interim result
-            const filterWords = ['email', 'Escape', 'chance', 'social media percent'];
+            const filterWords = [
+              'email', 'Escape', 'chance', 'social media percent',
+              'escape key', 'capital', 'press space', 'spacebar', 'press enter',
+              'voice typing', 'start typing', 'microphone', 'space key',
+              'voice recognition', 'dictating', 'dictation', 'typed',
+              'press escape', 'press tab', 'press delete', 'press backspace'
+            ];
             filterWords.forEach(word => {
               interimTranscript = interimTranscript.replace(new RegExp(word, 'gi'), '');
             });
