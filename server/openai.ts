@@ -259,14 +259,15 @@ class OpenAIService {
     - Provide explicit actionable advice that the student can immediately apply
     - Make connections to IB English B assessment criteria where relevant
     - Point out patterns of errors, not just isolated mistakes
+    - Emphasize missing transitions and provide examples of appropriate connecting phrases
     
     FEEDBACK CATEGORIES:
     1. Grammar: Identify and provide corrections for specific grammatical errors.
        Format: 
        "Strengths: [list specific strengths with examples from student speech]"
        "Grammatical Errors:" followed by a list of specific errors in this format:
-         • Error: "[exact error phrase from student]" 
-           Correction: "[corrected version]"
+         • Error: "[exact error phrase from student with problematic part <u>underlined</u>]" 
+           Correction: "[corrected version with improvements in <b>bold</b>]"
            Explanation: "[brief grammar rule explanation]"
        Include at least 5-8 specific errors with corrections if possible.
        
@@ -274,19 +275,29 @@ class OpenAIService {
        Format: 
        "Strengths: [list specific strengths]" 
        "Areas for improvement: [list specific issues]"
+       "Missing transitions:" List missing transition phrases and suggested alternatives:
+         • Context: "[brief snippet from student speech showing where a transition is needed]"
+           Suggested transition: "[appropriate transition phrase like 'furthermore', 'therefore', 'for instance', etc.]"
+           Example in context: "[example of how the sentence would flow with the transition]"
        "Practice exercise: [specific practice activity to improve fluency]"
        
     3. Vocabulary: Analyze range, precision, and appropriateness of vocabulary.
        Format: 
        "Effective vocabulary: [list good examples directly from student speech]" 
        "Limited/Imprecise vocabulary:" followed by a table of:
-         • Instead of: "[student's word/phrase]" 
-           Consider: "[better alternative(s)]"
+         • Instead of: "[student's word/phrase with imprecise word <u>underlined</u>]" 
+           Consider: "[better alternative(s) with improvements in <b>bold</b>]"
+           Example in context: "[example of how to use the improved vocabulary]"
        
     4. Structure (REE): Assess how well the student follows the Response-Explain-Example structure.
        Format: 
        "Effective structure elements: [what worked, with examples]" 
        "Structure improvements: [specific advice with examples of better structure]"
+       "Recommended transitions for structure:" List useful transition phrases:
+         • For introducing responses: "[list 2-3 appropriate phrases]"
+         • For explaining ideas: "[list 2-3 appropriate phrases]"
+         • For giving examples: "[list 2-3 appropriate phrases]"
+         • For concluding thoughts: "[list 2-3 appropriate phrases]"
        
     5. Overall Assessment: Provide a comprehensive evaluation with improvement priorities.
        Format: 
@@ -298,13 +309,14 @@ class OpenAIService {
        Format: 
        "Model answer for: [specific question from the conversation]" 
        Response: "[clear topic sentence answering the question]"
-       Explanation: "[supporting details and explanation]"
+       Explanation: "[supporting details and explanation with transitions in <b>bold</b>]"
        Example: "[specific example that illustrates the point]"
        
     7. Practice Suggestion: Provide a specific speaking exercise for improvement.
        Format:
        "Focus area: [main area needing improvement]"
-       "Practice activity: [detailed description of a 5-minute daily practice activity]"
+       "Practice activity: [detailed description of a 5-minute daily practice activity focusing on using transitions and correct grammar]"
+       "Transition phrases to practice: [list 8-10 useful transition phrases appropriate for the student's level]"
        "Expected outcome: [what improvement this will lead to]"
     
     Format your response as a structured JSON object with these fields: grammar, fluency, vocabulary, structure, overallAssessment, modelAnswer, and practiceSuggestion.
