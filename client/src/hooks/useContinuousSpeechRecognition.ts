@@ -147,10 +147,22 @@ export function useContinuousSpeechRecognition({
               continue;
             }
             
-            const transcript = result.transcript.trim();
-            console.log(`Final result ${i} received:`, transcript, `(confidence: ${result.confidence})`);
+            // Get the transcript and clean it up
+            let transcript = result.transcript.trim();
             
-            // Skip empty segments
+            // Filter out common error keywords that might be capturing keyboard events
+            const filterWords = ['email', 'Escape', 'chance', 'social media percent'];
+            filterWords.forEach(word => {
+              // Replace the words with empty string
+              transcript = transcript.replace(new RegExp(word, 'gi'), '');
+            });
+            
+            // Clean up multiple spaces that might be left after filtering
+            transcript = transcript.replace(/\s+/g, ' ').trim();
+            
+            console.log(`Final result ${i} received (after filtering):`, transcript, `(confidence: ${result.confidence})`);
+            
+            // Skip empty segments or segments that are too short after filtering
             if (!transcript || transcript.length < 2) {
               console.log("Skipping empty or too short segment");
               continue;
@@ -194,9 +206,19 @@ export function useContinuousSpeechRecognition({
             }
           } else {
             // Process interim results for immediate feedback
-            const interimTranscript = results[i][0].transcript.trim();
+            let interimTranscript = results[i][0].transcript.trim();
+            
+            // Apply the same filtering to interim results
+            const filterWords = ['email', 'Escape', 'chance', 'social media percent'];
+            filterWords.forEach(word => {
+              interimTranscript = interimTranscript.replace(new RegExp(word, 'gi'), '');
+            });
+            
+            // Clean up multiple spaces
+            interimTranscript = interimTranscript.replace(/\s+/g, ' ').trim();
+            
             if (interimTranscript && interimTranscript.length > 2) {
-              console.log("Interim result:", interimTranscript);
+              console.log("Interim result (after filtering):", interimTranscript);
             }
           }
         }
@@ -261,8 +283,20 @@ export function useContinuousSpeechRecognition({
         else {
           const lastResult = results[results.length - 1];
           if (lastResult) {
-            fullTranscript = lastResult[0].transcript.trim();
-            console.log("Using last interim result:", fullTranscript);
+            // Get the transcript and filter it
+            let interimTranscript = lastResult[0].transcript.trim();
+            
+            // Apply the same filtering to this interim result
+            const filterWords = ['email', 'Escape', 'chance', 'social media percent'];
+            filterWords.forEach(word => {
+              interimTranscript = interimTranscript.replace(new RegExp(word, 'gi'), '');
+            });
+            
+            // Clean up multiple spaces
+            interimTranscript = interimTranscript.replace(/\s+/g, ' ').trim();
+            
+            fullTranscript = interimTranscript;
+            console.log("Using last interim result (after filtering):", fullTranscript);
           }
         }
         

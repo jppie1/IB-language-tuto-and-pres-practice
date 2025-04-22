@@ -143,7 +143,9 @@ export class DatabaseStorage implements IStorage {
       name: insertTopic.name,
       userId: insertTopic.userId,
       description: insertTopic.description || null,
-      questions: Array.isArray(insertTopic.questions) ? insertTopic.questions : null,
+      // Use spread operator to create a proper string array
+      questions: Array.isArray(insertTopic.questions) ? 
+        [...insertTopic.questions] : null,
     };
     
     const [topic] = await db
@@ -324,7 +326,8 @@ class MemStorage implements IStorage {
       userId: insertTopic.userId,
       id,
       description: insertTopic.description || null,
-      questions: Array.isArray(insertTopic.questions) ? insertTopic.questions : null,
+      questions: Array.isArray(insertTopic.questions) ? 
+        [...insertTopic.questions] : null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
