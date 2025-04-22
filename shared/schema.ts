@@ -40,7 +40,6 @@ export const sessions = pgTable("sessions", {
 export const insertSessionSchema = createInsertSchema(sessions).pick({
   topic: true,
   userId: true,
-  difficultyLevel: true,
 });
 
 export type InsertSession = z.infer<typeof insertSessionSchema>;

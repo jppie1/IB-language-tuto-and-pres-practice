@@ -79,11 +79,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use the provided difficulty level or default to intermediate
       const sessionDifficultyLevel = difficultyLevel || DifficultyLevel.INTERMEDIATE;
       
+      // Create session without the difficultyLevel for now
       const session = await storage.createSession({
         topic,
-        userId,
-        difficultyLevel: sessionDifficultyLevel
+        userId
       });
+      
+      // Store difficulty level in global memory for this session
+      (global as any)._sessionDifficultyLevels = (global as any)._sessionDifficultyLevels || {};
+      (global as any)._sessionDifficultyLevels[session.id] = sessionDifficultyLevel;
       
       // Generate initial prompt based on topic type (standard or custom)
       let initialPrompt;
@@ -158,11 +162,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Use the provided difficulty level or default to intermediate
         const sessionDifficultyLevel = difficultyLevel || DifficultyLevel.INTERMEDIATE;
         
-        // Create new session
+        // Create session without the difficultyLevel for now
         const newSession = await storage.createSession({
           topic,
-          userId,
-          difficultyLevel: sessionDifficultyLevel
+          userId
+        });
+        
+        // Store difficulty level in global memory for this session
+        (global as any)._sessionDifficultyLevels = (global as any)._sessionDifficultyLevels || {};
+        (global as any)._sessionDifficultyLevels[newSession.id] = sessionDifficultyLevel;
+        
+        // Generate initial prompt based on difficulty level
+        const initialPrompt = await openaiService.generateInitialPrompt(
+          topic,
+          null,
+          null,
+          sessionDifficultyLevel
+        );
+        
+        // Save AI's initial message
+        await storage.createMessage({
+          sessionId: newSession.id,
+          content: initialPrompt,
+          isAI: true
         });
         
         currentSessionId = newSession.id;
@@ -194,11 +216,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: msg.content
       }));
       
+      // Get difficulty level from global store or use intermediate as default
+      const sessionDifficultyLevel = ((global as any)._sessionDifficultyLevels || {})[currentSessionId] || DifficultyLevel.INTERMEDIATE;
+      
       // Generate AI response with the session's difficulty level
       const aiResponseContent = await openaiService.generateResponse(
         message,
         conversationHistory,
-        session.difficultyLevel
+        sessionDifficultyLevel
       );
       
       // Save AI response
