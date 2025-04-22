@@ -88,10 +88,29 @@ export function useContinuousSpeechRecognition({
     const recognition = new SpeechRecognition();
     
     // Configure for optimal continuous recognition
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
-    recognition.maxAlternatives = 1;
+    // Configure the speech recognition instance for optimal performance
+    recognition.continuous = true;        // Keep recognizing until stopped
+    recognition.interimResults = true;    // Return interim results for immediate feedback
+    recognition.maxAlternatives = 3;      // Get multiple alternative transcriptions
+    recognition.lang = 'en-US';           // Set language to English (you can change this based on user preference)
+    
+    // Some Speech Recognition implementations expose additional settings
+    try {
+      // These are non-standard properties that may improve recognition on some browsers
+      // @ts-ignore - Silence timeout - how long to wait after speech ends before finalizing
+      if (typeof recognition.silenceTimeout !== 'undefined') {
+        // @ts-ignore - Make it wait longer before finalizing (3 seconds)
+        recognition.silenceTimeout = 3000;
+      }
+      
+      // @ts-ignore - Continuous mode enhancement
+      if (typeof recognition.continuous !== 'undefined') {
+        // @ts-ignore - Ensure continuous mode is truly enabled
+        recognition.interimInterval = 250; // More frequent interim results
+      }
+    } catch (e) {
+      console.log("Advanced speech settings not supported in this browser");
+    }
     
     // Critical settings for better speech capture
     // Lower values make the recognizer more sensitive
@@ -151,7 +170,13 @@ export function useContinuousSpeechRecognition({
             let transcript = result.transcript.trim();
             
             // Filter out common error keywords that might be capturing keyboard events
-            const filterWords = ['email', 'Escape', 'chance', 'social media percent'];
+            const filterWords = [
+              'email', 'Escape', 'chance', 'social media percent',
+              'escape key', 'capital', 'press space', 'spacebar', 'press enter',
+              'voice typing', 'start typing', 'microphone', 'space key',
+              'voice recognition', 'dictating', 'dictation', 'typed',
+              'press escape', 'press tab', 'press delete', 'press backspace'
+            ];
             filterWords.forEach(word => {
               // Replace the words with empty string
               transcript = transcript.replace(new RegExp(word, 'gi'), '');
@@ -209,7 +234,13 @@ export function useContinuousSpeechRecognition({
             let interimTranscript = results[i][0].transcript.trim();
             
             // Apply the same filtering to interim results
-            const filterWords = ['email', 'Escape', 'chance', 'social media percent'];
+            const filterWords = [
+              'email', 'Escape', 'chance', 'social media percent',
+              'escape key', 'capital', 'press space', 'spacebar', 'press enter',
+              'voice typing', 'start typing', 'microphone', 'space key',
+              'voice recognition', 'dictating', 'dictation', 'typed',
+              'press escape', 'press tab', 'press delete', 'press backspace'
+            ];
             filterWords.forEach(word => {
               interimTranscript = interimTranscript.replace(new RegExp(word, 'gi'), '');
             });
