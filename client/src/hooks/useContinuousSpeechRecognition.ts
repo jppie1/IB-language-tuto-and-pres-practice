@@ -83,11 +83,29 @@ export function useContinuousSpeechRecognition({
     console.log("Initializing continuous speech recognition");
     const recognition = new SpeechRecognition();
     
-    // Configure for continuous recognition
+    // Configure for optimal continuous recognition
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = 'en-US';
     recognition.maxAlternatives = 1;
+    
+    // Critical settings for better speech capture
+    // Lower values make the recognizer more sensitive
+    // @ts-ignore - Some implementations support these properties
+    if (typeof recognition.audioThreshold !== 'undefined') {
+      // @ts-ignore - Lower threshold makes it more sensitive
+      recognition.audioThreshold = 0.2; 
+    }
+    
+    // If supported, extend silence detection
+    if (typeof SpeechRecognition.prototype.speechRecognitionList !== 'undefined') {
+      try {
+        // @ts-ignore - Make recognizer wait longer before finalizing speech
+        recognition.nonStopContinuous = true;
+      } catch (e) {
+        console.log("Advanced speech settings not supported");
+      }
+    }
     
     // Handle recognition results - CONTINUOUS CONVERSATION APPROACH
     recognition.onresult = (event: any) => {
@@ -121,9 +139,11 @@ export function useContinuousSpeechRecognition({
               // Check for significant overlap with previous segments to avoid repetition
               let isDuplicate = false;
               for (let j = 0; j < previousSegments.length; j++) {
-                // If there's >50% overlap between segments, consider it a duplicate
-                if (transcript.includes(previousSegments[j]) || 
-                    previousSegments[j].includes(transcript)) {
+                // Only consider it a duplicate if one text fully contains the other
+                // AND the contained text is at least 20 chars long
+                // This keeps more content while still avoiding obvious duplicates
+                if ((transcript.includes(previousSegments[j]) && previousSegments[j].length > 20) || 
+                    (previousSegments[j].includes(transcript) && transcript.length > 20)) {
                   isDuplicate = true;
                   console.log("Skipping duplicate segment:", transcript);
                   break;
@@ -150,15 +170,22 @@ export function useContinuousSpeechRecognition({
             let shouldAdd = true;
             
             // Check this segment against all segments we've already chosen to add
+            // Only consider it a duplicate in special cases to preserve more content
             for (let j = 0; j < cleanedSegments.length; j++) {
-              // Skip if either segment fully contains the other or they're too similar
-              if (currentSegment.includes(cleanedSegments[j]) || 
-                  cleanedSegments[j].includes(currentSegment) ||
-                  // Calculate similarity - this helps catch slight variations
-                  (currentSegment.length > 10 && 
-                   cleanedSegments[j].length > 10 && 
-                   (currentSegment.includes(cleanedSegments[j].substring(0, 10)) || 
-                    cleanedSegments[j].includes(currentSegment.substring(0, 10))))) {
+              // Only filter out:
+              // 1. Exact duplicate passages of significant length (>20 chars)
+              // 2. One segment completely contains the other (and the contained one is 20+ chars)
+              // 3. Very high similarity at the beginning of both segments
+              const exactSamePhraseContained = 
+                (currentSegment.includes(cleanedSegments[j]) && cleanedSegments[j].length > 20) || 
+                (cleanedSegments[j].includes(currentSegment) && currentSegment.length > 20);
+              
+              // Check for identical beginnings (strong indicator of duplication)
+              const minLength = Math.min(currentSegment.length, cleanedSegments[j].length);
+              const identicalStart = minLength > 15 && 
+                currentSegment.substring(0, 10) === cleanedSegments[j].substring(0, 10);
+                
+              if (exactSamePhraseContained || identicalStart) {
                 shouldAdd = false;
                 break;
               }
@@ -405,12 +432,20 @@ export function useContinuousSpeechRecognition({
         let shouldAdd = true;
         
         for (let j = 0; j < cleanedSegments.length; j++) {
-          if (currentSegment.includes(cleanedSegments[j]) || 
-              cleanedSegments[j].includes(currentSegment) ||
-              (currentSegment.length > 10 && 
-               cleanedSegments[j].length > 10 && 
-               (currentSegment.includes(cleanedSegments[j].substring(0, 10)) || 
-                cleanedSegments[j].includes(currentSegment.substring(0, 10))))) {
+          // Only consider it a duplicate in special cases to preserve more content
+          // 1. Exact duplicate passages of significant length (>20 chars)
+          // 2. One segment completely contains the other (and the contained one is 20+ chars)
+          // 3. Very high similarity at the beginning of both segments
+          const exactSamePhraseContained = 
+            (currentSegment.includes(cleanedSegments[j]) && cleanedSegments[j].length > 20) || 
+            (cleanedSegments[j].includes(currentSegment) && currentSegment.length > 20);
+          
+          // Check for identical beginnings (strong indicator of duplication)
+          const minLength = Math.min(currentSegment.length, cleanedSegments[j].length);
+          const identicalStart = minLength > 15 && 
+            currentSegment.substring(0, 10) === cleanedSegments[j].substring(0, 10);
+            
+          if (exactSamePhraseContained || identicalStart) {
             shouldAdd = false;
             break;
           }
