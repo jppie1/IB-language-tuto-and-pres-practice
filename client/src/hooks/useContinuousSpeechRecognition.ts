@@ -63,20 +63,24 @@ export function useContinuousSpeechRecognition({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     
+    console.log("Checking for speech recognition support...");
+    
     // Check for browser support - try to be more permissive
-    // Since you're using Chrome, which should support this
     const SpeechRecognition = (window as any).SpeechRecognition || 
                               (window as any).webkitSpeechRecognition ||
                               (window as any).mozSpeechRecognition ||
                               (window as any).msSpeechRecognition;
     
-    // Force browser compatibility to true since you confirmed you're using Chrome
-    // which should support the Web Speech API
-    setBrowserSupportsSpeechRecognition(true);
+    console.log("Speech recognition available:", !!SpeechRecognition);
     
-    if (!SpeechRecognition) {
+    if (SpeechRecognition) {
+      setBrowserSupportsSpeechRecognition(true);
+    } else {
+      setBrowserSupportsSpeechRecognition(false);
       console.error('Speech recognition not supported by your browser.');
-      // Even if we can't detect it, still try to proceed since you're using Chrome
+      // Display a user-friendly message in the browser console
+      console.warn('Your browser does not support speech recognition. Please try Chrome for the best experience.');
+      return; // Exit early if not available
     }
     
     // Create recognition instance
@@ -342,6 +346,17 @@ export function useContinuousSpeechRecognition({
   
   // Start listening function
   const startListening = useCallback(async () => {
+    console.log("Starting listening...");
+    
+    // Check if speech recognition is available
+    if (!browserSupportsSpeechRecognition) {
+      console.error("Speech recognition not supported. Try using Chrome browser.");
+      // Still update UI to show the user we attempted to start
+      setIsListening(false); 
+      if (onStart) onStart();
+      return;
+    }
+    
     // Update UI state immediately
     setIsListening(true);
     
@@ -355,11 +370,36 @@ export function useContinuousSpeechRecognition({
     // Enable listening mode flag for auto-restart logic
     isListeningModeEnabledRef.current = true;
     
-    // If speech recognition isn't available, just update UI
+    // If speech recognition instance isn't available, try creating it
     if (!recognitionRef.current) {
-      console.warn('No speech recognition available');
-      if (onStart) onStart();
-      return;
+      console.warn('No speech recognition instance available, trying to recreate');
+      
+      // Try to recreate the speech recognition instance
+      try {
+        const SpeechRecognition = (window as any).SpeechRecognition || 
+                                  (window as any).webkitSpeechRecognition ||
+                                  (window as any).mozSpeechRecognition ||
+                                  (window as any).msSpeechRecognition;
+                                  
+        if (!SpeechRecognition) {
+          console.error("Failed to recreate speech recognition");
+          setIsListening(false);
+          if (onStart) onStart();
+          return;
+        }
+        
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+        recognitionRef.current = recognition;
+        console.log("Successfully recreated speech recognition instance");
+      } catch (e) {
+        console.error("Error recreating speech recognition:", e);
+        setIsListening(false);
+        if (onStart) onStart();
+        return;
+      }
     }
     
     // Request microphone access if needed
