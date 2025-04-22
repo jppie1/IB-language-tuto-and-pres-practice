@@ -374,14 +374,16 @@ export default function SetupSection({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.BEGINNER ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => setDifficultyLevel(DifficultyLevel.BEGINNER)}
               >
                 <input 
                   type="radio" 
                   name="difficultyLevel" 
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.BEGINNER}
-                  onChange={() => setDifficultyLevel(DifficultyLevel.BEGINNER)}
+                  onChange={() => {
+                    console.log("Setting difficulty to beginner");
+                    setDifficultyLevel(DifficultyLevel.BEGINNER);
+                  }}
                 />
                 <div className="text-center">
                   <span className="block font-medium">Beginner</span>
@@ -391,14 +393,16 @@ export default function SetupSection({
               
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.INTERMEDIATE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => setDifficultyLevel(DifficultyLevel.INTERMEDIATE)}
               >
                 <input 
                   type="radio" 
                   name="difficultyLevel" 
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.INTERMEDIATE}
-                  onChange={() => setDifficultyLevel(DifficultyLevel.INTERMEDIATE)}
+                  onChange={() => {
+                    console.log("Setting difficulty to intermediate");
+                    setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
+                  }}
                 />
                 <div className="text-center">
                   <span className="block font-medium">Intermediate</span>
@@ -408,14 +412,16 @@ export default function SetupSection({
               
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADVANCED ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => setDifficultyLevel(DifficultyLevel.ADVANCED)}
               >
                 <input 
                   type="radio" 
                   name="difficultyLevel" 
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.ADVANCED}
-                  onChange={() => setDifficultyLevel(DifficultyLevel.ADVANCED)}
+                  onChange={() => {
+                    console.log("Setting difficulty to advanced");
+                    setDifficultyLevel(DifficultyLevel.ADVANCED);
+                  }}
                 />
                 <div className="text-center">
                   <span className="block font-medium">Advanced</span>
@@ -425,14 +431,16 @@ export default function SetupSection({
               
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADAPTIVE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => setDifficultyLevel(DifficultyLevel.ADAPTIVE)}
               >
                 <input 
                   type="radio" 
                   name="difficultyLevel" 
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.ADAPTIVE}
-                  onChange={() => setDifficultyLevel(DifficultyLevel.ADAPTIVE)}
+                  onChange={() => {
+                    console.log("Setting difficulty to adaptive");
+                    setDifficultyLevel(DifficultyLevel.ADAPTIVE);
+                  }}
                 />
                 <div className="text-center">
                   <span className="block font-medium">Adaptive</span>
@@ -513,6 +521,11 @@ export default function SetupSection({
           {/* Debug info */}
           <div className="mt-2 text-xs text-gray-500">
             Environment API key: {envApiKey.isValid ? "Available" : "Not available"}
+          </div>
+          
+          {/* Difficulty level debug */}
+          <div className="mt-2 text-xs text-gray-500">
+            Selected Difficulty: {difficultyLevel}
           </div>
         </div>
       </CardContent>
