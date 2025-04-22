@@ -43,10 +43,54 @@ class OpenAIService {
 
   async generateResponse(
     message: string, 
-    conversationHistory: { role: "user" | "assistant"; content: string }[]
+    conversationHistory: { role: "user" | "assistant"; content: string }[],
+    difficultyLevel: string = "intermediate"
   ): Promise<string> {
     if (!this.client) {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+
+    // Adjust the system prompt based on difficulty level
+    let difficultyGuidelines = "";
+    
+    switch(difficultyLevel) {
+      case "beginner":
+        difficultyGuidelines = `
+        Use basic vocabulary and simple sentence structures.
+        Speak slowly and clearly with shorter sentences.
+        Use present tense predominantly.
+        Offer more guidance and be more explicit with questions.
+        Be very patient and encouraging.
+        `;
+        break;
+        
+      case "advanced":
+        difficultyGuidelines = `
+        Use advanced vocabulary, idioms, and more complex grammatical structures.
+        Discuss abstract concepts and require deeper analysis.
+        Challenge the student with complex questions that require detailed responses.
+        Expect and encourage sophisticated language use.
+        Be more direct with follow-up questions and expect higher standards.
+        `;
+        break;
+        
+      case "adaptive":
+        difficultyGuidelines = `
+        Assess the student's language level from their responses and adapt accordingly.
+        If they use simple language, respond with moderate complexity to slightly challenge them.
+        If they use sophisticated language, match and slightly exceed their level.
+        Gradually increase complexity if student demonstrates good comprehension.
+        Simplify language if the student seems to struggle.
+        `;
+        break;
+        
+      default: // intermediate
+        difficultyGuidelines = `
+        Use moderate vocabulary and a mix of sentence structures.
+        Include some idiomatic expressions where appropriate.
+        Maintain a natural conversational pace.
+        Balance between guidance and allowing student independence.
+        `;
     }
 
     const systemPrompt = `
@@ -56,6 +100,9 @@ class OpenAIService {
     Be encouraging but also challenging. Create an authentic conversational experience.
     Your responses should be concise (1-3 short paragraphs) and conversational in tone.
     Do not evaluate the student's responses yet - save feedback for the end of the conversation.
+    
+    DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
+    ${difficultyGuidelines}
     `;
 
     try {
@@ -78,7 +125,8 @@ class OpenAIService {
   async generateInitialPrompt(
     topic: string, 
     customDescription?: string | null, 
-    customQuestions?: string[] | null
+    customQuestions?: string[] | null,
+    difficultyLevel: string = "intermediate"
   ): Promise<string> {
     if (!this.client) {
       throw new Error("OpenAI client not initialized. Please provide API key first.");

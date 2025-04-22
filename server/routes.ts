@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { openaiService } from "./openai";
 import { z } from "zod";
-import { validateApiKeySchema, sendMessageSchema, endSessionSchema } from "@shared/schema";
+import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel } from "@shared/schema";
 import { setupAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -93,11 +93,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         initialPrompt = await openaiService.generateInitialPrompt(
           topic,
           customTopicDescription,
-          Array.isArray(customTopicQuestions) ? customTopicQuestions : null
+          Array.isArray(customTopicQuestions) ? customTopicQuestions : null,
+          sessionDifficultyLevel
         );
       } else {
         // For standard topics
-        initialPrompt = await openaiService.generateInitialPrompt(topic);
+        initialPrompt = await openaiService.generateInitialPrompt(
+          topic,
+          null,
+          null,
+          sessionDifficultyLevel
+        );
       }
       
       // Save AI's initial message
@@ -149,10 +155,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
+        // Use the provided difficulty level or default to intermediate
+        const sessionDifficultyLevel = difficultyLevel || DifficultyLevel.INTERMEDIATE;
+        
         // Create new session
         const newSession = await storage.createSession({
           topic,
-          userId
+          userId,
+          difficultyLevel: sessionDifficultyLevel
         });
         
         currentSessionId = newSession.id;
@@ -184,10 +194,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: msg.content
       }));
       
-      // Generate AI response
+      // Generate AI response with the session's difficulty level
       const aiResponseContent = await openaiService.generateResponse(
         message,
-        conversationHistory
+        conversationHistory,
+        session.difficultyLevel
       );
       
       // Save AI response
