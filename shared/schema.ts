@@ -17,18 +17,30 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
 // Conversation sessions
+// Difficulty levels as an enum
+export const DifficultyLevel = {
+  BEGINNER: "beginner",
+  INTERMEDIATE: "intermediate", 
+  ADVANCED: "advanced",
+  ADAPTIVE: "adaptive" // Will adjust based on student performance
+} as const;
+
+export type DifficultyLevelType = typeof DifficultyLevel[keyof typeof DifficultyLevel];
+
 export const sessions = pgTable("sessions", {
   id: serial("id").primaryKey(),
   topic: text("topic").notNull(),
   startTime: timestamp("start_time").notNull().defaultNow(),
   endTime: timestamp("end_time"),
   duration: integer("duration"), // in seconds
+  difficultyLevel: text("difficulty_level").notNull().default(DifficultyLevel.INTERMEDIATE),
   userId: integer("user_id").references(() => users.id),
 });
 
 export const insertSessionSchema = createInsertSchema(sessions).pick({
   topic: true,
   userId: true,
+  difficultyLevel: true,
 });
 
 export type InsertSession = z.infer<typeof insertSessionSchema>;
@@ -103,7 +115,13 @@ export type ValidateApiKey = z.infer<typeof validateApiKeySchema>;
 export const sendMessageSchema = z.object({
   sessionId: z.number().optional(),
   message: z.string().min(1, "Message cannot be empty"),
-  topic: z.string().optional()
+  topic: z.string().optional(),
+  difficultyLevel: z.enum([
+    DifficultyLevel.BEGINNER,
+    DifficultyLevel.INTERMEDIATE,
+    DifficultyLevel.ADVANCED,
+    DifficultyLevel.ADAPTIVE
+  ]).optional().default(DifficultyLevel.INTERMEDIATE)
 });
 
 export type SendMessage = z.infer<typeof sendMessageSchema>;

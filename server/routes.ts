@@ -49,7 +49,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customTopic, 
         customTopicId, 
         customTopicDescription, 
-        customTopicQuestions 
+        customTopicQuestions,
+        difficultyLevel 
       } = req.body;
       
       if (!topic || typeof topic !== "string") {
@@ -75,9 +76,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Use the provided difficulty level or default to intermediate
+      const sessionDifficultyLevel = difficultyLevel || DifficultyLevel.INTERMEDIATE;
+      
       const session = await storage.createSession({
         topic,
-        userId
+        userId,
+        difficultyLevel: sessionDifficultyLevel
       });
       
       // Generate initial prompt based on topic type (standard or custom)
@@ -115,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send a message in a conversation
   app.post("/api/messages", async (req: Request, res: Response) => {
     try {
-      const { sessionId, message, topic } = sendMessageSchema.parse(req.body);
+      const { sessionId, message, topic, difficultyLevel } = sendMessageSchema.parse(req.body);
       
       if (!openaiService.isInitialized()) {
         return res.status(400).json({ error: "OpenAI API key not provided" });
