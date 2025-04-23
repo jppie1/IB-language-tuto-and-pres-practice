@@ -92,7 +92,8 @@ export const feedback = pgTable("feedback", {
   structure: text("structure"),
   overallAssessment: text("overall_assessment"),
   modelAnswer: text("model_answer"),
-  practiceSuggestion: text("practice_suggestion"),
+  // practiceSuggestion column doesn't exist in the actual database
+  // practiceSuggestion: text("practice_suggestion"),
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
