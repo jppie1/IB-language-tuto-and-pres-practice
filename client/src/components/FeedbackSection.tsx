@@ -47,7 +47,7 @@ export default function FeedbackSection({
   const downloadFeedback = () => {
     if (!feedback) return;
     
-    const feedbackText = `
+    let feedbackText = `
 Session Feedback - ${new Date().toISOString().slice(0, 10)}
 Duration: ${sessionDuration}
 
@@ -68,7 +68,17 @@ ${feedback.structure}
 
 MODEL ANSWER
 ${feedback.modelAnswer}
-    `.trim();
+`;
+
+    // Add practice suggestion if available
+    if (feedback.practiceSuggestion && feedback.practiceSuggestion.trim() !== "") {
+      feedbackText += `
+PRACTICE SUGGESTION
+${feedback.practiceSuggestion}
+`;
+    }
+
+    feedbackText = feedbackText.trim();
     
     const element = document.createElement("a");
     const file = new Blob([feedbackText], { type: 'text/plain' });
