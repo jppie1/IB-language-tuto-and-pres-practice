@@ -263,85 +263,16 @@ export function useConversation() {
       console.log("Voice settings:", settings.voice, "Speech rate:", settings.speechRate);
       try {
         if (settings.voice && speechSynthesisSupported) {
-          // Ensure speech synthesis is ready by using the window object directly
-          stopListening(); // Temporarily stop listening while AI speaks
-          
-          // Cancel any ongoing speech first and reset speech synthesis
-          window.speechSynthesis.cancel();
-          
-          // Chrome has a bug where speech synthesis can get stuck
-          // Force reset by pausing and resuming if available
-          try {
-            if (window.speechSynthesis.pause) {
-              window.speechSynthesis.pause();
-              window.speechSynthesis.resume();
-            }
-          } catch (e) {
-            console.warn("Speech synthesis pause/resume not supported:", e);
-          }
-          
-          // Simplified approach
-          console.log("Using simplified speech approach for initial message");
-          
-          // Basic function to speak text with minimal handlers
-          const speakText = (text) => {
-            try {
-              // Create a very simple utterance
-              const utterance = new SpeechSynthesisUtterance(text);
-              
-              // Only set basic properties
-              if (settings.speechRate) {
-                utterance.rate = settings.speechRate;
-              }
-              
-              // Simple event handlers with no timeouts or complex cleanup
-              utterance.onend = () => {
-                console.log("Initial speech ended");
-                // Restart listening after speech ends
-                if (!isPaused) {
-                  setTimeout(() => startListening(), 500);
-                }
-              };
-              
-              utterance.onerror = () => {
-                console.log("Initial speech error, still continuing");
-                // Restart listening even on error
-                if (!isPaused) {
-                  setTimeout(() => startListening(), 500);
-                }
-              };
-              
-              // Use the built-in speech synthesis
-              window.speechSynthesis.speak(utterance);
-              
-              return true;
-            } catch (err) {
-              console.error("Error in simplified speech:", err);
-              // Always restart listening
-              if (!isPaused) {
-                setTimeout(() => startListening(), 500);
-              }
-              return false;
-            }
-          };
-          
-          // Try to speak the text
-          const success = speakText(initialMessage.content);
-          console.log("Simplified speech attempt result:", success);
-          console.log("Speaking initial message initiated");
+          // Force a small delay to ensure speech synthesis is ready
+          setTimeout(() => {
+            speak(initialMessage.content);
+            console.log("Speaking initial message");
+          }, 500);
         } else {
           console.warn("Speech synthesis not supported or disabled");
-          // If speech is disabled, make sure to restart listening
-          if (!isPaused) {
-            setTimeout(() => startListening(), 500);
-          }
         }
       } catch (err) {
         console.error("Error speaking initial message:", err);
-        // Make sure to restart listening even if there's an error
-        if (!isPaused) {
-          setTimeout(() => startListening(), 500);
-        }
       }
       
       // Format the transcript
@@ -380,85 +311,32 @@ export function useConversation() {
       console.log("Attempting to speak AI response:", aiMessage.content);
       try {
         if (settings.voice && speechSynthesisSupported) {
-          // Ensure speech synthesis is ready by using the window object directly
-          stopListening(); // Temporarily stop listening while AI speaks
-          
-          // Cancel any ongoing speech first and reset speech synthesis
-          window.speechSynthesis.cancel();
-          
-          // Chrome has a bug where speech synthesis can get stuck
-          // Force reset by pausing and resuming if available
-          try {
-            if (window.speechSynthesis.pause) {
-              window.speechSynthesis.pause();
-              window.speechSynthesis.resume();
-            }
-          } catch (e) {
-            console.warn("Speech synthesis pause/resume not supported:", e);
-          }
-          
-          // Simplified approach for response speech
-          console.log("Using simplified speech approach for AI response");
-          
-          // Basic function to speak text with minimal handlers
-          const speakText = (text) => {
-            try {
-              // Create a very simple utterance
-              const utterance = new SpeechSynthesisUtterance(text);
+          // Force a small delay to ensure speech synthesis is ready
+          setTimeout(() => {
+            stopListening(); // Temporarily stop listening while AI speaks
+            speak(aiMessage.content);
+            console.log("Speaking AI response");
+            
+            // Use a timeout to restart speech recognition after the AI has spoken
+            // This is more reliable than trying to hook into speech events
+            setTimeout(() => {
+              console.log("Setting up delayed restart of speech recognition");
+              // Estimate the duration of the speech (roughly 100ms per character)
+              const estimatedDuration = Math.min(10000, Math.max(2000, aiMessage.content.length * 100));
               
-              // Only set basic properties
-              if (settings.speechRate) {
-                utterance.rate = settings.speechRate;
-              }
-              
-              // Simple event handlers with no timeouts or complex cleanup
-              utterance.onend = () => {
-                console.log("AI response speech ended");
-                // Restart listening after speech ends
+              setTimeout(() => {
+                console.log(`Restarting speech recognition after estimated ${estimatedDuration}ms delay`);
                 if (!isPaused) {
-                  setTimeout(() => startListening(), 500);
+                  startListening();
                 }
-              };
-              
-              utterance.onerror = () => {
-                console.log("AI response speech error, still continuing");
-                // Restart listening even on error
-                if (!isPaused) {
-                  setTimeout(() => startListening(), 500);
-                }
-              };
-              
-              // Use the built-in speech synthesis
-              window.speechSynthesis.speak(utterance);
-              
-              return true;
-            } catch (err) {
-              console.error("Error in simplified speech:", err);
-              // Always restart listening
-              if (!isPaused) {
-                setTimeout(() => startListening(), 500);
-              }
-              return false;
-            }
-          };
-          
-          // Try to speak the text
-          const success = speakText(aiMessage.content);
-          console.log("Simplified AI response speech attempt result:", success);
-          console.log("Speaking AI response initiated");
+              }, estimatedDuration);
+            }, 1000);
+          }, 500);
         } else {
           console.warn("Speech synthesis not supported or disabled");
-          // If speech is disabled, make sure to restart listening
-          if (!isPaused) {
-            setTimeout(() => startListening(), 500);
-          }
         }
       } catch (err) {
         console.error("Error speaking AI response:", err);
-        // Make sure to restart listening even if there's an error
-        if (!isPaused) {
-          setTimeout(() => startListening(), 500);
-        }
       }
       
       // Update transcript
@@ -556,27 +434,7 @@ export function useConversation() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      console.log("Cleaning up speech and timers on component unmount");
-      
-      // Stop timers
       stopTimer();
-      
-      // Cancel any ongoing speech synthesis
-      if (window.speechSynthesis) {
-        try {
-          window.speechSynthesis.cancel();
-          
-          // Try to force reset by pausing and resuming if available
-          if (window.speechSynthesis.pause) {
-            window.speechSynthesis.pause();
-            window.speechSynthesis.resume();
-          }
-        } catch (e) {
-          console.warn("Error cleaning up speech synthesis:", e);
-        }
-      }
-      
-      // Also use the hook's cancel function if available
       if (speaking) {
         cancel();
       }
@@ -837,23 +695,6 @@ export function useConversation() {
       stopListening();
     }
     
-    // Cancel speech synthesis in multiple ways to ensure it stops
-    // First cancel using the window object
-    if (window.speechSynthesis) {
-      try {
-        window.speechSynthesis.cancel();
-        
-        // Try to force reset by pausing and resuming if available
-        if (window.speechSynthesis.pause) {
-          window.speechSynthesis.pause();
-          window.speechSynthesis.resume();
-        }
-      } catch (e) {
-        console.warn("Error canceling speech synthesis:", e);
-      }
-    }
-    
-    // Also use the hook's cancel function if available
     if (speaking) {
       cancel();
     }
@@ -881,33 +722,6 @@ export function useConversation() {
   };
   
   const reset = (fullReset = true) => {
-    // Stop any speech recognition first
-    if (isListening) {
-      stopListening();
-    }
-    
-    // Clean up speech synthesis
-    if (window.speechSynthesis) {
-      try {
-        // Cancel and reset speech synthesis
-        window.speechSynthesis.cancel();
-        
-        // Try to force reset by pausing and resuming if available
-        if (window.speechSynthesis.pause) {
-          window.speechSynthesis.pause();
-          window.speechSynthesis.resume();
-        }
-      } catch (e) {
-        console.warn("Error canceling speech synthesis during reset:", e);
-      }
-    }
-    
-    // Use the hook's cancel function for cleanup too
-    if (speaking) {
-      cancel();
-    }
-    
-    // Reset state
     setSession(null);
     setMessages([]);
     setFeedback(null);
@@ -917,7 +731,6 @@ export function useConversation() {
     setTimer('00:00');
     sessionIdRef.current = null;
     stopTimer();
-    setIsProcessing(false); // Ensure processing state is cleared
     
     // Only reset these values for a full reset (not when retrying the same topic)
     if (fullReset) {
@@ -925,8 +738,6 @@ export function useConversation() {
       setCurrentTopicObj(null);
       setCurrentDifficultyLevel('intermediate');
     }
-    
-    console.log("Application state fully reset");
   };
   
   return {

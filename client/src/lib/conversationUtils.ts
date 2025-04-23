@@ -14,7 +14,6 @@ interface Feedback {
   structure: string;
   overallAssessment: string;
   modelAnswer: string;
-  practiceSuggestion?: string;
 }
 
 /**
@@ -104,7 +103,7 @@ export function downloadTranscript(messages: Message[]): void {
  * Download feedback as text file
  */
 export function downloadFeedback(feedback: Feedback, duration: string): void {
-  let text = `
+  const text = `
 Session Feedback - ${new Date().toISOString().slice(0, 10)}
 Duration: ${duration}
 
@@ -125,17 +124,7 @@ ${feedback.structure}
 
 MODEL ANSWER
 ${feedback.modelAnswer}
-`;
-
-  // Add practice suggestion if available and is a string
-  if (feedback.practiceSuggestion && typeof feedback.practiceSuggestion === 'string' && feedback.practiceSuggestion.trim() !== '') {
-    text += `
-PRACTICE SUGGESTION
-${feedback.practiceSuggestion}
-`;
-  }
-
-  text = text.trim();
+  `.trim();
   
   const element = document.createElement('a');
   const file = new Blob([text], { type: 'text/plain' });

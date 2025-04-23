@@ -20,7 +20,8 @@ export type User = typeof users.$inferSelect;
 // Difficulty levels as an enum
 export const DifficultyLevel = {
   BEGINNER: "beginner",
-  INTERMEDIATE: "intermediate",
+  INTERMEDIATE: "intermediate", 
+  ADVANCED: "advanced",
   ADAPTIVE: "adaptive" // Will adjust based on student performance
 } as const;
 
@@ -92,8 +93,7 @@ export const feedback = pgTable("feedback", {
   structure: text("structure"),
   overallAssessment: text("overall_assessment"),
   modelAnswer: text("model_answer"),
-  // NOTE: practiceSuggestion column doesn't exist in the database schema
-  // but it's handled in the TypeScript types below to maintain compatibility
+  practiceSuggestion: text("practice_suggestion"),
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
@@ -103,10 +103,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
 });
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
-// Extend the database type with the virtual practiceSuggestion field
-export type Feedback = typeof feedback.$inferSelect & { 
-  practiceSuggestion?: string 
-};
+export type Feedback = typeof feedback.$inferSelect;
 
 // For the API routes
 export const validateApiKeySchema = z.object({
@@ -122,6 +119,7 @@ export const sendMessageSchema = z.object({
   difficultyLevel: z.enum([
     DifficultyLevel.BEGINNER,
     DifficultyLevel.INTERMEDIATE,
+    DifficultyLevel.ADVANCED,
     DifficultyLevel.ADAPTIVE
   ]).optional().default(DifficultyLevel.INTERMEDIATE)
 });

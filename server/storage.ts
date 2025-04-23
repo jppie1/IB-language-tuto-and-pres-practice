@@ -114,7 +114,7 @@ export class DatabaseStorage implements IStorage {
     const [feedbackRecord] = await db
       .insert(feedback)
       .values({
-        sessionId: insertFeedback.sessionId,
+        ...insertFeedback,
         // Ensure all feedback fields are never undefined
         grammar: insertFeedback.grammar || null,
         fluency: insertFeedback.fluency || null,

@@ -43,13 +43,13 @@ export default function SetupSection({
   onValidateApiKey
 }: SetupSectionProps) {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
-  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"choose" | "custom">("choose");
+  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"random" | "choose" | "custom">("random");
   const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<number | null>(null);
   const [apiKey, setApiKey] = useState<string>("");
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
   const [writtenFeedback, setWrittenFeedback] = useState<boolean>(true);
   const [isApiKeyValid, setIsApiKeyValid] = useState<boolean>(false);
-  const [difficultyLevel, setDifficultyLevel] = useState<string>(DifficultyLevel.BEGINNER);
+  const [difficultyLevel, setDifficultyLevel] = useState<string>(DifficultyLevel.INTERMEDIATE);
   
   // Check if the environment API key is available
   const envApiKey = useEnvironmentApiKey();
@@ -72,19 +72,29 @@ export default function SetupSection({
     });
   }, [envApiKey.isLoading, envApiKey.isValid, envApiKey.error]);
   
-  // Set a default topic on component mount
+  // Set a random topic on component mount
   useEffect(() => {
-    // For standard topics view, we don't preselect anything
-    // Let the user make an explicit choice
+    if (topicSelectionMethod === "random") {
+      const randomIndex = Math.floor(Math.random() * ibTopics.length);
+      const randomTopic = ibTopics[randomIndex];
+      console.log("Initial random topic selected:", randomTopic);
+      setSelectedTopic(randomTopic);
+    }
   }, []);
 
   const handleTopicSelection = (topic: string) => {
     setSelectedTopic(topic);
   };
 
-  const handleTopicMethodSelection = (method: "choose" | "custom") => {
+  const handleTopicMethodSelection = (method: "random" | "choose" | "custom") => {
     setTopicSelectionMethod(method);
-    if (method === "choose") {
+    if (method === "random") {
+      const randomIndex = Math.floor(Math.random() * ibTopics.length);
+      const randomTopic = ibTopics[randomIndex];
+      console.log("Selected random topic:", randomTopic);
+      setSelectedTopic(randomTopic);
+      setSelectedCustomTopicId(null);
+    } else if (method === "choose") {
       setSelectedTopic("");
       setSelectedCustomTopicId(null);
     } else if (method === "custom") {
@@ -111,14 +121,11 @@ export default function SetupSection({
     let finalTopic = selectedTopic;
     let customTopicInfo = null;
     
-    // If no topic selected, randomly select one from standard topics
-    if (!selectedTopic) {
+    if (topicSelectionMethod === "random" || !selectedTopic) {
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
       finalTopic = ibTopics[randomIndex];
-      console.log("No topic selected, using random topic for session:", finalTopic);
-    } 
-    
-    if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
+      console.log("Using random topic for session:", finalTopic);
+    } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
       // If a custom topic is selected, find the topic data
       const customTopic = customTopics?.topics?.find(t => t.id === selectedCustomTopicId);
       if (customTopic) {
@@ -170,6 +177,14 @@ export default function SetupSection({
           <div>
             <Label className="block text-sm font-medium text-secondary-700 mb-2">Topic Selection</Label>
             <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant={topicSelectionMethod === "random" ? "default" : "outline"}
+                className={topicSelectionMethod === "random" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
+                onClick={() => handleTopicMethodSelection("random")}
+              >
+                Random Topic
+              </Button>
               <Button
                 type="button"
                 variant={topicSelectionMethod === "choose" ? "default" : "outline"}
@@ -226,7 +241,13 @@ export default function SetupSection({
               )}
             </div>
             
-
+            {topicSelectionMethod === "random" && selectedTopic && (
+              <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
+                <p className="text-lg font-medium text-blue-800">
+                  Selected Random Topic: <span className="font-bold">{selectedTopic}</span>
+                </p>
+              </div>
+            )}
             
             {topicSelectionMethod === "choose" && (
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -350,13 +371,9 @@ export default function SetupSection({
           
           <div>
             <Label className="block text-sm font-medium text-secondary-700 mb-2">Difficulty Level</Label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.BEGINNER ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => {
-                  console.log("DIFFICULTY CLICK: Setting to beginner");
-                  setDifficultyLevel(DifficultyLevel.BEGINNER);
-                }}
               >
                 <input 
                   type="radio" 
@@ -364,7 +381,7 @@ export default function SetupSection({
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.BEGINNER}
                   onChange={() => {
-                    console.log("DIFFICULTY CHANGE: Setting to beginner");
+                    console.log("Setting difficulty to beginner");
                     setDifficultyLevel(DifficultyLevel.BEGINNER);
                   }}
                 />
@@ -376,10 +393,6 @@ export default function SetupSection({
               
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.INTERMEDIATE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => {
-                  console.log("DIFFICULTY CLICK: Setting to intermediate");
-                  setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
-                }}
               >
                 <input 
                   type="radio" 
@@ -387,7 +400,7 @@ export default function SetupSection({
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.INTERMEDIATE}
                   onChange={() => {
-                    console.log("DIFFICULTY CHANGE: Setting to intermediate");
+                    console.log("Setting difficulty to intermediate");
                     setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
                   }}
                 />
@@ -397,13 +410,27 @@ export default function SetupSection({
                 </div>
               </label>
               
-
+              <label 
+                className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADVANCED ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+              >
+                <input 
+                  type="radio" 
+                  name="difficultyLevel" 
+                  className="sr-only"
+                  checked={difficultyLevel === DifficultyLevel.ADVANCED}
+                  onChange={() => {
+                    console.log("Setting difficulty to advanced");
+                    setDifficultyLevel(DifficultyLevel.ADVANCED);
+                  }}
+                />
+                <div className="text-center">
+                  <span className="block font-medium">Advanced</span>
+                  <span className="text-xs text-gray-500 mt-1">Challenging topics</span>
+                </div>
+              </label>
+              
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADAPTIVE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-                onClick={() => {
-                  console.log("DIFFICULTY CLICK: Setting to adaptive");
-                  setDifficultyLevel(DifficultyLevel.ADAPTIVE);
-                }}
               >
                 <input 
                   type="radio" 
@@ -411,7 +438,7 @@ export default function SetupSection({
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.ADAPTIVE}
                   onChange={() => {
-                    console.log("DIFFICULTY CHANGE: Setting to adaptive");
+                    console.log("Setting difficulty to adaptive");
                     setDifficultyLevel(DifficultyLevel.ADAPTIVE);
                   }}
                 />
