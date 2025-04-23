@@ -131,6 +131,7 @@ export class DatabaseStorage implements IStorage {
         structure: feedbackData.structure || null,
         overallAssessment: feedbackData.overallAssessment || null,
         modelAnswer: feedbackData.modelAnswer || null,
+        practiceSuggestion: null, // Required field in the type
         timestamp: new Date(),
       })
       .returning();
@@ -325,7 +326,7 @@ class MemStorage implements IStorage {
       structure: feedbackData.structure || null,
       overallAssessment: feedbackData.overallAssessment || null,
       modelAnswer: feedbackData.modelAnswer || null,
-      practiceSuggestion: null, // Set to null to satisfy the Feedback type
+      practiceSuggestion: null, // Required field in the type
       id,
       timestamp: new Date(),
     };
