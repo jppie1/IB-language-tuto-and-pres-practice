@@ -168,8 +168,8 @@ ${feedback.modelAnswer}
             </div>
           </div>
           
-          {/* Practice Suggestion */}
-          {feedback.practiceSuggestion && (
+          {/* Practice Suggestion - Only render if it exists */}
+          {feedback.practiceSuggestion && feedback.practiceSuggestion.trim() !== "" && (
             <div>
               <h3 className="text-lg font-medium text-secondary-900 mb-4">Practice Suggestion</h3>
               <div className="bg-primary-50 p-4 rounded-lg border-l-4 border-primary-500">

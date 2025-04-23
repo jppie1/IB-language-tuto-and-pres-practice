@@ -14,6 +14,7 @@ interface Feedback {
   structure: string;
   overallAssessment: string;
   modelAnswer: string;
+  practiceSuggestion?: string;
 }
 
 /**

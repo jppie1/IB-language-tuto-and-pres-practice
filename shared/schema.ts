@@ -92,8 +92,8 @@ export const feedback = pgTable("feedback", {
   structure: text("structure"),
   overallAssessment: text("overall_assessment"),
   modelAnswer: text("model_answer"),
-  // practiceSuggestion column doesn't exist in the actual database
-  // practiceSuggestion: text("practice_suggestion"),
+  // NOTE: practiceSuggestion column doesn't exist in the database schema
+  // but it's handled in the TypeScript types below to maintain compatibility
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
@@ -103,7 +103,10 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
 });
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
-export type Feedback = typeof feedback.$inferSelect;
+// Extend the database type with the virtual practiceSuggestion field
+export type Feedback = typeof feedback.$inferSelect & { 
+  practiceSuggestion?: string 
+};
 
 // For the API routes
 export const validateApiKeySchema = z.object({
