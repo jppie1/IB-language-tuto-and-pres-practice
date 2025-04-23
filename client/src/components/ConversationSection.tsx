@@ -161,12 +161,13 @@ export default function ConversationSection({
             <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-800">
               <div className="flex flex-col md:flex-row justify-between items-start gap-4">
                 <div>
-                  <p className="font-semibold mb-1">📢 Voice Recognition Information</p>
-                  <p>For best voice recognition results:</p>
+                  <p className="font-semibold mb-1">📢 Enhanced Voice Recognition with OpenAI Whisper</p>
+                  <p>This application uses OpenAI's Whisper API for highly accurate speech recognition:</p>
                   <ol className="list-decimal pl-5 my-2 space-y-1">
-                    <li>Use Chrome on desktop for optimal performance</li>
-                    <li>Speak clearly at a normal pace</li>
-                    <li>Make sure you're in a quiet environment</li>
+                    <li>Your speech is processed in chunks for better accuracy</li>
+                    <li>Speak clearly at a normal pace for best results</li>
+                    <li>When you pause, your speech will be automatically processed</li>
+                    <li>Works across all modern browsers and devices</li>
                   </ol>
                   <p className="font-medium">Please grant microphone permissions when prompted!</p>
                 </div>
@@ -260,7 +261,7 @@ export default function ConversationSection({
                   {/* Text input as an alternative */}
                   <div className="w-full mt-4 p-3 border border-primary-200 rounded-lg bg-primary-50">
                     <label htmlFor="text-input" className="block mb-2 font-medium text-sm text-primary-700">
-                      Text Input (For Development)
+                      Manual Text Input (If Microphone Unavailable)
                     </label>
                     <div className="flex">
                       <input
@@ -274,22 +275,29 @@ export default function ConversationSection({
                             const userInput = inputElement.value;
                             
                             if (userInput.trim()) {
-                              // Send the input to server via WebSocket
+                              // Send the text input through WebSocket for consistent handling
                               const ws = window.speechRecognitionWS;
                               if (ws && ws.readyState === WebSocket.OPEN) {
                                 ws.send(JSON.stringify({
                                   type: 'audio',
-                                  audioData: 'dummy-data',
+                                  // We still need to include audioData field but it won't be used
+                                  audioData: '',
+                                  // The actual text input will be used instead of processed audio
                                   userInput: userInput,
-                                  sessionId: session?.id
+                                  sessionId: session?.id,
+                                  // Mark this as "final" so it gets processed right away
+                                  finalized: true
                                 }));
                                 
-                                console.log("Sent user text input via WebSocket:", userInput);
+                                console.log("Sent manual text input via WebSocket:", userInput);
                                 
                                 // Clear the input field
                                 inputElement.value = '';
+                                
+                                // Set focus back to the input for continued conversation
+                                inputElement.focus();
                               } else {
-                                console.error("WebSocket not available");
+                                console.error("WebSocket not available for text input");
                               }
                             }
                           }
@@ -312,7 +320,7 @@ export default function ConversationSection({
                         Send
                       </button>
                     </div>
-                    <p className="mt-1 text-xs text-gray-500">Press Enter to send your message. This is a development feature only.</p>
+                    <p className="mt-1 text-xs text-gray-500">You can type here if you prefer not to use your microphone.</p>
                   </div>
                 </div>
                 

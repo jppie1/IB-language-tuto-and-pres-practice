@@ -432,11 +432,15 @@ export function useWebSocketSpeechRecognition({
               
               // Brief delay to ensure data is processed
               setTimeout(() => {
-                recorder.stop();
+                if (recorder) {
+                  recorder.stop();
+                }
               }, 100);
             } catch (e) {
               console.warn("Error requesting final data chunk:", e);
-              recorder.stop();
+              if (recorder) {
+                recorder.stop();
+              }
             }
           }
         }
