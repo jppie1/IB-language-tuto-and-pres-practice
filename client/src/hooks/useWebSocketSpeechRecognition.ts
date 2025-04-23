@@ -292,29 +292,90 @@ export function useWebSocketSpeechRecognition({
     };
   }, [cleanup]);
   
-  // Automatic simulation hook for testing - remove in production
-  const simulateAudioProcessing = useCallback(() => {
-    if (isListening && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      // Create random delay between 2-4 seconds
-      const delay = Math.floor(Math.random() * 2000) + 2000;
-      
-      setTimeout(() => {
-        if (isListening && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-          // Send mock audio data with a transcript - this simulates the client sending
-          // audio data to the server and getting back a transcript
-          wsRef.current.send(JSON.stringify({
-            type: 'audio',
-            audioData: 'mock-audio-data',
-            text: 'This is a simulated transcript from the WebSocket speech service.',
-            interim: false
-          }));
-          
-          // Continue simulation if still listening
-          simulateAudioProcessing();
+  // Process real microphone audio data
+  const processAudio = useCallback(() => {
+    if (!isListening) return;
+    
+    let audioContext: AudioContext | null = null;
+    let mediaStream: MediaStream | null = null;
+    let recorder: MediaRecorder | null = null;
+    let audioProcessor: ScriptProcessorNode | null = null;
+    
+    const startRecording = async () => {
+      try {
+        // Get microphone stream
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        // Create audio context
+        audioContext = new AudioContext();
+        const source = audioContext.createMediaStreamSource(mediaStream);
+        
+        // Set up recorder for sending chunks of audio
+        recorder = new MediaRecorder(mediaStream);
+        
+        // When data is available, send it to the WebSocket
+        recorder.ondataavailable = (event) => {
+          if (event.data.size > 0 && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+            // Convert blob to base64
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const base64Audio = (reader.result as string).split(',')[1];
+              
+              // Send audio data to server
+              wsRef.current?.send(JSON.stringify({
+                type: 'audio',
+                audioData: base64Audio,
+                sessionId,
+                userId
+              }));
+            };
+            reader.readAsDataURL(event.data);
+          }
+        };
+        
+        // Start recording - collect data in small chunks for real-time processing
+        recorder.start(1000); // Collect in 1-second chunks
+        
+        // Set up process for handling speech data
+        audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+        source.connect(audioProcessor);
+        audioProcessor.connect(audioContext.destination);
+        
+        console.log('Started audio recording for speech recognition');
+      } catch (error) {
+        console.error('Error starting audio recording:', error);
+        if (onError) onError(error);
+      }
+    };
+    
+    // Start the recording process
+    startRecording();
+    
+    // Cleanup function
+    return () => {
+      try {
+        if (recorder && recorder.state !== 'inactive') {
+          recorder.stop();
         }
-      }, delay);
-    }
-  }, [isListening]);
+        
+        if (audioProcessor) {
+          audioProcessor.disconnect();
+        }
+        
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(track => track.stop());
+        }
+        
+        if (audioContext && audioContext.state !== 'closed') {
+          audioContext.close();
+        }
+        
+        console.log('Cleaned up audio processing');
+      } catch (error) {
+        console.error('Error cleaning up audio processing:', error);
+      }
+    };
+  }, [isListening, sessionId, userId, onError]);
   
   // Start simulation when listening starts
   useEffect(() => {

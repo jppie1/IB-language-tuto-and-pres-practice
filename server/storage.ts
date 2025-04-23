@@ -111,21 +111,39 @@ export class DatabaseStorage implements IStorage {
 
   // Feedback methods
   async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
-    const [feedbackRecord] = await db
-      .insert(feedback)
-      .values({
-        ...insertFeedback,
-        // Ensure all feedback fields are never undefined
-        grammar: insertFeedback.grammar || null,
-        fluency: insertFeedback.fluency || null,
-        vocabulary: insertFeedback.vocabulary || null,
-        structure: insertFeedback.structure || null,
-        overallAssessment: insertFeedback.overallAssessment || null,
-        modelAnswer: insertFeedback.modelAnswer || null,
-        timestamp: new Date(),
-      })
-      .returning();
-    return feedbackRecord;
+    // Create feedback data excluding practiceSuggestion to avoid column not found error
+    const feedbackData = {
+      sessionId: insertFeedback.sessionId,
+      // Ensure all feedback fields are never undefined
+      grammar: insertFeedback.grammar || null,
+      fluency: insertFeedback.fluency || null,
+      vocabulary: insertFeedback.vocabulary || null,
+      structure: insertFeedback.structure || null,
+      overallAssessment: insertFeedback.overallAssessment || null,
+      modelAnswer: insertFeedback.modelAnswer || null,
+      timestamp: new Date(),
+    };
+    
+    try {
+      // Insert without practiceSuggestion field
+      const [feedbackRecord] = await db
+        .insert(feedback)
+        .values(feedbackData)
+        .returning();
+        
+      // Add practiceSuggestion to return object manually if needed
+      if (insertFeedback.practiceSuggestion !== undefined) {
+        return {
+          ...feedbackRecord,
+          practiceSuggestion: insertFeedback.practiceSuggestion
+        };
+      }
+      
+      return feedbackRecord;
+    } catch (error) {
+      console.error("Error creating feedback:", error);
+      throw error;
+    }
   }
 
   async getFeedbackBySessionId(sessionId: number): Promise<Feedback | undefined> {
@@ -297,8 +315,12 @@ class MemStorage implements IStorage {
   // Feedback methods
   async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
     const id = this.currentFeedbackId++;
+    
+    // Create a base feedback object with required fields
     const feedback: Feedback = {
-      ...insertFeedback,
+      id,
+      sessionId: insertFeedback.sessionId,
+      timestamp: new Date(),
       // Ensure all feedback fields are never undefined
       grammar: insertFeedback.grammar || null,
       fluency: insertFeedback.fluency || null,
@@ -306,9 +328,9 @@ class MemStorage implements IStorage {
       structure: insertFeedback.structure || null,
       overallAssessment: insertFeedback.overallAssessment || null,
       modelAnswer: insertFeedback.modelAnswer || null,
-      id,
-      timestamp: new Date(),
+      practiceSuggestion: insertFeedback.practiceSuggestion || null
     };
+    
     this.feedbacks.set(id, feedback);
     return feedback;
   }
