@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+// Add global access to WebSocket for development purposes
+declare global {
+  interface Window {
+    speechRecognitionWS?: WebSocket;
+    setTranscriptFromTextInput?: (text: string) => void;
+  }
+}
+
 /**
  * Interface for the WebSocket speech recognition hook options
  */
@@ -100,6 +108,16 @@ export function useWebSocketSpeechRecognition({
     console.log(`Connecting to WebSocket speech service at ${wsUrl}`);
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
+    
+    // Make WebSocket available globally for development
+    window.speechRecognitionWS = ws;
+    
+    // Set up a function to manually update transcript
+    window.setTranscriptFromTextInput = (text: string) => {
+      console.log("Setting transcript from text input:", text);
+      setTranscript(text);
+      if (onResult) onResult(text);
+    };
     
     // Set up event handlers
     ws.onopen = () => {

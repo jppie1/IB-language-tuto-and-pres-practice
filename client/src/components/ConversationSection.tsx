@@ -257,7 +257,63 @@ export default function ConversationSection({
                     </Button>
                   )}
                   
-                  {/* Hidden input removed */}
+                  {/* Text input as an alternative */}
+                  <div className="w-full mt-4 p-3 border border-primary-200 rounded-lg bg-primary-50">
+                    <label htmlFor="text-input" className="block mb-2 font-medium text-sm text-primary-700">
+                      Text Input (For Development)
+                    </label>
+                    <div className="flex">
+                      <input
+                        id="text-input"
+                        type="text"
+                        className="flex-grow px-3 py-2 border border-secondary-300 rounded-l-lg focus:outline-none focus:ring-1 focus:ring-primary-500"
+                        placeholder="Type your response and press Enter..."
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            const inputElement = e.target as HTMLInputElement;
+                            const userInput = inputElement.value;
+                            
+                            if (userInput.trim()) {
+                              // Send the input to server via WebSocket
+                              const ws = window.speechRecognitionWS;
+                              if (ws && ws.readyState === WebSocket.OPEN) {
+                                ws.send(JSON.stringify({
+                                  type: 'audio',
+                                  audioData: 'dummy-data',
+                                  userInput: userInput,
+                                  sessionId: session?.id
+                                }));
+                                
+                                console.log("Sent user text input via WebSocket:", userInput);
+                                
+                                // Clear the input field
+                                inputElement.value = '';
+                              } else {
+                                console.error("WebSocket not available");
+                              }
+                            }
+                          }
+                        }}
+                      />
+                      <button
+                        className="px-4 py-2 bg-primary-600 text-white rounded-r-lg hover:bg-primary-700"
+                        onClick={() => {
+                          const inputElement = document.getElementById('text-input') as HTMLInputElement;
+                          if (inputElement && inputElement.value.trim()) {
+                            // Simulate pressing Enter
+                            const enterEvent = new KeyboardEvent('keydown', {
+                              key: 'Enter',
+                              bubbles: true
+                            });
+                            inputElement.dispatchEvent(enterEvent);
+                          }
+                        }}
+                      >
+                        Send
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs text-gray-500">Press Enter to send your message. This is a development feature only.</p>
+                  </div>
                 </div>
                 
                 {/* Secondary Action Buttons */}

@@ -633,36 +633,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Process audio data
             if (client.isListening && data.audioData) {
               try {
-                // Store a sequence number with each client to track audio packets
-                if (!client.sequenceNumber) {
-                  client.sequenceNumber = 0;
+                // Instead of generating fake text, we'll rely on user input
+                // For a real-world implementation, this is where you'd integrate
+                // with a speech recognition service like Google Speech-to-Text
+                
+                // Store user input if provided
+                if (data.userInput) {
+                  console.log("Using provided user input as transcript:", data.userInput);
+                  
+                  // Send back the user's actual input
+                  ws.send(JSON.stringify({
+                    type: 'transcript',
+                    interim: false,
+                    text: data.userInput,
+                    confidence: 0.95
+                  }));
+                } else {
+                  // Just acknowledge receipt without providing fake text
+                  // This will make the system wait for real user text input
+                  // via the fallback text input field
+                  ws.send(JSON.stringify({
+                    type: 'transcript',
+                    interim: true,
+                    text: "",
+                    confidence: 0
+                  }));
+                  
+                  console.log("Audio packet received, waiting for text input");
                 }
-                
-                // Array of possible speech recognition responses
-                const speechResponses = [
-                  "Hello, I'm practicing my English speaking skills.",
-                  "I think the topic of cultural diversity is interesting.",
-                  "In my opinion, language learning is very important.",
-                  "I would like to improve my vocabulary and grammar.",
-                  "Education systems differ greatly around the world."
-                ];
-                
-                // Select a response based on the sequence number to avoid repetition
-                const index = client.sequenceNumber % speechResponses.length;
-                const recognizedText = speechResponses[index];
-                
-                // Increment sequence number
-                client.sequenceNumber++;
-                
-                // Send back the transcript
-                ws.send(JSON.stringify({
-                  type: 'transcript',
-                  interim: false,
-                  text: recognizedText,
-                  confidence: 0.9
-                }));
-                
-                console.log(`Audio processed, returned transcript: "${recognizedText}" (packet ${client.sequenceNumber})`);
               } catch (error) {
                 console.error("Error processing audio:", error);
                 ws.send(JSON.stringify({
