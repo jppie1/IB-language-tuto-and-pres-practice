@@ -749,6 +749,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             break;
+          case 'reset':
+            // Reset the client's audio buffer and state
+            console.log(`Resetting speech recognition for session ${client.sessionId}`);
+            client.audioChunks = [];
+            
+            // Acknowledge reset
+            ws.send(JSON.stringify({
+              type: 'status',
+              status: 'reset',
+              message: 'Speech recognition reset'
+            }));
+            break;
             
           default:
             console.log(`Unknown message type: ${data.type}`);
