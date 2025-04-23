@@ -313,8 +313,24 @@ export function useConversation() {
         if (settings.voice && speechSynthesisSupported) {
           // Force a small delay to ensure speech synthesis is ready
           setTimeout(() => {
+            stopListening(); // Temporarily stop listening while AI speaks
             speak(aiMessage.content);
             console.log("Speaking AI response");
+            
+            // Set up to restart listening after AI speech is done
+            // Using the onEnd callback is more reliable than event listeners
+            const originalOnEnd = onEnd;
+            onEnd = () => {
+              console.log("Setting up to restart listening after AI speech");
+              setTimeout(() => {
+                if (!isPaused) {
+                  console.log("Restarting listening after AI speech");
+                  startListening();
+                }
+                // Restore original onEnd if needed
+                if (originalOnEnd) originalOnEnd();
+              }, 500);
+            };
           }, 500);
         } else {
           console.warn("Speech synthesis not supported or disabled");
