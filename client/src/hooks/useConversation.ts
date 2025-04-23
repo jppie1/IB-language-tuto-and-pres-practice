@@ -649,6 +649,9 @@ export function useConversation() {
       
       // Stop speech recognition completely (for the end of conversation)
       stopListening();
+      
+      // Make sure to reset the processing state if no message was sent
+      setIsProcessing(false);
     }
   };
   
