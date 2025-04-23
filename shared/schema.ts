@@ -20,8 +20,7 @@ export type User = typeof users.$inferSelect;
 // Difficulty levels as an enum
 export const DifficultyLevel = {
   BEGINNER: "beginner",
-  INTERMEDIATE: "intermediate", 
-  ADVANCED: "advanced",
+  INTERMEDIATE: "intermediate",
   ADAPTIVE: "adaptive" // Will adjust based on student performance
 } as const;
 
@@ -119,7 +118,6 @@ export const sendMessageSchema = z.object({
   difficultyLevel: z.enum([
     DifficultyLevel.BEGINNER,
     DifficultyLevel.INTERMEDIATE,
-    DifficultyLevel.ADVANCED,
     DifficultyLevel.ADAPTIVE
   ]).optional().default(DifficultyLevel.INTERMEDIATE)
 });
