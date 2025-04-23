@@ -153,11 +153,33 @@ export function useWebSocketSpeechRecognition({
               // Just display interim results
               if (onResult) onResult(data.text);
             } else {
-              // Instead of accumulating, just use the latest text
-              // This prevents duplicated text in the transcript
+              // Accumulate text to maintain the conversation history
+              // Only add if the text is not empty and not just "you"
               console.log("WebSocket speech recognition result:", data.text);
-              setTranscript(data.text);
-              if (onResult) onResult(data.text);
+              
+              if (data.text && data.text.trim() && !/^you\s*$/i.test(data.text.trim())) {
+                setTranscript(prevTranscript => {
+                  // Combine with previous transcript without duplication
+                  const newText = data.text.trim();
+                  
+                  // Check if the new text is already contained in the previous transcript
+                  if (prevTranscript.includes(newText)) {
+                    console.log("Text already in transcript, not adding");
+                    return prevTranscript;
+                  }
+                  
+                  // Add to transcript, separating with a newline
+                  const updatedTranscript = prevTranscript 
+                    ? `${prevTranscript}\n${newText}`
+                    : newText;
+                  
+                  console.log("Updated transcript:", updatedTranscript);
+                  if (onResult) onResult(updatedTranscript);
+                  return updatedTranscript;
+                });
+              } else {
+                console.log("Ignoring empty or simple 'you' transcript");
+              }
             }
             break;
             
@@ -258,9 +280,18 @@ export function useWebSocketSpeechRecognition({
   
   // Reset transcript function
   const resetTranscript = useCallback(() => {
+    console.log("WebSocket speech recognition transcript reset");
     setTranscript('');
     transcriptParts.current = [];
-  }, []);
+    
+    // Send a reset message to the server
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: 'reset',
+        sessionId
+      }));
+    }
+  }, [sessionId]);
   
   // Setup and cleanup effect
   useEffect(() => {
