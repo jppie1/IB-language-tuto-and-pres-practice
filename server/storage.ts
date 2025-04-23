@@ -111,27 +111,17 @@ export class DatabaseStorage implements IStorage {
 
   // Feedback methods
   async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
-    // Create a new object without the practiceSuggestion field to avoid DB errors
-    const { practiceSuggestion, ...feedbackData } = insertFeedback;
-    
-    // Store the practiceSuggestion in modelAnswer if it exists
-    // This is a workaround to avoid database migrations
-    if (practiceSuggestion) {
-      feedbackData.modelAnswer = `${feedbackData.modelAnswer || ''}\n\nPractice Suggestions:\n${practiceSuggestion}`;
-    }
-    
     const [feedbackRecord] = await db
       .insert(feedback)
       .values({
-        ...feedbackData,
+        ...insertFeedback,
         // Ensure all feedback fields are never undefined
-        grammar: feedbackData.grammar || null,
-        fluency: feedbackData.fluency || null,
-        vocabulary: feedbackData.vocabulary || null,
-        structure: feedbackData.structure || null,
-        overallAssessment: feedbackData.overallAssessment || null,
-        modelAnswer: feedbackData.modelAnswer || null,
-        practiceSuggestion: null, // Required field in the type
+        grammar: insertFeedback.grammar || null,
+        fluency: insertFeedback.fluency || null,
+        vocabulary: insertFeedback.vocabulary || null,
+        structure: insertFeedback.structure || null,
+        overallAssessment: insertFeedback.overallAssessment || null,
+        modelAnswer: insertFeedback.modelAnswer || null,
         timestamp: new Date(),
       })
       .returning();
@@ -307,26 +297,15 @@ class MemStorage implements IStorage {
   // Feedback methods
   async createFeedback(insertFeedback: InsertFeedback): Promise<Feedback> {
     const id = this.currentFeedbackId++;
-    
-    // Create a new object without the practiceSuggestion field to avoid errors
-    const { practiceSuggestion, ...feedbackData } = insertFeedback;
-    
-    // Store the practiceSuggestion in modelAnswer if it exists
-    // This is a workaround to avoid database migrations
-    if (practiceSuggestion) {
-      feedbackData.modelAnswer = `${feedbackData.modelAnswer || ''}\n\nPractice Suggestions:\n${practiceSuggestion}`;
-    }
-    
     const feedback: Feedback = {
-      ...feedbackData,
+      ...insertFeedback,
       // Ensure all feedback fields are never undefined
-      grammar: feedbackData.grammar || null,
-      fluency: feedbackData.fluency || null,
-      vocabulary: feedbackData.vocabulary || null,
-      structure: feedbackData.structure || null,
-      overallAssessment: feedbackData.overallAssessment || null,
-      modelAnswer: feedbackData.modelAnswer || null,
-      practiceSuggestion: null, // Required field in the type
+      grammar: insertFeedback.grammar || null,
+      fluency: insertFeedback.fluency || null,
+      vocabulary: insertFeedback.vocabulary || null,
+      structure: insertFeedback.structure || null,
+      overallAssessment: insertFeedback.overallAssessment || null,
+      modelAnswer: insertFeedback.modelAnswer || null,
       id,
       timestamp: new Date(),
     };

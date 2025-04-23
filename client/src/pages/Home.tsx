@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SetupSection from "@/components/SetupSection";
@@ -16,43 +16,6 @@ export default function Home() {
   const [isRetry, setIsRetry] = useState(false);
   const [previousFeedback, setPreviousFeedback] = useState<any>(null);
   const conversation = useConversation();
-  
-  // Add an effect to automatically clear the processing state if it gets stuck
-  useEffect(() => {
-    let processingTimeout: NodeJS.Timeout | null = null;
-    
-    if (conversation.isProcessing) {
-      console.log("Processing state detected, setting safety timeout...");
-      // Set a timeout to automatically clear the processing state after 8 seconds
-      processingTimeout = setTimeout(() => {
-        console.log("Processing timeout triggered - clearing stuck processing state");
-        // Access the internal state setter to reset processing
-        if (conversation.isProcessing) {
-          // Get element and check if it still exists
-          const processingIndicator = document.getElementById('processingIndicator');
-          if (processingIndicator) {
-            console.log("Found stuck processing indicator, removing it");
-            // This is a way to ensure the UI shows the button again without directly calling
-            // the conversation hook's internal methods
-            processingIndicator.style.display = 'none';
-            
-            // Enable start speaking button again
-            const startBtn = document.getElementById('startSpeakingBtn');
-            if (startBtn) {
-              startBtn.removeAttribute('disabled');
-            }
-          }
-        }
-      }, 8000); // 8 seconds is plenty for processing to complete
-    }
-    
-    // Clean up the timeout on component unmount or when processing state changes
-    return () => {
-      if (processingTimeout) {
-        clearTimeout(processingTimeout);
-      }
-    };
-  }, [conversation.isProcessing]);
   
   const handleStartSession = async (
     topic: string | { id: number; name: string; description: string | null; questions: string[] | null }, 
