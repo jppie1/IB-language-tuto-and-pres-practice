@@ -290,14 +290,41 @@ export function useConversation() {
   
   const sendMessageMutation = useMutation({
     mutationFn: async ({ message, sessionId, topic }: { message: string; sessionId?: number; topic?: string }) => {
+      // Set up a stuck detector that automatically resets after a timeout
+      // Store the reference so we can clear it when needed
+      const processingStuckTimeout = setTimeout(() => {
+        if (isProcessing) {
+          console.log("STUCK DETECTOR: Processing state appears stuck - auto-resetting");
+          setIsProcessing(false);
+          toast({
+            title: "System Recovery",
+            description: "The system detected it was stuck and has been reset."
+          });
+        }
+      }, 20000); // 20 seconds max processing time
+      
+      // Store this in a global variable so we can cancel it from anywhere
+      (window as any).__stuckDetectorTimeout = processingStuckTimeout;
+      
       const response = await apiRequest('POST', '/api/messages', {
         message,
         sessionId,
         topic
       });
+      
+      // Clear the stuck detector since we got a response
+      clearTimeout(processingStuckTimeout);
+      clearTimeout((window as any).__stuckDetectorTimeout);
+      
       return response.json();
     },
     onSuccess: (data) => {
+      // Make sure to clear the stuck detector timeout
+      if ((window as any).__stuckDetectorTimeout) {
+        clearTimeout((window as any).__stuckDetectorTimeout);
+        console.log("Cleared stuck detector on success");
+      }
+      
       const { studentMessage, aiMessage, sessionId } = data;
       
       if (!sessionIdRef.current) {
@@ -362,6 +389,12 @@ export function useConversation() {
       updateTranscript([...messages, studentMessage, aiMessage]);
     },
     onError: (error) => {
+      // Make sure to clear the stuck detector timeout
+      if ((window as any).__stuckDetectorTimeout) {
+        clearTimeout((window as any).__stuckDetectorTimeout);
+        console.log("Cleared stuck detector on error");
+      }
+      
       setIsProcessing(false);
       toast({
         variant: "destructive",
