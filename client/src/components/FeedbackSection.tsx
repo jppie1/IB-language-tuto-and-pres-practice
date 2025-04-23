@@ -47,28 +47,38 @@ export default function FeedbackSection({
   const downloadFeedback = () => {
     if (!feedback) return;
     
-    const feedbackText = `
+    let feedbackText = `
 Session Feedback - ${new Date().toISOString().slice(0, 10)}
 Duration: ${sessionDuration}
 
 OVERALL ASSESSMENT
-${feedback.overallAssessment}
+${feedback.overallAssessment || 'No assessment provided.'}
 
 GRAMMAR
-${feedback.grammar}
+${feedback.grammar || 'No grammar feedback provided.'}
 
 FLUENCY
-${feedback.fluency}
+${feedback.fluency || 'No fluency feedback provided.'}
 
 VOCABULARY
-${feedback.vocabulary}
+${feedback.vocabulary || 'No vocabulary feedback provided.'}
 
 STRUCTURE (REE)
-${feedback.structure}
+${feedback.structure || 'No structure feedback provided.'}
 
 MODEL ANSWER
-${feedback.modelAnswer}
-    `.trim();
+${feedback.modelAnswer || 'No model answer provided.'}
+`;
+
+    // Add practice suggestion if available
+    if (feedback.practiceSuggestion && typeof feedback.practiceSuggestion === 'string') {
+      feedbackText += `
+PRACTICE SUGGESTION
+${feedback.practiceSuggestion}
+`;
+    }
+    
+    feedbackText = feedbackText.trim();
     
     const element = document.createElement("a");
     const file = new Blob([feedbackText], { type: 'text/plain' });
@@ -105,7 +115,7 @@ ${feedback.modelAnswer}
           <div>
             <h3 className="text-lg font-medium text-secondary-900 mb-4">Overall Assessment</h3>
             <p className="text-secondary-700">
-              {feedback.overallAssessment}
+              {feedback.overallAssessment || 'No assessment provided.'}
             </p>
           </div>
           
@@ -122,7 +132,7 @@ ${feedback.modelAnswer}
                   </svg>
                   Grammar
                 </h4>
-                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.grammar.replace(/\n/g, '<br />') }} />
+                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: (feedback.grammar || 'No grammar feedback available.').replace(/\n/g, '<br />') }} />
               </div>
               
               {/* Fluency */}
@@ -133,7 +143,7 @@ ${feedback.modelAnswer}
                   </svg>
                   Fluency
                 </h4>
-                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.fluency.replace(/\n/g, '<br />') }} />
+                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: (feedback.fluency || 'No fluency feedback available.').replace(/\n/g, '<br />') }} />
               </div>
               
               {/* Vocabulary */}
@@ -144,7 +154,7 @@ ${feedback.modelAnswer}
                   </svg>
                   Vocabulary
                 </h4>
-                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.vocabulary.replace(/\n/g, '<br />') }} />
+                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: (feedback.vocabulary || 'No vocabulary feedback available.').replace(/\n/g, '<br />') }} />
               </div>
               
               {/* Structure (REE) */}
@@ -155,7 +165,7 @@ ${feedback.modelAnswer}
                   </svg>
                   Structure (REE)
                 </h4>
-                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.structure.replace(/\n/g, '<br />') }} />
+                <div className="text-sm text-secondary-700" dangerouslySetInnerHTML={{ __html: (feedback.structure || 'No structure feedback available.').replace(/\n/g, '<br />') }} />
               </div>
             </div>
           </div>
@@ -164,16 +174,16 @@ ${feedback.modelAnswer}
           <div>
             <h3 className="text-lg font-medium text-secondary-900 mb-4">Model Answer Example</h3>
             <div className="bg-secondary-50 p-4 rounded-lg">
-              <div className="text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.modelAnswer.replace(/\n/g, '<br />') }} />
+              <div className="text-secondary-700" dangerouslySetInnerHTML={{ __html: (feedback.modelAnswer || 'No model answer available.').replace(/\n/g, '<br />') }} />
             </div>
           </div>
           
           {/* Practice Suggestion */}
-          {feedback.practiceSuggestion && (
+          {feedback.practiceSuggestion && typeof feedback.practiceSuggestion === 'string' && (
             <div>
               <h3 className="text-lg font-medium text-secondary-900 mb-4">Practice Suggestion</h3>
               <div className="bg-primary-50 p-4 rounded-lg border-l-4 border-primary-500">
-                <div className="text-secondary-700" dangerouslySetInnerHTML={{ __html: feedback.practiceSuggestion.replace(/\n/g, '<br />') }} />
+                <div className="text-secondary-700" dangerouslySetInnerHTML={{ __html: (feedback.practiceSuggestion || 'No practice suggestions available.').replace(/\n/g, '<br />') }} />
               </div>
             </div>
           )}
