@@ -72,29 +72,19 @@ export default function SetupSection({
     });
   }, [envApiKey.isLoading, envApiKey.isValid, envApiKey.error]);
   
-  // Set a random topic on component mount
+  // Set a default topic on component mount
   useEffect(() => {
-    if (topicSelectionMethod === "random") {
-      const randomIndex = Math.floor(Math.random() * ibTopics.length);
-      const randomTopic = ibTopics[randomIndex];
-      console.log("Initial random topic selected:", randomTopic);
-      setSelectedTopic(randomTopic);
-    }
+    // For standard topics view, we don't preselect anything
+    // Let the user make an explicit choice
   }, []);
 
   const handleTopicSelection = (topic: string) => {
     setSelectedTopic(topic);
   };
 
-  const handleTopicMethodSelection = (method: "random" | "choose" | "custom") => {
+  const handleTopicMethodSelection = (method: "choose" | "custom") => {
     setTopicSelectionMethod(method);
-    if (method === "random") {
-      const randomIndex = Math.floor(Math.random() * ibTopics.length);
-      const randomTopic = ibTopics[randomIndex];
-      console.log("Selected random topic:", randomTopic);
-      setSelectedTopic(randomTopic);
-      setSelectedCustomTopicId(null);
-    } else if (method === "choose") {
+    if (method === "choose") {
       setSelectedTopic("");
       setSelectedCustomTopicId(null);
     } else if (method === "custom") {
@@ -121,10 +111,11 @@ export default function SetupSection({
     let finalTopic = selectedTopic;
     let customTopicInfo = null;
     
-    if (topicSelectionMethod === "random" || !selectedTopic) {
+    // If no topic selected, randomly select one from standard topics
+    if (!selectedTopic) {
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
       finalTopic = ibTopics[randomIndex];
-      console.log("Using random topic for session:", finalTopic);
+      console.log("No topic selected, using random topic for session:", finalTopic);
     } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
       // If a custom topic is selected, find the topic data
       const customTopic = customTopics?.topics?.find(t => t.id === selectedCustomTopicId);
