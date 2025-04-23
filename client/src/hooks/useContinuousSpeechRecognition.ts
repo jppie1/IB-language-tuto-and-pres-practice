@@ -91,7 +91,7 @@ export function useContinuousSpeechRecognition({
     // Configure the speech recognition instance for optimal performance
     recognition.continuous = true;        // Keep recognizing until stopped
     recognition.interimResults = true;    // Return interim results for immediate feedback
-    recognition.maxAlternatives = 5;      // Get more alternative transcriptions for better accuracy
+    recognition.maxAlternatives = 3;      // Get multiple alternative transcriptions
     recognition.lang = 'en-US';           // Set language to English (you can change this based on user preference)
     
     // Some Speech Recognition implementations expose additional settings
@@ -99,8 +99,8 @@ export function useContinuousSpeechRecognition({
       // These are non-standard properties that may improve recognition on some browsers
       // @ts-ignore - Silence timeout - how long to wait after speech ends before finalizing
       if (typeof recognition.silenceTimeout !== 'undefined') {
-        // @ts-ignore - Make it wait longer before finalizing (5 seconds)
-        recognition.silenceTimeout = 5000; // Extended silence timeout for better capture
+        // @ts-ignore - Make it wait longer before finalizing (3 seconds)
+        recognition.silenceTimeout = 3000;
       }
       
       // @ts-ignore - Continuous mode enhancement
@@ -276,24 +276,22 @@ export function useContinuousSpeechRecognition({
               
               // Different deduplication strategies:
               
-              // Less aggressive deduplication strategies to capture more of the student's speech
-              
-              // 1. Only deduplicate if one string completely contains the other and they're very long
+              // 1. Complete or near-complete containment
               const oneContainsOther = 
-                (currentSegment.includes(cleanedSegments[j]) && cleanedSegments[j].length > 25) || 
-                (cleanedSegments[j].includes(currentSegment) && currentSegment.length > 25);
+                (currentSegment.includes(cleanedSegments[j]) && cleanedSegments[j].length > 15) || 
+                (cleanedSegments[j].includes(currentSegment) && currentSegment.length > 15);
               
-              // 2. Very similar segments (considering identical only if more characters match)
+              // 2. Very similar beginnings (first 10 chars identical)
               const similarBeginning = 
-                currentSegment.length > 15 && cleanedSegments[j].length > 15 &&
-                currentSegment.substring(0, 15) === cleanedSegments[j].substring(0, 15);
+                currentSegment.length > 10 && cleanedSegments[j].length > 10 &&
+                currentSegment.substring(0, 10) === cleanedSegments[j].substring(0, 10);
               
-              // 3. Check for almost identical content with higher similarity threshold (95%)
+              // 3. Check for almost identical content with minor differences (substring match > 80%)
               const shorterLength = Math.min(currentSegment.length, cleanedSegments[j].length);
               const longerLength = Math.max(currentSegment.length, cleanedSegments[j].length);
-              const substringMatchThreshold = 0.95; // 95% similarity threshold - more permissive
+              const substringMatchThreshold = 0.8; // 80% similarity threshold
               
-              const highSimilarity = shorterLength > 20 && // Only for longer segments
+              const highSimilarity = shorterLength > 10 && 
                 shorterLength / longerLength > substringMatchThreshold;
               
               if (oneContainsOther || similarBeginning || highSimilarity) {
