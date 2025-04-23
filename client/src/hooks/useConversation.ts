@@ -280,74 +280,54 @@ export function useConversation() {
             console.warn("Speech synthesis pause/resume not supported:", e);
           }
           
-          // Create a new utterance for more direct control
-          const utterance = new SpeechSynthesisUtterance(initialMessage.content);
+          // Simplified approach
+          console.log("Using simplified speech approach for initial message");
           
-          // Try to find an appropriate voice
-          if (voices.length > 0) {
-            const preferredVoice = voices.find(voice => 
-              voice.lang.includes('en-') && 
-              ((settings.voice === 'female' && voice.name.includes('Female')) ||
-               (settings.voice === 'male' && voice.name.includes('Male')))
-            );
-            
-            if (preferredVoice) {
-              utterance.voice = preferredVoice;
-            }
-          }
-          
-          utterance.rate = settings.speechRate;
-          
-          // Use a variable to track if we've already handled the end event
-          // This prevents multiple startListening calls if events fire multiple times
-          let handleComplete = false;
-          
-          const completeHandler = () => {
-            if (handleComplete) return;
-            handleComplete = true;
-            
-            console.log("Initial speech completed or errored, restarting listening");
-            
-            // Ensure we cancel any lingering speech 
+          // Basic function to speak text with minimal handlers
+          const speakText = (text) => {
             try {
-              window.speechSynthesis.cancel();
-            } catch (e) {
-              console.warn("Error canceling speech:", e);
+              // Create a very simple utterance
+              const utterance = new SpeechSynthesisUtterance(text);
+              
+              // Only set basic properties
+              if (settings.speechRate) {
+                utterance.rate = settings.speechRate;
+              }
+              
+              // Simple event handlers with no timeouts or complex cleanup
+              utterance.onend = () => {
+                console.log("Initial speech ended");
+                // Restart listening after speech ends
+                if (!isPaused) {
+                  setTimeout(() => startListening(), 500);
+                }
+              };
+              
+              utterance.onerror = () => {
+                console.log("Initial speech error, still continuing");
+                // Restart listening even on error
+                if (!isPaused) {
+                  setTimeout(() => startListening(), 500);
+                }
+              };
+              
+              // Use the built-in speech synthesis
+              window.speechSynthesis.speak(utterance);
+              
+              return true;
+            } catch (err) {
+              console.error("Error in simplified speech:", err);
+              // Always restart listening
+              if (!isPaused) {
+                setTimeout(() => startListening(), 500);
+              }
+              return false;
             }
-            
-            // Restart listening after speech ends
-            if (!isPaused) {
-              setTimeout(() => startListening(), 500);
-            }
           };
           
-          // Add event handlers for better debugging
-          utterance.onstart = () => {
-            console.log("Initial speech started successfully");
-          };
-          
-          // Add a backup timeout in case the speech synthesis gets stuck
-          // and doesn't fire onend or onerror
-          const backupTimeout = setTimeout(() => {
-            console.warn("Initial speech synthesis backup timeout fired");
-            completeHandler();
-          }, 10000); // 10 seconds timeout
-          
-          // Add end handler - make sure we only define this once
-          utterance.onend = () => {
-            console.log("Initial speech ended normally");
-            clearTimeout(backupTimeout);
-            completeHandler();
-          };
-          
-          utterance.onerror = (e) => {
-            console.error("Initial speech synthesis error:", e);
-            clearTimeout(backupTimeout);
-            completeHandler();
-          };
-          
-          // Speak using the window object directly instead of the hook
-          window.speechSynthesis.speak(utterance);
+          // Try to speak the text
+          const success = speakText(initialMessage.content);
+          console.log("Simplified speech attempt result:", success);
           console.log("Speaking initial message initiated");
         } else {
           console.warn("Speech synthesis not supported or disabled");
@@ -417,74 +397,54 @@ export function useConversation() {
             console.warn("Speech synthesis pause/resume not supported:", e);
           }
           
-          // Create a new utterance for more direct control
-          const utterance = new SpeechSynthesisUtterance(aiMessage.content);
+          // Simplified approach for response speech
+          console.log("Using simplified speech approach for AI response");
           
-          // Try to find an appropriate voice
-          if (voices.length > 0) {
-            const preferredVoice = voices.find(voice => 
-              voice.lang.includes('en-') && 
-              ((settings.voice === 'female' && voice.name.includes('Female')) ||
-               (settings.voice === 'male' && voice.name.includes('Male')))
-            );
-            
-            if (preferredVoice) {
-              utterance.voice = preferredVoice;
-            }
-          }
-          
-          utterance.rate = settings.speechRate;
-          
-          // Use a variable to track if we've already handled the end event
-          // This prevents multiple startListening calls if events fire multiple times
-          let handleComplete = false;
-          
-          const completeHandler = () => {
-            if (handleComplete) return;
-            handleComplete = true;
-            
-            console.log("Speech completed or errored, restarting listening");
-            
-            // Ensure we cancel any lingering speech
+          // Basic function to speak text with minimal handlers
+          const speakText = (text) => {
             try {
-              window.speechSynthesis.cancel();
-            } catch (e) {
-              console.warn("Error canceling speech:", e);
+              // Create a very simple utterance
+              const utterance = new SpeechSynthesisUtterance(text);
+              
+              // Only set basic properties
+              if (settings.speechRate) {
+                utterance.rate = settings.speechRate;
+              }
+              
+              // Simple event handlers with no timeouts or complex cleanup
+              utterance.onend = () => {
+                console.log("AI response speech ended");
+                // Restart listening after speech ends
+                if (!isPaused) {
+                  setTimeout(() => startListening(), 500);
+                }
+              };
+              
+              utterance.onerror = () => {
+                console.log("AI response speech error, still continuing");
+                // Restart listening even on error
+                if (!isPaused) {
+                  setTimeout(() => startListening(), 500);
+                }
+              };
+              
+              // Use the built-in speech synthesis
+              window.speechSynthesis.speak(utterance);
+              
+              return true;
+            } catch (err) {
+              console.error("Error in simplified speech:", err);
+              // Always restart listening
+              if (!isPaused) {
+                setTimeout(() => startListening(), 500);
+              }
+              return false;
             }
-            
-            // Restart listening after speech ends
-            if (!isPaused) {
-              setTimeout(() => startListening(), 500);
-            }
           };
           
-          // Add event handlers for better debugging
-          utterance.onstart = () => {
-            console.log("Speech started successfully");
-          };
-          
-          // Add a backup timeout in case the speech synthesis gets stuck
-          // and doesn't fire onend or onerror
-          const backupTimeout = setTimeout(() => {
-            console.warn("Speech synthesis backup timeout fired");
-            completeHandler();
-          }, 10000); // 10 seconds timeout
-          
-          // Add end handler - make sure we only define this once
-          utterance.onend = () => {
-            console.log("Speech ended normally");
-            clearTimeout(backupTimeout);
-            completeHandler();
-          };
-          
-          utterance.onerror = (e) => {
-            console.error("Speech synthesis error:", e);
-            clearTimeout(backupTimeout);
-            completeHandler();
-          };
-          
-          // Speak using the window object directly instead of the hook
-          window.speechSynthesis.speak(utterance);
+          // Try to speak the text
+          const success = speakText(aiMessage.content);
+          console.log("Simplified AI response speech attempt result:", success);
           console.log("Speaking AI response initiated");
         } else {
           console.warn("Speech synthesis not supported or disabled");
