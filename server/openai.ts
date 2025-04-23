@@ -10,7 +10,7 @@ export interface AIFeedback {
   structure: string;
   overallAssessment: string;
   modelAnswer: string;
-  practiceSuggestion: string;
+  practiceSuggestion?: string; // Make this optional since it doesn't exist in DB
 }
 
 class OpenAIService {

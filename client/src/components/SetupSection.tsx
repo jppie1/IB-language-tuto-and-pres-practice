@@ -353,6 +353,10 @@ export default function SetupSection({
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.BEGINNER ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => {
+                  console.log("DIFFICULTY CLICK: Setting to beginner");
+                  setDifficultyLevel(DifficultyLevel.BEGINNER);
+                }}
               >
                 <input 
                   type="radio" 
@@ -372,6 +376,10 @@ export default function SetupSection({
               
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.INTERMEDIATE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => {
+                  console.log("DIFFICULTY CLICK: Setting to intermediate");
+                  setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
+                }}
               >
                 <input 
                   type="radio" 
@@ -392,6 +400,10 @@ export default function SetupSection({
 
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADAPTIVE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
+                onClick={() => {
+                  console.log("DIFFICULTY CLICK: Setting to adaptive");
+                  setDifficultyLevel(DifficultyLevel.ADAPTIVE);
+                }}
               >
                 <input 
                   type="radio" 
