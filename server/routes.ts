@@ -6,6 +6,9 @@ import { z } from "zod";
 import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel } from "@shared/schema";
 import { setupAuth } from "./auth";
 import { WebSocketServer, WebSocket } from 'ws';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 
 // Define interface for tracked speech recognition clients
 interface SpeechClient {
@@ -14,6 +17,13 @@ interface SpeechClient {
   sessionId?: number;
   isListening: boolean;
   sequenceNumber?: number;
+  audioChunks?: Buffer[];
+}
+
+// Create temp directory for audio files if needed
+const tempDir = path.join(os.tmpdir(), 'whisper-audio');
+if (!fs.existsSync(tempDir)) {
+  fs.mkdirSync(tempDir, { recursive: true });
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -597,7 +607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }));
 
     // Handle incoming messages
-    ws.on('message', (message: string) => {
+    ws.on('message', async (message: string) => { // Make the handler async
       try {
         const data = JSON.parse(message.toString());
         
@@ -633,33 +643,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Process audio data
             if (client.isListening && data.audioData) {
               try {
-                // Instead of generating fake text, we'll rely on user input
-                // For a real-world implementation, this is where you'd integrate
-                // with a speech recognition service like Google Speech-to-Text
+                // Initialize audioChunks array if it doesn't exist
+                if (!client.audioChunks) {
+                  client.audioChunks = [];
+                }
                 
-                // Store user input if provided
+                // If userInput is provided, use it directly (fallback text input)
                 if (data.userInput) {
                   console.log("Using provided user input as transcript:", data.userInput);
                   
-                  // Send back the user's actual input
+                  // Send back the user's text input
                   ws.send(JSON.stringify({
                     type: 'transcript',
                     interim: false,
                     text: data.userInput,
                     confidence: 0.95
                   }));
-                } else {
-                  // Just acknowledge receipt without providing fake text
-                  // This will make the system wait for real user text input
-                  // via the fallback text input field
-                  ws.send(JSON.stringify({
-                    type: 'transcript',
-                    interim: true,
-                    text: "",
-                    confidence: 0
-                  }));
                   
-                  console.log("Audio packet received, waiting for text input");
+                  // Reset audio chunks since we used text input
+                  client.audioChunks = [];
+                } else if (data.audioData) {
+                  // Process the audio chunk using Whisper API
+                  try {
+                    const audioBuffer = Buffer.from(data.audioData, 'base64');
+                    
+                    // Store the audio chunk
+                    client.audioChunks.push(audioBuffer);
+                    
+                    // If the chunk has finalized flag or enough data accumulated, process it
+                    if (data.finalized || client.audioChunks.length >= 5) { // Process after ~5 seconds
+                      console.log(`Processing ${client.audioChunks.length} audio chunks with Whisper API`);
+                      
+                      // Combine all audio chunks
+                      const combinedAudio = Buffer.concat(client.audioChunks);
+                      
+                      try {
+                        // Use Whisper API to transcribe
+                        const transcript = await openaiService.transcribeAudio(combinedAudio);
+                        
+                        if (transcript && transcript.trim().length > 0) {
+                          // Send transcription back to client
+                          ws.send(JSON.stringify({
+                            type: 'transcript',
+                            interim: false,
+                            text: transcript,
+                            confidence: 0.9
+                          }));
+                          
+                          console.log("Whisper API transcription:", transcript);
+                        } else {
+                          // Send empty transcription if no text was detected
+                          ws.send(JSON.stringify({
+                            type: 'transcript',
+                            interim: false,
+                            text: "",
+                            confidence: 0
+                          }));
+                          
+                          console.log("No speech detected in audio");
+                        }
+                      } catch (transcriptionError) {
+                        console.error("Error with Whisper transcription:", transcriptionError);
+                        ws.send(JSON.stringify({
+                          type: 'error',
+                          message: 'Failed to transcribe audio'
+                        }));
+                      }
+                      
+                      // Reset audio chunks
+                      client.audioChunks = [];
+                    } else {
+                      // Send interim empty transcript to acknowledge receipt
+                      ws.send(JSON.stringify({
+                        type: 'transcript',
+                        interim: true,
+                        text: "",
+                        confidence: 0
+                      }));
+                      
+                      console.log(`Audio chunk ${client.audioChunks.length} received, collecting more before processing`);
+                    }
+                  } catch (whisperError) {
+                    console.error("Error transcribing with Whisper API:", whisperError);
+                    // Just acknowledge receipt without providing fake text
+                    ws.send(JSON.stringify({
+                      type: 'transcript',
+                      interim: true,
+                      text: "",
+                      confidence: 0
+                    }));
+                  }
                 }
               } catch (error) {
                 console.error("Error processing audio:", error);

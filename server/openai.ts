@@ -1,6 +1,9 @@
 import OpenAI from "openai";
+import * as fs from "fs";
 import { createReadStream } from "fs";
 import { Readable } from "stream";
+import * as path from "path";
+import * as os from "os";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const OPENAI_MODEL = "gpt-4o";
@@ -38,18 +41,21 @@ class OpenAIService {
     }
 
     try {
-      // Create a readable stream from the buffer
-      const stream = Readable.from(audioBuffer);
+      // Save the buffer to a temporary file (needed due to API requirements)
+      const tempFilePath = path.join(os.tmpdir(), `whisper-audio-${Date.now()}.webm`);
+      fs.writeFileSync(tempFilePath, audioBuffer);
       
-      // Call the Whisper API
-      const response = await this.client.audio.transcriptions.create({
-        file: stream as any,
-        model: WHISPER_MODEL,
-        language: "en", // Default to English
-        response_format: "text",
-      });
-
-      return response.text || "";
+      // Use the file-based method to transcribe
+      const transcript = await this.transcribeAudioFile(tempFilePath);
+      
+      // Clean up the temporary file
+      try {
+        fs.unlinkSync(tempFilePath);
+      } catch (cleanupError) {
+        console.error("Failed to remove temp audio file:", cleanupError);
+      }
+      
+      return transcript;
     } catch (error) {
       console.error("Error transcribing audio with Whisper API:", error);
       throw new Error("Failed to transcribe audio. Please try again.");
@@ -67,14 +73,21 @@ class OpenAIService {
     }
 
     try {
-      const response = await this.client.audio.transcriptions.create({
+      const transcription = await this.client.audio.transcriptions.create({
         file: createReadStream(filePath),
         model: WHISPER_MODEL,
         language: "en", // Default to English
         response_format: "text",
       });
-
-      return response.text || "";
+      
+      // Handle different response formats
+      if (typeof transcription === 'string') {
+        return transcription;
+      } else if (typeof transcription === 'object' && transcription !== null && 'text' in transcription) {
+        return (transcription as any).text || '';
+      } else {
+        return String(transcription);
+      }
     } catch (error) {
       console.error("Error transcribing audio file with Whisper API:", error);
       throw new Error("Failed to transcribe audio file. Please try again.");
