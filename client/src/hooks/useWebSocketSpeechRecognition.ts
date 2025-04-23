@@ -340,10 +340,10 @@ export function useWebSocketSpeechRecognition({
         
         // Try to use audio formats in order of preference for Whisper API compatibility
         const mimeTypes = [
-          'audio/mp3',
-          'audio/mpeg',
           'audio/wav',
           'audio/webm;codecs=opus',
+          'audio/mp3',
+          'audio/mpeg',
           'audio/ogg;codecs=opus',
           'audio/webm',
           'audio/ogg'
@@ -359,10 +359,13 @@ export function useWebSocketSpeechRecognition({
           }
         }
         
-        // Create recorder with best available format
+        // Create recorder with best available format and high quality settings
         const options = { 
           mimeType: selectedMimeType, 
-          audioBitsPerSecond: 128000 // 128 kbps for good speech quality
+          audioBitsPerSecond: 256000, // 256 kbps for higher speech quality
+          bitsPerSecond: 256000,
+          sampleRate: 44100,
+          numberOfChannels: 1
         };
         
         if (selectedMimeType) {
@@ -410,9 +413,9 @@ export function useWebSocketSpeechRecognition({
           }
         };
         
-        // Start recording with smaller chunk size for more responsive feedback
-        // 2 seconds is a good balance between responsiveness and transcription accuracy
-        recorder.start(2000);
+        // Start recording with a 3-second chunk size - better balance of quality and latency
+        // Longer chunks provide better context for the Whisper API to understand speech
+        recorder.start(3000);
         
         // Set up a interval to periodically pause and restart recording
         // This helps create natural breakpoints for the Whisper API to process
@@ -426,9 +429,9 @@ export function useWebSocketSpeechRecognition({
             // Brief pause to create a clear boundary between speech segments
             setTimeout(() => {
               pauseBetweenChunks = false;
-            }, 300); // 300ms pause
+            }, 200); // 200ms pause - shorter pause for better continuity
           }
-        }, 6000); // Process in 6-second segments (not too small to be meaningless, not too large to be delayed)
+        }, 5000); // Process in 5-second segments for more frequent updates
         
         // Set up process for handling speech data
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);

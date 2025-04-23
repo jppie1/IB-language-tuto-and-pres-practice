@@ -60,25 +60,30 @@ class OpenAIService {
       const magicBytes = audioBuffer.slice(0, 4).toString('hex');
       console.log(`Magic bytes of audio data: ${magicBytes} (format: ${audioFormat})`);
       
-      // Try a direct transcription first
+      // Let's try converting to mp3 first since that's the most reliable format for Whisper
       try {
-        console.log("Attempting direct transcription to Whisper API...");
+        console.log(`Converting directly to MP3 first: ${rawTempFilePath} -> ${convertedTempFilePath}`);
         
-        // First try to use the pre-created readable stream
+        // Try auto-detection with ffmpeg
+        await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 44100 -c:a libmp3lame -b:a 192k ${convertedTempFilePath}`);
+        console.log("MP3 conversion completed successfully with auto-detected format");
+        
+        // Now use the converted file for transcription
         const transcription = await this.client.audio.transcriptions.create({
-          file: createReadStream(rawTempFilePath),
+          file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
         });
         
-        console.log("Direct transcription succeeded");
+        console.log("Transcription with MP3 succeeded");
         
-        // Clean up file
+        // Clean up files
         try {
           fs.unlinkSync(rawTempFilePath);
+          fs.unlinkSync(convertedTempFilePath);
         } catch (cleanupError) {
-          console.error("Failed to remove temp audio file:", cleanupError);
+          console.error("Failed to remove temp audio files:", cleanupError);
         }
         
         return transcription;
