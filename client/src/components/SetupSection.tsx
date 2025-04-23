@@ -116,7 +116,9 @@ export default function SetupSection({
       const randomIndex = Math.floor(Math.random() * ibTopics.length);
       finalTopic = ibTopics[randomIndex];
       console.log("No topic selected, using random topic for session:", finalTopic);
-    } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
+    } 
+    
+    if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
       // If a custom topic is selected, find the topic data
       const customTopic = customTopics?.topics?.find(t => t.id === selectedCustomTopicId);
       if (customTopic) {
