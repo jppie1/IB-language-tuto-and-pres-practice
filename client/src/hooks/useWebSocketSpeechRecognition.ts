@@ -318,18 +318,41 @@ export function useWebSocketSpeechRecognition({
     let mediaStream: MediaStream | null = null;
     let recorder: MediaRecorder | null = null;
     let audioProcessor: ScriptProcessorNode | null = null;
+    let chunkInterval: NodeJS.Timeout | null = null;
+    let pauseBetweenChunks = false;
     
     const startRecording = async () => {
       try {
-        // Get microphone stream
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Get microphone stream with audio constraints optimized for speech
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1, // Mono for better speech recognition
+            sampleRate: 44100, // Higher sample rate for better quality
+          }
+        });
         
         // Create audio context
         audioContext = new AudioContext();
         const source = audioContext.createMediaStreamSource(mediaStream);
         
-        // Set up recorder for sending chunks of audio
-        recorder = new MediaRecorder(mediaStream);
+        // Specify WebM format for better compatibility with Whisper API
+        const mimeType = 'audio/webm;codecs=opus';
+        const options = { 
+          mimeType, 
+          audioBitsPerSecond: 128000 // 128 kbps for good speech quality
+        };
+        
+        // Create recorder with WebM format
+        if (MediaRecorder.isTypeSupported(mimeType)) {
+          recorder = new MediaRecorder(mediaStream, options);
+        } else {
+          // Fallback to browser's default format
+          console.warn("WebM with Opus codec not supported, using default format");
+          recorder = new MediaRecorder(mediaStream);
+        }
         
         // When data is available, send it to the WebSocket
         recorder.ondataavailable = (event) => {
@@ -337,29 +360,56 @@ export function useWebSocketSpeechRecognition({
             // Convert blob to base64
             const reader = new FileReader();
             reader.onloadend = () => {
-              const base64Audio = (reader.result as string).split(',')[1];
-              
-              // Send audio data to server
-              wsRef.current?.send(JSON.stringify({
-                type: 'audio',
-                audioData: base64Audio,
-                sessionId,
-                userId
-              }));
+              try {
+                const base64Audio = (reader.result as string).split(',')[1];
+                
+                // Check if this is the final chunk to mark it for processing
+                const isFinalChunk = pauseBetweenChunks;
+                
+                // Send audio data to server
+                wsRef.current?.send(JSON.stringify({
+                  type: 'audio',
+                  audioData: base64Audio,
+                  sessionId,
+                  userId,
+                  finalized: isFinalChunk
+                }));
+                
+                console.log(`Sent audio chunk (${(event.data.size / 1024).toFixed(1)} KB)${isFinalChunk ? ' - FINAL CHUNK' : ''}`);
+              } catch (err) {
+                console.error("Error sending audio data:", err);
+              }
             };
             reader.readAsDataURL(event.data);
           }
         };
         
-        // Start recording - collect data in small chunks for real-time processing
-        recorder.start(1000); // Collect in 1-second chunks
+        // Start recording with smaller chunk size for more responsive feedback
+        // 2 seconds is a good balance between responsiveness and transcription accuracy
+        recorder.start(2000);
+        
+        // Set up a interval to periodically pause and restart recording
+        // This helps create natural breakpoints for the Whisper API to process
+        chunkInterval = setInterval(() => {
+          if (recorder && recorder.state === 'recording' && !pauseBetweenChunks) {
+            pauseBetweenChunks = true;
+            
+            // Request data now to get what we have so far
+            recorder.requestData();
+            
+            // Brief pause to create a clear boundary between speech segments
+            setTimeout(() => {
+              pauseBetweenChunks = false;
+            }, 300); // 300ms pause
+          }
+        }, 6000); // Process in 6-second segments (not too small to be meaningless, not too large to be delayed)
         
         // Set up process for handling speech data
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
         source.connect(audioProcessor);
         audioProcessor.connect(audioContext.destination);
         
-        console.log('Started audio recording for speech recognition');
+        console.log('Started enhanced audio recording for Whisper API speech recognition');
       } catch (error) {
         console.error('Error starting audio recording:', error);
         if (onError) onError(error);
@@ -372,8 +422,27 @@ export function useWebSocketSpeechRecognition({
     // Cleanup function
     return () => {
       try {
-        if (recorder && recorder.state !== 'inactive') {
-          recorder.stop();
+        if (recorder) {
+          // Request final data before stopping
+          if (recorder.state === 'recording') {
+            try {
+              // Mark this as the final chunk
+              pauseBetweenChunks = true;
+              recorder.requestData();
+              
+              // Brief delay to ensure data is processed
+              setTimeout(() => {
+                recorder.stop();
+              }, 100);
+            } catch (e) {
+              console.warn("Error requesting final data chunk:", e);
+              recorder.stop();
+            }
+          }
+        }
+        
+        if (chunkInterval) {
+          clearInterval(chunkInterval);
         }
         
         if (audioProcessor) {
@@ -388,7 +457,7 @@ export function useWebSocketSpeechRecognition({
           audioContext.close();
         }
         
-        console.log('Cleaned up audio processing');
+        console.log('Cleaned up enhanced audio processing');
       } catch (error) {
         console.error('Error cleaning up audio processing:', error);
       }
