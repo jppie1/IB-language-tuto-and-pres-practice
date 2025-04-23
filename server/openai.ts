@@ -46,19 +46,19 @@ class OpenAIService {
     }
 
     try {
-      // Create unique temp filenames with webm extension first (most likely from browser)
+      // Create unique temp filenames using the provided format or default to webm
       const randomId = Math.random().toString(36).substring(2, 10);
-      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.webm`);
+      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.${audioFormat}`);
       const convertedTempFilePath = path.join(os.tmpdir(), `whisper-converted-${randomId}.mp3`);
       
-      console.log(`Saving ${audioBuffer.byteLength} bytes of audio data`);
+      console.log(`Saving ${audioBuffer.byteLength} bytes of audio data as ${audioFormat} format`);
       
       // Write the raw audio buffer to a file
       fs.writeFileSync(rawTempFilePath, audioBuffer);
       
       // Try to determine file type by examining first few bytes
       const magicBytes = audioBuffer.slice(0, 4).toString('hex');
-      console.log(`Magic bytes of audio data: ${magicBytes}`);
+      console.log(`Magic bytes of audio data: ${magicBytes} (format: ${audioFormat})`);
       
       // Try a direct transcription first
       try {
@@ -87,27 +87,43 @@ class OpenAIService {
         
         // If direct doesn't work, try with ffmpeg conversion
         try {
-          console.log(`Converting audio format using FFmpeg: ${rawTempFilePath} -> ${convertedTempFilePath}`);
+          console.log(`Converting audio format using FFmpeg (${audioFormat}): ${rawTempFilePath} -> ${convertedTempFilePath}`);
           
-          // Try different ffmpeg conversions based on the audio data
-          // Force format detection and convert to mp3
-          await exec(`ffmpeg -f webm -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
-          console.log("Audio conversion completed successfully with webm format");
-        } catch (webmError) {
-          console.error("FFmpeg webm conversion error:", webmError);
+          // Use the specified format from the client if available
+          await exec(`ffmpeg -f ${audioFormat} -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+          console.log(`Audio conversion completed successfully with ${audioFormat} format`);
+        } catch (formatError) {
+          console.error(`FFmpeg ${audioFormat} conversion error:`, formatError);
+          
+          // Fallback to other known formats if specified format fails
           try {
-            // Try another common format
-            await exec(`ffmpeg -f ogg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
-            console.log("Audio conversion completed successfully with ogg format");
-          } catch (oggError) {
-            console.error("FFmpeg ogg conversion error:", oggError);
+            console.log("Trying webm format as fallback");
+            await exec(`ffmpeg -f webm -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+            console.log("Audio conversion completed successfully with webm format");
+          } catch (webmError) {
+            console.error("FFmpeg webm conversion error:", webmError);
             try {
-              // Try raw format
-              await exec(`ffmpeg -f s16le -ar 44100 -ac 1 -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
-              console.log("Audio conversion completed successfully with raw format");
-            } catch (rawError) {
-              console.error("FFmpeg raw conversion error:", rawError);
-              throw new Error("Failed to convert audio format after multiple attempts");
+              console.log("Trying ogg format as fallback");
+              await exec(`ffmpeg -f ogg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+              console.log("Audio conversion completed successfully with ogg format");
+            } catch (oggError) {
+              console.error("FFmpeg ogg conversion error:", oggError);
+              try {
+                console.log("Trying raw PCM format as final fallback");
+                await exec(`ffmpeg -f s16le -ar 44100 -ac 1 -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+                console.log("Audio conversion completed successfully with raw format");
+              } catch (rawError) {
+                console.error("FFmpeg raw conversion error:", rawError);
+                // Try auto-detection
+                try {
+                  console.log("Trying auto-detection of format");
+                  await exec(`ffmpeg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+                  console.log("Audio conversion completed successfully with auto-detected format");
+                } catch (autoError) {
+                  console.error("FFmpeg auto-detection conversion error:", autoError);
+                  throw new Error("Failed to convert audio format after multiple attempts");
+                }
+              }
             }
           }
         }

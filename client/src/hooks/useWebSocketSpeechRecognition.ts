@@ -385,10 +385,17 @@ export function useWebSocketSpeechRecognition({
                 // Check if this is the final chunk to mark it for processing
                 const isFinalChunk = pauseBetweenChunks;
                 
-                // Send audio data to server
+                // Get the MIME type to send with the audio
+                const mimeType = recorder?.mimeType || '';
+                const audioFormat = mimeType.split(';')[0].split('/')[1] || 'webm';
+                
+                console.log(`Using audio format: ${audioFormat}`);
+                
+                // Send audio data to server with format information
                 wsRef.current?.send(JSON.stringify({
                   type: 'audio',
                   audioData: base64Audio,
+                  audioFormat: audioFormat,
                   sessionId,
                   userId,
                   finalized: isFinalChunk
