@@ -41,18 +41,36 @@ class OpenAIService {
     }
 
     try {
-      // Save the buffer to a temporary file (needed due to API requirements)
-      const tempFilePath = path.join(os.tmpdir(), `whisper-audio-${Date.now()}.webm`);
-      fs.writeFileSync(tempFilePath, audioBuffer);
+      // Create unique temp filenames
+      const randomId = Math.random().toString(36).substring(2, 10);
+      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.webm`);
+      const convertedTempFilePath = path.join(os.tmpdir(), `whisper-converted-${randomId}.mp3`);
       
-      // Use the file-based method to transcribe
-      const transcript = await this.transcribeAudioFile(tempFilePath);
+      // Write the raw audio buffer to a file
+      fs.writeFileSync(rawTempFilePath, audioBuffer);
       
-      // Clean up the temporary file
+      // Convert to MP3 using ffmpeg (more reliable format for Whisper)
+      const { exec } = require('child_process');
+      await new Promise<void>((resolve, reject) => {
+        exec(`ffmpeg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`, (error: any) => {
+          if (error) {
+            console.error("FFmpeg conversion error:", error);
+            reject(new Error("Failed to convert audio format"));
+          } else {
+            resolve();
+          }
+        });
+      });
+      
+      // Use the file-based method to transcribe the converted file
+      const transcript = await this.transcribeAudioFile(convertedTempFilePath);
+      
+      // Clean up temporary files
       try {
-        fs.unlinkSync(tempFilePath);
+        fs.unlinkSync(rawTempFilePath);
+        fs.unlinkSync(convertedTempFilePath);
       } catch (cleanupError) {
-        console.error("Failed to remove temp audio file:", cleanupError);
+        console.error("Failed to remove temp audio files:", cleanupError);
       }
       
       return transcript;
