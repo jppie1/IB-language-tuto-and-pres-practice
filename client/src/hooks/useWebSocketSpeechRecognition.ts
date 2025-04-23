@@ -377,12 +377,18 @@ export function useWebSocketSpeechRecognition({
     };
   }, [isListening, sessionId, userId, onError]);
   
-  // Start simulation when listening starts
+  // Start audio processing when listening starts
   useEffect(() => {
     if (isListening) {
-      simulateAudioProcessing();
+      // Start the audio capture and processing
+      const cleanup = processAudio();
+      
+      // Return cleanup function to stop audio processing when needed
+      return () => {
+        if (cleanup) cleanup();
+      };
     }
-  }, [isListening, simulateAudioProcessing]);
+  }, [isListening, processAudio]);
   
   return {
     transcript,
