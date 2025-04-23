@@ -665,7 +665,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 } else if (data.audioData) {
                   // Process the audio chunk using Whisper API
                   try {
+                    // Decode the base64 audio data
                     const audioBuffer = Buffer.from(data.audioData, 'base64');
+                    console.log(`Received audio chunk: ${audioBuffer.length} bytes`);
                     
                     // Store the audio chunk
                     client.audioChunks.push(audioBuffer);
@@ -674,12 +676,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     if (data.finalized || client.audioChunks.length >= 5) { // Process after ~5 seconds
                       console.log(`Processing ${client.audioChunks.length} audio chunks with Whisper API`);
                       
+                      // Save the audio format being sent by checking if the client sent it
+                      const audioFormat = data.audioFormat || 'webm';
+                      console.log(`Using audio format from client: ${audioFormat}`);
+                      
                       // Combine all audio chunks
                       const combinedAudio = Buffer.concat(client.audioChunks);
                       
                       try {
-                        // Use Whisper API to transcribe
-                        const transcript = await openaiService.transcribeAudio(combinedAudio);
+                        // Use Whisper API to transcribe with format info
+                        const transcript = await openaiService.transcribeAudio(combinedAudio, audioFormat);
                         
                         if (transcript && transcript.trim().length > 0) {
                           // Send transcription back to client

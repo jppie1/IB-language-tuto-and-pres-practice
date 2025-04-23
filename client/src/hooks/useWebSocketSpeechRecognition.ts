@@ -338,19 +338,38 @@ export function useWebSocketSpeechRecognition({
         audioContext = new AudioContext();
         const source = audioContext.createMediaStreamSource(mediaStream);
         
-        // Specify WebM format for better compatibility with Whisper API
-        const mimeType = 'audio/webm;codecs=opus';
+        // Try to use audio formats in order of preference for Whisper API compatibility
+        const mimeTypes = [
+          'audio/mp3',
+          'audio/mpeg',
+          'audio/wav',
+          'audio/webm;codecs=opus',
+          'audio/ogg;codecs=opus',
+          'audio/webm',
+          'audio/ogg'
+        ];
+        
+        // Find the first supported mime type
+        let selectedMimeType = '';
+        for (const type of mimeTypes) {
+          if (MediaRecorder.isTypeSupported(type)) {
+            selectedMimeType = type;
+            console.log(`Using audio format: ${selectedMimeType}`);
+            break;
+          }
+        }
+        
+        // Create recorder with best available format
         const options = { 
-          mimeType, 
+          mimeType: selectedMimeType, 
           audioBitsPerSecond: 128000 // 128 kbps for good speech quality
         };
         
-        // Create recorder with WebM format
-        if (MediaRecorder.isTypeSupported(mimeType)) {
+        if (selectedMimeType) {
           recorder = new MediaRecorder(mediaStream, options);
         } else {
           // Fallback to browser's default format
-          console.warn("WebM with Opus codec not supported, using default format");
+          console.warn("None of the preferred audio formats are supported, using default format");
           recorder = new MediaRecorder(mediaStream);
         }
         

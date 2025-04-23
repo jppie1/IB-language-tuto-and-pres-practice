@@ -37,44 +37,94 @@ class OpenAIService {
   /**
    * Transcribes audio using OpenAI's Whisper API
    * @param audioBuffer The audio buffer to transcribe
+   * @param audioFormat Optional hint about the audio format
    * @returns The transcribed text
    */
-  async transcribeAudio(audioBuffer: Buffer): Promise<string> {
+  async transcribeAudio(audioBuffer: Buffer, audioFormat: string = 'webm'): Promise<string> {
     if (!this.client) {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
     }
 
     try {
-      // Create unique temp filenames
+      // Create unique temp filenames with webm extension first (most likely from browser)
       const randomId = Math.random().toString(36).substring(2, 10);
-      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.bin`);
+      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.webm`);
       const convertedTempFilePath = path.join(os.tmpdir(), `whisper-converted-${randomId}.mp3`);
+      
+      console.log(`Saving ${audioBuffer.byteLength} bytes of audio data`);
       
       // Write the raw audio buffer to a file
       fs.writeFileSync(rawTempFilePath, audioBuffer);
       
-      // Convert to MP3 using ffmpeg (more reliable format for Whisper)
+      // Try to determine file type by examining first few bytes
+      const magicBytes = audioBuffer.slice(0, 4).toString('hex');
+      console.log(`Magic bytes of audio data: ${magicBytes}`);
+      
+      // Try a direct transcription first
       try {
-        console.log(`Converting audio format using FFmpeg: ${rawTempFilePath} -> ${convertedTempFilePath}`);
-        await exec(`ffmpeg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
-        console.log("Audio conversion completed successfully");
-      } catch (error) {
-        console.error("FFmpeg conversion error:", error);
-        throw new Error("Failed to convert audio format");
+        console.log("Attempting direct transcription to Whisper API...");
+        
+        // First try to use the pre-created readable stream
+        const transcription = await this.client.audio.transcriptions.create({
+          file: createReadStream(rawTempFilePath),
+          model: WHISPER_MODEL,
+          language: "en",
+          response_format: "text",
+        });
+        
+        console.log("Direct transcription succeeded");
+        
+        // Clean up file
+        try {
+          fs.unlinkSync(rawTempFilePath);
+        } catch (cleanupError) {
+          console.error("Failed to remove temp audio file:", cleanupError);
+        }
+        
+        return transcription;
+      } catch (directError) {
+        console.log("Direct transcription failed, trying conversion with FFmpeg", directError);
+        
+        // If direct doesn't work, try with ffmpeg conversion
+        try {
+          console.log(`Converting audio format using FFmpeg: ${rawTempFilePath} -> ${convertedTempFilePath}`);
+          
+          // Try different ffmpeg conversions based on the audio data
+          // Force format detection and convert to mp3
+          await exec(`ffmpeg -f webm -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+          console.log("Audio conversion completed successfully with webm format");
+        } catch (webmError) {
+          console.error("FFmpeg webm conversion error:", webmError);
+          try {
+            // Try another common format
+            await exec(`ffmpeg -f ogg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+            console.log("Audio conversion completed successfully with ogg format");
+          } catch (oggError) {
+            console.error("FFmpeg ogg conversion error:", oggError);
+            try {
+              // Try raw format
+              await exec(`ffmpeg -f s16le -ar 44100 -ac 1 -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+              console.log("Audio conversion completed successfully with raw format");
+            } catch (rawError) {
+              console.error("FFmpeg raw conversion error:", rawError);
+              throw new Error("Failed to convert audio format after multiple attempts");
+            }
+          }
+        }
+        
+        // Use the file-based method to transcribe the converted file
+        const transcript = await this.transcribeAudioFile(convertedTempFilePath);
+        
+        // Clean up temporary files
+        try {
+          fs.unlinkSync(rawTempFilePath);
+          fs.unlinkSync(convertedTempFilePath);
+        } catch (cleanupError) {
+          console.error("Failed to remove temp audio files:", cleanupError);
+        }
+        
+        return transcript;
       }
-      
-      // Use the file-based method to transcribe the converted file
-      const transcript = await this.transcribeAudioFile(convertedTempFilePath);
-      
-      // Clean up temporary files
-      try {
-        fs.unlinkSync(rawTempFilePath);
-        fs.unlinkSync(convertedTempFilePath);
-      } catch (cleanupError) {
-        console.error("Failed to remove temp audio files:", cleanupError);
-      }
-      
-      return transcript;
     } catch (error) {
       console.error("Error transcribing audio with Whisper API:", error);
       throw new Error("Failed to transcribe audio. Please try again.");
