@@ -49,7 +49,7 @@ export default function SetupSection({
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
   const [writtenFeedback, setWrittenFeedback] = useState<boolean>(true);
   const [isApiKeyValid, setIsApiKeyValid] = useState<boolean>(false);
-  const [difficultyLevel, setDifficultyLevel] = useState<string>(DifficultyLevel.INTERMEDIATE);
+  const [difficultyLevel, setDifficultyLevel] = useState<string>(DifficultyLevel.BEGINNER);
   
   // Check if the environment API key is available
   const envApiKey = useEnvironmentApiKey();
@@ -360,7 +360,7 @@ export default function SetupSection({
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.BEGINNER}
                   onChange={() => {
-                    console.log("Setting difficulty to beginner");
+                    console.log("DIFFICULTY CHANGE: Setting to beginner");
                     setDifficultyLevel(DifficultyLevel.BEGINNER);
                   }}
                 />
@@ -379,7 +379,7 @@ export default function SetupSection({
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.INTERMEDIATE}
                   onChange={() => {
-                    console.log("Setting difficulty to intermediate");
+                    console.log("DIFFICULTY CHANGE: Setting to intermediate");
                     setDifficultyLevel(DifficultyLevel.INTERMEDIATE);
                   }}
                 />
@@ -399,7 +399,7 @@ export default function SetupSection({
                   className="sr-only"
                   checked={difficultyLevel === DifficultyLevel.ADAPTIVE}
                   onChange={() => {
-                    console.log("Setting difficulty to adaptive");
+                    console.log("DIFFICULTY CHANGE: Setting to adaptive");
                     setDifficultyLevel(DifficultyLevel.ADAPTIVE);
                   }}
                 />
