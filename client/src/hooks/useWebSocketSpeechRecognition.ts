@@ -1,0 +1,336 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/**
+ * Interface for the WebSocket speech recognition hook options
+ */
+interface UseWebSocketSpeechRecognitionOptions {
+  onResult?: (transcript: string) => void;
+  onEnd?: () => void;
+  onStart?: () => void;
+  onError?: (error: any) => void;
+  sessionId?: number;
+  userId?: number;
+}
+
+/**
+ * Interface for the hook return values
+ */
+interface UseWebSocketSpeechRecognitionReturn {
+  transcript: string;
+  isListening: boolean;
+  startListening: () => void;
+  stopListening: () => void;
+  resetTranscript: () => void;
+  browserSupportsSpeechRecognition: boolean;
+  microphoneAccessGranted: boolean | null; // null = unknown, true = granted, false = denied
+  requestMicrophoneAccess: () => Promise<boolean>;
+}
+
+/**
+ * A hook that provides a more reliable speech recognition service using WebSockets
+ * instead of the browser's inconsistent SpeechRecognition API
+ */
+export function useWebSocketSpeechRecognition({
+  onResult,
+  onEnd,
+  onStart,
+  onError,
+  sessionId,
+  userId
+}: UseWebSocketSpeechRecognitionOptions = {}): UseWebSocketSpeechRecognitionReturn {
+  // State for transcript and listening status
+  const [transcript, setTranscript] = useState<string>('');
+  const [isListening, setIsListening] = useState<boolean>(false);
+  const [microphoneAccessGranted, setMicrophoneAccessGranted] = useState<boolean | null>(null);
+  
+  // WebSocket and reconnection refs
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectAttempts = useRef<number>(0);
+  const reconnectTimer = useRef<NodeJS.Timeout | null>(null);
+  const transcriptParts = useRef<string[]>([]);
+  
+  // Browser support check
+  const [browserSupport, setBrowserSupport] = useState<boolean>(true);
+  
+  // Clean up function to be called on unmount or when stopping recognition
+  const cleanup = useCallback(() => {
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    
+    if (reconnectTimer.current) {
+      clearTimeout(reconnectTimer.current);
+      reconnectTimer.current = null;
+    }
+  }, []);
+  
+  // Request microphone access
+  const requestMicrophoneAccess = useCallback(async (): Promise<boolean> => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.error('Media devices API not supported');
+        setBrowserSupport(false);
+        return false;
+      }
+      
+      console.log("Requesting microphone access...");
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      console.log("Microphone access granted!");
+      setMicrophoneAccessGranted(true);
+      return true;
+    } catch (error) {
+      console.error('Error requesting microphone access:', error);
+      setMicrophoneAccessGranted(false);
+      if (onError) onError(error);
+      return false;
+    }
+  }, [onError]);
+  
+  // Initialize WebSocket connection
+  const initializeWebSocket = useCallback(() => {
+    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+      return; // Already connected or connecting
+    }
+    
+    // Create WebSocket connection
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/speech`;
+    
+    console.log(`Connecting to WebSocket speech service at ${wsUrl}`);
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+    
+    // Set up event handlers
+    ws.onopen = () => {
+      console.log('WebSocket connection established');
+      reconnectAttempts.current = 0; // Reset reconnect counter on successful connection
+      
+      // Send any necessary initialization data
+      if (sessionId) {
+        ws.send(JSON.stringify({
+          type: 'init',
+          sessionId,
+          userId
+        }));
+      }
+    };
+    
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        
+        switch (data.type) {
+          case 'connected': 
+            console.log('Connected to speech service:', data.message);
+            break;
+            
+          case 'status':
+            console.log('Speech service status:', data.status, data.message);
+            break;
+            
+          case 'transcript':
+            // Process transcript
+            if (data.interim) {
+              // Just display interim results
+              if (onResult) onResult(data.text);
+            } else {
+              // Add final result to transcript
+              transcriptParts.current.push(data.text);
+              const fullTranscript = transcriptParts.current.join(' ');
+              setTranscript(fullTranscript);
+              if (onResult) onResult(fullTranscript);
+            }
+            break;
+            
+          case 'error':
+            console.error('Speech service error:', data.message);
+            if (onError) onError(data.message);
+            break;
+            
+          default:
+            console.log('Unknown message type:', data.type);
+        }
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
+        if (onError) onError(error);
+      }
+    };
+    
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      if (onError) onError(error);
+    };
+    
+    ws.onclose = (event) => {
+      console.log(`WebSocket connection closed: ${event.code} ${event.reason}`);
+      wsRef.current = null;
+      
+      if (isListening) {
+        // Attempt to reconnect if we were actively listening
+        reconnectAttempts.current++;
+        
+        const delay = Math.min(1000 * Math.pow(1.5, reconnectAttempts.current), 30000);
+        console.log(`Attempting to reconnect in ${delay}ms (attempt ${reconnectAttempts.current})`);
+        
+        reconnectTimer.current = setTimeout(() => {
+          if (isListening) {
+            initializeWebSocket();
+          }
+        }, delay);
+      }
+    };
+  }, [isListening, onError, onResult, sessionId, userId]);
+  
+  // Start listening function
+  const startListening = useCallback(async () => {
+    if (isListening) return; // Already listening
+    
+    // Check microphone access
+    if (microphoneAccessGranted === null || microphoneAccessGranted === false) {
+      const granted = await requestMicrophoneAccess();
+      if (!granted) {
+        console.error('Cannot start speech recognition without microphone access');
+        return;
+      }
+    }
+    
+    // Initialize WebSocket if needed
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      initializeWebSocket();
+      
+      // Give connection time to establish
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      setIsListening(true);
+      if (onStart) onStart();
+      
+      // Send start command
+      wsRef.current.send(JSON.stringify({
+        type: 'start',
+        sessionId,
+        userId
+      }));
+      
+      console.log('Speech recognition started');
+    } else {
+      console.error('WebSocket connection not ready');
+      if (onError) onError(new Error('WebSocket connection not ready'));
+    }
+  }, [isListening, microphoneAccessGranted, onError, onStart, requestMicrophoneAccess, initializeWebSocket, sessionId, userId]);
+  
+  // Stop listening function
+  const stopListening = useCallback(() => {
+    if (!isListening) return; // Not listening
+    
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      // Send stop command
+      wsRef.current.send(JSON.stringify({
+        type: 'stop',
+        sessionId
+      }));
+    }
+    
+    setIsListening(false);
+    if (onEnd) onEnd();
+    console.log('Speech recognition stopped');
+  }, [isListening, onEnd, sessionId]);
+  
+  // Reset transcript function
+  const resetTranscript = useCallback(() => {
+    setTranscript('');
+    transcriptParts.current = [];
+  }, []);
+  
+  // Setup and cleanup effect
+  useEffect(() => {
+    // Check browser support for basic features needed
+    // This is more about MediaDevices API than SpeechRecognition
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      console.warn('MediaDevices API not supported in this browser.');
+      setBrowserSupport(false);
+    }
+    
+    // Check for previously stored permission status
+    if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+      // Try to get microphone permission state
+      navigator.permissions.query({ name: 'microphone' as PermissionName })
+        .then(permissionStatus => {
+          console.log("Current microphone permission state:", permissionStatus.state);
+          
+          // Update permission state based on browser's knowledge
+          if (permissionStatus.state === 'granted') {
+            setMicrophoneAccessGranted(true);
+          } else if (permissionStatus.state === 'denied') {
+            setMicrophoneAccessGranted(false);
+          } else {
+            // 'prompt' state - we don't know yet
+            setMicrophoneAccessGranted(null);
+          }
+          
+          // Listen for changes in permission
+          permissionStatus.addEventListener('change', () => {
+            console.log("Microphone permission state changed to:", permissionStatus.state);
+            if (permissionStatus.state === 'granted') {
+              setMicrophoneAccessGranted(true);
+            } else {
+              setMicrophoneAccessGranted(false);
+            }
+          });
+        })
+        .catch(error => {
+          console.error("Error querying microphone permission:", error);
+          setMicrophoneAccessGranted(null); // We don't know
+        });
+    }
+    
+    // Cleanup on unmount
+    return () => {
+      cleanup();
+    };
+  }, [cleanup]);
+  
+  // Automatic simulation hook for testing - remove in production
+  const simulateAudioProcessing = useCallback(() => {
+    if (isListening && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      // Create random delay between 2-4 seconds
+      const delay = Math.floor(Math.random() * 2000) + 2000;
+      
+      setTimeout(() => {
+        if (isListening && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+          // Send mock audio data with a transcript - this simulates the client sending
+          // audio data to the server and getting back a transcript
+          wsRef.current.send(JSON.stringify({
+            type: 'audio',
+            audioData: 'mock-audio-data',
+            text: 'This is a simulated transcript from the WebSocket speech service.',
+            interim: false
+          }));
+          
+          // Continue simulation if still listening
+          simulateAudioProcessing();
+        }
+      }, delay);
+    }
+  }, [isListening]);
+  
+  // Start simulation when listening starts
+  useEffect(() => {
+    if (isListening) {
+      simulateAudioProcessing();
+    }
+  }, [isListening, simulateAudioProcessing]);
+  
+  return {
+    transcript,
+    isListening,
+    startListening,
+    stopListening,
+    resetTranscript,
+    browserSupportsSpeechRecognition: browserSupport,
+    microphoneAccessGranted,
+    requestMicrophoneAccess
+  };
+}

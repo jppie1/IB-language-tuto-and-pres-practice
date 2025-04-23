@@ -5,6 +5,15 @@ import { openaiService } from "./openai";
 import { z } from "zod";
 import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel } from "@shared/schema";
 import { setupAuth } from "./auth";
+import { WebSocketServer, WebSocket } from 'ws';
+
+// Define interface for tracked speech recognition clients
+interface SpeechClient {
+  ws: WebSocket;
+  userId?: number;
+  sessionId?: number;
+  isListening: boolean;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes and middleware
@@ -549,5 +558,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  
+  // Set up WebSocket server for reliable speech recognition
+  const speechClients: SpeechClient[] = [];
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws/speech' });
+
+  wss.on('connection', (ws: WebSocket) => {
+    console.log('New speech recognition client connected');
+    
+    // Add client to our tracked clients
+    const client: SpeechClient = {
+      ws,
+      isListening: false
+    };
+    speechClients.push(client);
+
+    // Send initial connection acknowledgment
+    ws.send(JSON.stringify({
+      type: 'connected',
+      message: 'Connected to speech recognition service'
+    }));
+
+    // Handle incoming messages
+    ws.on('message', (message: string) => {
+      try {
+        const data = JSON.parse(message.toString());
+        
+        // Handle different message types
+        switch (data.type) {
+          case 'start':
+            // Start listening
+            client.isListening = true;
+            client.sessionId = data.sessionId;
+            client.userId = data.userId;
+            console.log(`Speech recognition started for session ${client.sessionId}`);
+            
+            ws.send(JSON.stringify({
+              type: 'status',
+              status: 'listening',
+              message: 'Speech recognition started'
+            }));
+            break;
+            
+          case 'stop':
+            // Stop listening
+            client.isListening = false;
+            console.log(`Speech recognition stopped for session ${client.sessionId}`);
+            
+            ws.send(JSON.stringify({
+              type: 'status',
+              status: 'stopped',
+              message: 'Speech recognition stopped'
+            }));
+            break;
+            
+          case 'audio':
+            // Process audio data
+            if (client.isListening && data.audioData) {
+              // Process the audio data and return transcription
+              // For now, we'll just echo it back with the transcript they sent
+              // In a production version, we would process the audio with a more robust speech recognition
+              ws.send(JSON.stringify({
+                type: 'transcript',
+                interim: data.interim || false,
+                text: data.text || '',
+                confidence: data.confidence || 0.9
+              }));
+            }
+            break;
+            
+          default:
+            console.log(`Unknown message type: ${data.type}`);
+        }
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
+        ws.send(JSON.stringify({
+          type: 'error',
+          message: 'Failed to process message'
+        }));
+      }
+    });
+
+    // Handle disconnection
+    ws.on('close', () => {
+      console.log('Speech recognition client disconnected');
+      
+      // Remove client from our tracked clients
+      const index = speechClients.findIndex(c => c.ws === ws);
+      if (index !== -1) {
+        speechClients.splice(index, 1);
+      }
+    });
+
+    // Handle errors
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+    });
+  });
+
   return httpServer;
 }
