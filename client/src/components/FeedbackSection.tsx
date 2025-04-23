@@ -200,17 +200,35 @@ ${feedback.practiceSuggestion}
                   <div>
                     <h5 className="font-medium text-secondary-900 mb-1">Previous Issues:</h5>
                     <ul className="list-disc list-inside text-sm text-secondary-700">
-                      {previousFeedback.grammar.split('\n').filter(line => line.includes('Error:')).slice(0, 3).map((line, i) => (
-                        <li key={`prev-error-${i}`} className="text-red-600">
-                          {line.replace('• Error:', '').split('Correction:')[0].trim()}
-                        </li>
-                      ))}
+                      {previousFeedback && previousFeedback.grammar && typeof previousFeedback.grammar === 'string' ? (
+                        // If there are error lines, display them
+                        previousFeedback.grammar.split('\n')
+                          .filter(line => line && line.includes('Error:'))
+                          .slice(0, 3)
+                          .map((line, i) => (
+                            <li key={`prev-error-${i}`} className="text-red-600">
+                              {line.replace('• Error:', '').split('Correction:')[0].trim()}
+                            </li>
+                          ))
+                      ) : (
+                        // Otherwise, display a default message
+                        <li className="text-secondary-500">No specific errors identified in previous attempt</li>
+                      )}
                     </ul>
                   </div>
                   <div>
                     <h5 className="font-medium text-secondary-900 mb-1">Current Strengths:</h5>
                     <div className="text-sm text-green-700">
-                      {feedback.grammar.split('\n').find(line => line.includes('Strengths:'))?.replace('Strengths:', '').trim()}
+                      {feedback && feedback.grammar && typeof feedback.grammar === 'string' ? (
+                        // Try to extract strengths from feedback
+                        feedback.grammar.split('\n')
+                          .find(line => line && line.includes('Strengths:'))
+                          ?.replace('Strengths:', '')
+                          .trim() || 'Good progress on your grammar skills'
+                      ) : (
+                        // Fallback message
+                        'Continue practicing to improve your skills'
+                      )}
                     </div>
                   </div>
                 </div>

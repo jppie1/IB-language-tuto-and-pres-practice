@@ -44,7 +44,7 @@ export function formatTime(seconds: number): string {
  */
 export function buildTranscriptFeedback(feedback: Feedback | null): string {
   if (!feedback) {
-    return '';
+    return '<p class="text-sm text-secondary-500">No feedback available yet. Complete your conversation to receive detailed feedback.</p>';
   }
   
   return `
@@ -70,7 +70,12 @@ export function buildTranscriptFeedback(feedback: Feedback | null): string {
 /**
  * Helper to format feedback sections, truncating if needed for preview
  */
-function formatFeedbackSection(text: string): string {
+function formatFeedbackSection(text: string | undefined | null): string {
+  // Handle null or undefined text
+  if (!text) {
+    return 'Not available';
+  }
+  
   // For preview purposes, we'll truncate long sections
   const maxLength = 150;
   
@@ -103,27 +108,29 @@ export function downloadTranscript(messages: Message[]): void {
  * Download feedback as text file
  */
 export function downloadFeedback(feedback: Feedback, duration: string): void {
+  if (!feedback) return;
+  
   const text = `
 Session Feedback - ${new Date().toISOString().slice(0, 10)}
-Duration: ${duration}
+Duration: ${duration || '00:00'}
 
 OVERALL ASSESSMENT
-${feedback.overallAssessment}
+${feedback.overallAssessment || 'No assessment provided.'}
 
 GRAMMAR
-${feedback.grammar}
+${feedback.grammar || 'No grammar feedback provided.'}
 
 FLUENCY
-${feedback.fluency}
+${feedback.fluency || 'No fluency feedback provided.'}
 
 VOCABULARY
-${feedback.vocabulary}
+${feedback.vocabulary || 'No vocabulary feedback provided.'}
 
 STRUCTURE (REE)
-${feedback.structure}
+${feedback.structure || 'No structure feedback provided.'}
 
 MODEL ANSWER
-${feedback.modelAnswer}
+${feedback.modelAnswer || 'No model answer provided.'}
   `.trim();
   
   const element = document.createElement('a');
