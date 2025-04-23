@@ -139,11 +139,7 @@ export function useSpeechSynthesis({
       utterance.onend = () => {
         console.log("Speech ended");
         setSpeaking(false);
-        
-        // Give the speech recognition a moment to restart after speech ends
-        setTimeout(() => {
-          if (onEnd) onEnd();
-        }, 300);
+        if (onEnd) onEnd();
       };
       
       utterance.onerror = (event) => {
