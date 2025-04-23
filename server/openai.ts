@@ -1,7 +1,10 @@
 import OpenAI from "openai";
+import { createReadStream } from "fs";
+import { Readable } from "stream";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const OPENAI_MODEL = "gpt-4o";
+const WHISPER_MODEL = "whisper-1";
 
 export interface AIFeedback {
   grammar: string;
@@ -22,6 +25,60 @@ class OpenAIService {
 
   isInitialized(): boolean {
     return this.client !== null;
+  }
+  
+  /**
+   * Transcribes audio using OpenAI's Whisper API
+   * @param audioBuffer The audio buffer to transcribe
+   * @returns The transcribed text
+   */
+  async transcribeAudio(audioBuffer: Buffer): Promise<string> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+
+    try {
+      // Create a readable stream from the buffer
+      const stream = Readable.from(audioBuffer);
+      
+      // Call the Whisper API
+      const response = await this.client.audio.transcriptions.create({
+        file: stream as any,
+        model: WHISPER_MODEL,
+        language: "en", // Default to English
+        response_format: "text",
+      });
+
+      return response.text || "";
+    } catch (error) {
+      console.error("Error transcribing audio with Whisper API:", error);
+      throw new Error("Failed to transcribe audio. Please try again.");
+    }
+  }
+  
+  /**
+   * Transcribes audio from a file using OpenAI's Whisper API
+   * @param filePath The path to the audio file
+   * @returns The transcribed text
+   */
+  async transcribeAudioFile(filePath: string): Promise<string> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+
+    try {
+      const response = await this.client.audio.transcriptions.create({
+        file: createReadStream(filePath),
+        model: WHISPER_MODEL,
+        language: "en", // Default to English
+        response_format: "text",
+      });
+
+      return response.text || "";
+    } catch (error) {
+      console.error("Error transcribing audio file with Whisper API:", error);
+      throw new Error("Failed to transcribe audio file. Please try again.");
+    }
   }
 
   async validateAPIKey(apiKey: string): Promise<boolean> {
