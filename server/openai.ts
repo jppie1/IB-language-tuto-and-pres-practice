@@ -4,6 +4,10 @@ import { createReadStream } from "fs";
 import { Readable } from "stream";
 import * as path from "path";
 import * as os from "os";
+import { exec as execCallback } from "child_process";
+import { promisify } from "util";
+
+const exec = promisify(execCallback);
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const OPENAI_MODEL = "gpt-4o";
@@ -43,24 +47,21 @@ class OpenAIService {
     try {
       // Create unique temp filenames
       const randomId = Math.random().toString(36).substring(2, 10);
-      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.webm`);
+      const rawTempFilePath = path.join(os.tmpdir(), `whisper-raw-${randomId}.bin`);
       const convertedTempFilePath = path.join(os.tmpdir(), `whisper-converted-${randomId}.mp3`);
       
       // Write the raw audio buffer to a file
       fs.writeFileSync(rawTempFilePath, audioBuffer);
       
       // Convert to MP3 using ffmpeg (more reliable format for Whisper)
-      const { exec } = require('child_process');
-      await new Promise<void>((resolve, reject) => {
-        exec(`ffmpeg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`, (error: any) => {
-          if (error) {
-            console.error("FFmpeg conversion error:", error);
-            reject(new Error("Failed to convert audio format"));
-          } else {
-            resolve();
-          }
-        });
-      });
+      try {
+        console.log(`Converting audio format using FFmpeg: ${rawTempFilePath} -> ${convertedTempFilePath}`);
+        await exec(`ffmpeg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+        console.log("Audio conversion completed successfully");
+      } catch (error) {
+        console.error("FFmpeg conversion error:", error);
+        throw new Error("Failed to convert audio format");
+      }
       
       // Use the file-based method to transcribe the converted file
       const transcript = await this.transcribeAudioFile(convertedTempFilePath);
