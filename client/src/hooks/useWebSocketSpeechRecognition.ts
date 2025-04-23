@@ -135,11 +135,11 @@ export function useWebSocketSpeechRecognition({
               // Just display interim results
               if (onResult) onResult(data.text);
             } else {
-              // Add final result to transcript
-              transcriptParts.current.push(data.text);
-              const fullTranscript = transcriptParts.current.join(' ');
-              setTranscript(fullTranscript);
-              if (onResult) onResult(fullTranscript);
+              // Instead of accumulating, just use the latest text
+              // This prevents duplicated text in the transcript
+              console.log("WebSocket speech recognition result:", data.text);
+              setTranscript(data.text);
+              if (onResult) onResult(data.text);
             }
             break;
             
