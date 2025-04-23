@@ -266,8 +266,19 @@ export function useConversation() {
           // Ensure speech synthesis is ready by using the window object directly
           stopListening(); // Temporarily stop listening while AI speaks
           
-          // Cancel any ongoing speech first
+          // Cancel any ongoing speech first and reset speech synthesis
           window.speechSynthesis.cancel();
+          
+          // Chrome has a bug where speech synthesis can get stuck
+          // Force reset by pausing and resuming if available
+          try {
+            if (window.speechSynthesis.pause) {
+              window.speechSynthesis.pause();
+              window.speechSynthesis.resume();
+            }
+          } catch (e) {
+            console.warn("Speech synthesis pause/resume not supported:", e);
+          }
           
           // Create a new utterance for more direct control
           const utterance = new SpeechSynthesisUtterance(initialMessage.content);
@@ -287,25 +298,52 @@ export function useConversation() {
           
           utterance.rate = settings.speechRate;
           
-          // Add event handlers for better debugging
-          utterance.onstart = () => {
-            console.log("Initial speech started successfully");
-          };
+          // Use a variable to track if we've already handled the end event
+          // This prevents multiple startListening calls if events fire multiple times
+          let handleComplete = false;
           
-          utterance.onend = () => {
-            console.log("Initial speech ended, restarting listening");
+          const completeHandler = () => {
+            if (handleComplete) return;
+            handleComplete = true;
+            
+            console.log("Initial speech completed or errored, restarting listening");
+            
+            // Ensure we cancel any lingering speech 
+            try {
+              window.speechSynthesis.cancel();
+            } catch (e) {
+              console.warn("Error canceling speech:", e);
+            }
+            
             // Restart listening after speech ends
             if (!isPaused) {
               setTimeout(() => startListening(), 500);
             }
           };
           
+          // Add event handlers for better debugging
+          utterance.onstart = () => {
+            console.log("Initial speech started successfully");
+          };
+          
+          // Add a backup timeout in case the speech synthesis gets stuck
+          // and doesn't fire onend or onerror
+          const backupTimeout = setTimeout(() => {
+            console.warn("Initial speech synthesis backup timeout fired");
+            completeHandler();
+          }, 10000); // 10 seconds timeout
+          
+          // Add end handler - make sure we only define this once
+          utterance.onend = () => {
+            console.log("Initial speech ended normally");
+            clearTimeout(backupTimeout);
+            completeHandler();
+          };
+          
           utterance.onerror = (e) => {
             console.error("Initial speech synthesis error:", e);
-            // Restart listening even if there's an error
-            if (!isPaused) {
-              setTimeout(() => startListening(), 500);
-            }
+            clearTimeout(backupTimeout);
+            completeHandler();
           };
           
           // Speak using the window object directly instead of the hook
@@ -365,8 +403,19 @@ export function useConversation() {
           // Ensure speech synthesis is ready by using the window object directly
           stopListening(); // Temporarily stop listening while AI speaks
           
-          // Cancel any ongoing speech first
+          // Cancel any ongoing speech first and reset speech synthesis
           window.speechSynthesis.cancel();
+          
+          // Chrome has a bug where speech synthesis can get stuck
+          // Force reset by pausing and resuming if available
+          try {
+            if (window.speechSynthesis.pause) {
+              window.speechSynthesis.pause();
+              window.speechSynthesis.resume();
+            }
+          } catch (e) {
+            console.warn("Speech synthesis pause/resume not supported:", e);
+          }
           
           // Create a new utterance for more direct control
           const utterance = new SpeechSynthesisUtterance(aiMessage.content);
@@ -386,25 +435,52 @@ export function useConversation() {
           
           utterance.rate = settings.speechRate;
           
-          // Add event handlers for better debugging
-          utterance.onstart = () => {
-            console.log("Speech started successfully");
-          };
+          // Use a variable to track if we've already handled the end event
+          // This prevents multiple startListening calls if events fire multiple times
+          let handleComplete = false;
           
-          utterance.onend = () => {
-            console.log("Speech ended, restarting listening");
+          const completeHandler = () => {
+            if (handleComplete) return;
+            handleComplete = true;
+            
+            console.log("Speech completed or errored, restarting listening");
+            
+            // Ensure we cancel any lingering speech
+            try {
+              window.speechSynthesis.cancel();
+            } catch (e) {
+              console.warn("Error canceling speech:", e);
+            }
+            
             // Restart listening after speech ends
             if (!isPaused) {
               setTimeout(() => startListening(), 500);
             }
           };
           
+          // Add event handlers for better debugging
+          utterance.onstart = () => {
+            console.log("Speech started successfully");
+          };
+          
+          // Add a backup timeout in case the speech synthesis gets stuck
+          // and doesn't fire onend or onerror
+          const backupTimeout = setTimeout(() => {
+            console.warn("Speech synthesis backup timeout fired");
+            completeHandler();
+          }, 10000); // 10 seconds timeout
+          
+          // Add end handler - make sure we only define this once
+          utterance.onend = () => {
+            console.log("Speech ended normally");
+            clearTimeout(backupTimeout);
+            completeHandler();
+          };
+          
           utterance.onerror = (e) => {
             console.error("Speech synthesis error:", e);
-            // Restart listening even if there's an error
-            if (!isPaused) {
-              setTimeout(() => startListening(), 500);
-            }
+            clearTimeout(backupTimeout);
+            completeHandler();
           };
           
           // Speak using the window object directly instead of the hook
@@ -520,7 +596,27 @@ export function useConversation() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      console.log("Cleaning up speech and timers on component unmount");
+      
+      // Stop timers
       stopTimer();
+      
+      // Cancel any ongoing speech synthesis
+      if (window.speechSynthesis) {
+        try {
+          window.speechSynthesis.cancel();
+          
+          // Try to force reset by pausing and resuming if available
+          if (window.speechSynthesis.pause) {
+            window.speechSynthesis.pause();
+            window.speechSynthesis.resume();
+          }
+        } catch (e) {
+          console.warn("Error cleaning up speech synthesis:", e);
+        }
+      }
+      
+      // Also use the hook's cancel function if available
       if (speaking) {
         cancel();
       }
@@ -781,6 +877,23 @@ export function useConversation() {
       stopListening();
     }
     
+    // Cancel speech synthesis in multiple ways to ensure it stops
+    // First cancel using the window object
+    if (window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        
+        // Try to force reset by pausing and resuming if available
+        if (window.speechSynthesis.pause) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      } catch (e) {
+        console.warn("Error canceling speech synthesis:", e);
+      }
+    }
+    
+    // Also use the hook's cancel function if available
     if (speaking) {
       cancel();
     }
@@ -808,6 +921,33 @@ export function useConversation() {
   };
   
   const reset = (fullReset = true) => {
+    // Stop any speech recognition first
+    if (isListening) {
+      stopListening();
+    }
+    
+    // Clean up speech synthesis
+    if (window.speechSynthesis) {
+      try {
+        // Cancel and reset speech synthesis
+        window.speechSynthesis.cancel();
+        
+        // Try to force reset by pausing and resuming if available
+        if (window.speechSynthesis.pause) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      } catch (e) {
+        console.warn("Error canceling speech synthesis during reset:", e);
+      }
+    }
+    
+    // Use the hook's cancel function for cleanup too
+    if (speaking) {
+      cancel();
+    }
+    
+    // Reset state
     setSession(null);
     setMessages([]);
     setFeedback(null);
@@ -817,6 +957,7 @@ export function useConversation() {
     setTimer('00:00');
     sessionIdRef.current = null;
     stopTimer();
+    setIsProcessing(false); // Ensure processing state is cleared
     
     // Only reset these values for a full reset (not when retrying the same topic)
     if (fullReset) {
@@ -824,6 +965,8 @@ export function useConversation() {
       setCurrentTopicObj(null);
       setCurrentDifficultyLevel('intermediate');
     }
+    
+    console.log("Application state fully reset");
   };
   
   return {
