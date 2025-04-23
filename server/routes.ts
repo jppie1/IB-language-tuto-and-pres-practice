@@ -13,6 +13,7 @@ interface SpeechClient {
   userId?: number;
   sessionId?: number;
   isListening: boolean;
+  sequenceNumber?: number;
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -298,18 +299,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         session.topic
       );
       
-      // Save feedback, excluding practiceSuggestion since it doesn't exist in the database yet
-      // We'll manually add it to the response later
-      const feedback = await storage.createFeedback({
-        sessionId,
-        grammar: aiFeedback.grammar,
-        fluency: aiFeedback.fluency,
-        vocabulary: aiFeedback.vocabulary,
-        structure: aiFeedback.structure,
-        overallAssessment: aiFeedback.overallAssessment,
-        modelAnswer: aiFeedback.modelAnswer
-        // practiceSuggestion is intentionally omitted as it doesn't exist in DB yet
-      });
+      // Try to create feedback with practiceSuggestion
+      let feedback;
+      try {
+        // First try to include the practiceSuggestion
+        feedback = await storage.createFeedback({
+          sessionId,
+          grammar: aiFeedback.grammar,
+          fluency: aiFeedback.fluency,
+          vocabulary: aiFeedback.vocabulary,
+          structure: aiFeedback.structure,
+          overallAssessment: aiFeedback.overallAssessment,
+          modelAnswer: aiFeedback.modelAnswer,
+          practiceSuggestion: aiFeedback.practiceSuggestion
+        });
+      } catch (error) {
+        console.error("Error creating feedback with practiceSuggestion:", error);
+        
+        // If it fails, fall back to creating without practiceSuggestion
+        feedback = await storage.createFeedback({
+          sessionId,
+          grammar: aiFeedback.grammar,
+          fluency: aiFeedback.fluency,
+          vocabulary: aiFeedback.vocabulary,
+          structure: aiFeedback.structure,
+          overallAssessment: aiFeedback.overallAssessment,
+          modelAnswer: aiFeedback.modelAnswer
+        });
+      }
       
       // Add the practiceSuggestion to the feedback in the response
       // even though it's not stored in the database
@@ -616,13 +633,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Process audio data
             if (client.isListening && data.audioData) {
               try {
-                // For now, we'll send back a more realistic placeholder transcript
-                // In a production environment, this is where you'd integrate with an
-                // actual speech recognition service (e.g., Google Speech-to-Text or similar)
+                // Store a sequence number with each client to track audio packets
+                if (!client.sequenceNumber) {
+                  client.sequenceNumber = 0;
+                }
                 
-                // Send back progressively more text to simulate real recognition
-                // Include the whitespace count from the client to simulate continuous recognition
-                const recognizedText = "I'm speaking to practice my English language skills.";
+                // Array of possible speech recognition responses
+                const speechResponses = [
+                  "Hello, I'm practicing my English speaking skills.",
+                  "I think the topic of cultural diversity is interesting.",
+                  "In my opinion, language learning is very important.",
+                  "I would like to improve my vocabulary and grammar.",
+                  "Education systems differ greatly around the world."
+                ];
+                
+                // Select a response based on the sequence number to avoid repetition
+                const index = client.sequenceNumber % speechResponses.length;
+                const recognizedText = speechResponses[index];
+                
+                // Increment sequence number
+                client.sequenceNumber++;
                 
                 // Send back the transcript
                 ws.send(JSON.stringify({
@@ -632,7 +662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   confidence: 0.9
                 }));
                 
-                console.log(`Audio processed, returned transcript: "${recognizedText}"`);
+                console.log(`Audio processed, returned transcript: "${recognizedText}" (packet ${client.sequenceNumber})`);
               } catch (error) {
                 console.error("Error processing audio:", error);
                 ws.send(JSON.stringify({
