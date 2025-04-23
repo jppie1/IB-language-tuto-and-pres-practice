@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useContinuousSpeechRecognition } from './useContinuousSpeechRecognition';
+import { useWebSocketSpeechRecognition } from './useWebSocketSpeechRecognition';
 import { useSpeechSynthesis } from './useSpeechSynthesis';
 import { apiRequest } from '@/lib/queryClient';
 import { useMutation } from '@tanstack/react-query';
@@ -87,7 +88,7 @@ export function useConversation() {
   // Hooks
   const { toast } = useToast();
   
-  // Speech hooks
+  // Speech hooks - Using WebSocket for more reliable speech recognition
   const { 
     transcript: recognitionTranscript, 
     isListening, 
@@ -97,11 +98,13 @@ export function useConversation() {
     browserSupportsSpeechRecognition,
     microphoneAccessGranted,
     requestMicrophoneAccess
-  } = useContinuousSpeechRecognition({
+  } = useWebSocketSpeechRecognition({
     onResult: (result) => {
       // We'll process this when the user stops speaking
-      console.log("Recognition result updated:", result);
+      console.log("WebSocket speech recognition result:", result);
     },
+    sessionId: session?.id,
+    userId: (window as any)._userId
   });
   
   const {
