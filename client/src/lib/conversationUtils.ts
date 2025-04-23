@@ -127,8 +127,8 @@ MODEL ANSWER
 ${feedback.modelAnswer}
 `;
 
-  // Add practice suggestion if available
-  if (feedback.practiceSuggestion) {
+  // Add practice suggestion if available and is a string
+  if (feedback.practiceSuggestion && typeof feedback.practiceSuggestion === 'string' && feedback.practiceSuggestion.trim() !== '') {
     text += `
 PRACTICE SUGGESTION
 ${feedback.practiceSuggestion}

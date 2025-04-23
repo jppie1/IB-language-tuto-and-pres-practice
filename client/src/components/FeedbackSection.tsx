@@ -70,8 +70,8 @@ MODEL ANSWER
 ${feedback.modelAnswer}
 `;
 
-    // Add practice suggestion if available
-    if (feedback.practiceSuggestion && feedback.practiceSuggestion.trim() !== "") {
+    // Add practice suggestion if available and is a string
+    if (feedback.practiceSuggestion && typeof feedback.practiceSuggestion === 'string' && feedback.practiceSuggestion.trim() !== "") {
       feedbackText += `
 PRACTICE SUGGESTION
 ${feedback.practiceSuggestion}
@@ -178,8 +178,8 @@ ${feedback.practiceSuggestion}
             </div>
           </div>
           
-          {/* Practice Suggestion - Only render if it exists */}
-          {feedback.practiceSuggestion && feedback.practiceSuggestion.trim() !== "" && (
+          {/* Practice Suggestion - Only render if it exists and is not empty */}
+          {feedback.practiceSuggestion && typeof feedback.practiceSuggestion === 'string' && feedback.practiceSuggestion.trim() !== "" && (
             <div>
               <h3 className="text-lg font-medium text-secondary-900 mb-4">Practice Suggestion</h3>
               <div className="bg-primary-50 p-4 rounded-lg border-l-4 border-primary-500">
