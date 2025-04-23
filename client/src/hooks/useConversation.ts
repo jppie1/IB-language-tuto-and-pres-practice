@@ -263,16 +263,67 @@ export function useConversation() {
       console.log("Voice settings:", settings.voice, "Speech rate:", settings.speechRate);
       try {
         if (settings.voice && speechSynthesisSupported) {
-          // Force a small delay to ensure speech synthesis is ready
-          setTimeout(() => {
-            speak(initialMessage.content);
-            console.log("Speaking initial message");
-          }, 500);
+          // Ensure speech synthesis is ready by using the window object directly
+          stopListening(); // Temporarily stop listening while AI speaks
+          
+          // Cancel any ongoing speech first
+          window.speechSynthesis.cancel();
+          
+          // Create a new utterance for more direct control
+          const utterance = new SpeechSynthesisUtterance(initialMessage.content);
+          
+          // Try to find an appropriate voice
+          if (voices.length > 0) {
+            const preferredVoice = voices.find(voice => 
+              voice.lang.includes('en-') && 
+              ((settings.voice === 'female' && voice.name.includes('Female')) ||
+               (settings.voice === 'male' && voice.name.includes('Male')))
+            );
+            
+            if (preferredVoice) {
+              utterance.voice = preferredVoice;
+            }
+          }
+          
+          utterance.rate = settings.speechRate;
+          
+          // Add event handlers for better debugging
+          utterance.onstart = () => {
+            console.log("Initial speech started successfully");
+          };
+          
+          utterance.onend = () => {
+            console.log("Initial speech ended, restarting listening");
+            // Restart listening after speech ends
+            if (!isPaused) {
+              setTimeout(() => startListening(), 500);
+            }
+          };
+          
+          utterance.onerror = (e) => {
+            console.error("Initial speech synthesis error:", e);
+            // Restart listening even if there's an error
+            if (!isPaused) {
+              setTimeout(() => startListening(), 500);
+            }
+          };
+          
+          // Speak using the window object directly instead of the hook
+          window.speechSynthesis.speak(utterance);
+          console.log("Speaking initial message initiated");
         } else {
           console.warn("Speech synthesis not supported or disabled");
+          // If speech is disabled, make sure to restart listening
+          if (!isPaused) {
+            setTimeout(() => startListening(), 500);
+          }
         }
       } catch (err) {
         console.error("Error speaking initial message:", err);
+        // Make sure to restart listening even if there's an error
+        if (!isPaused) {
+          setTimeout(() => startListening(), 500);
+        }
       }
       
       // Format the transcript
@@ -311,32 +362,67 @@ export function useConversation() {
       console.log("Attempting to speak AI response:", aiMessage.content);
       try {
         if (settings.voice && speechSynthesisSupported) {
-          // Force a small delay to ensure speech synthesis is ready
-          setTimeout(() => {
-            stopListening(); // Temporarily stop listening while AI speaks
-            speak(aiMessage.content);
-            console.log("Speaking AI response");
+          // Ensure speech synthesis is ready by using the window object directly
+          stopListening(); // Temporarily stop listening while AI speaks
+          
+          // Cancel any ongoing speech first
+          window.speechSynthesis.cancel();
+          
+          // Create a new utterance for more direct control
+          const utterance = new SpeechSynthesisUtterance(aiMessage.content);
+          
+          // Try to find an appropriate voice
+          if (voices.length > 0) {
+            const preferredVoice = voices.find(voice => 
+              voice.lang.includes('en-') && 
+              ((settings.voice === 'female' && voice.name.includes('Female')) ||
+               (settings.voice === 'male' && voice.name.includes('Male')))
+            );
             
-            // Use a timeout to restart speech recognition after the AI has spoken
-            // This is more reliable than trying to hook into speech events
-            setTimeout(() => {
-              console.log("Setting up delayed restart of speech recognition");
-              // Estimate the duration of the speech (roughly 100ms per character)
-              const estimatedDuration = Math.min(10000, Math.max(2000, aiMessage.content.length * 100));
-              
-              setTimeout(() => {
-                console.log(`Restarting speech recognition after estimated ${estimatedDuration}ms delay`);
-                if (!isPaused) {
-                  startListening();
-                }
-              }, estimatedDuration);
-            }, 1000);
-          }, 500);
+            if (preferredVoice) {
+              utterance.voice = preferredVoice;
+            }
+          }
+          
+          utterance.rate = settings.speechRate;
+          
+          // Add event handlers for better debugging
+          utterance.onstart = () => {
+            console.log("Speech started successfully");
+          };
+          
+          utterance.onend = () => {
+            console.log("Speech ended, restarting listening");
+            // Restart listening after speech ends
+            if (!isPaused) {
+              setTimeout(() => startListening(), 500);
+            }
+          };
+          
+          utterance.onerror = (e) => {
+            console.error("Speech synthesis error:", e);
+            // Restart listening even if there's an error
+            if (!isPaused) {
+              setTimeout(() => startListening(), 500);
+            }
+          };
+          
+          // Speak using the window object directly instead of the hook
+          window.speechSynthesis.speak(utterance);
+          console.log("Speaking AI response initiated");
         } else {
           console.warn("Speech synthesis not supported or disabled");
+          // If speech is disabled, make sure to restart listening
+          if (!isPaused) {
+            setTimeout(() => startListening(), 500);
+          }
         }
       } catch (err) {
         console.error("Error speaking AI response:", err);
+        // Make sure to restart listening even if there's an error
+        if (!isPaused) {
+          setTimeout(() => startListening(), 500);
+        }
       }
       
       // Update transcript
