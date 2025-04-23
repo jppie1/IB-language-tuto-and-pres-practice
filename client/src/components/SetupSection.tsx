@@ -43,7 +43,7 @@ export default function SetupSection({
   onValidateApiKey
 }: SetupSectionProps) {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
-  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"random" | "choose" | "custom">("random");
+  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"choose" | "custom">("choose");
   const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<number | null>(null);
   const [apiKey, setApiKey] = useState<string>("");
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
@@ -179,14 +179,6 @@ export default function SetupSection({
             <div className="flex flex-wrap gap-3">
               <Button
                 type="button"
-                variant={topicSelectionMethod === "random" ? "default" : "outline"}
-                className={topicSelectionMethod === "random" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
-                onClick={() => handleTopicMethodSelection("random")}
-              >
-                Random Topic
-              </Button>
-              <Button
-                type="button"
                 variant={topicSelectionMethod === "choose" ? "default" : "outline"}
                 className={topicSelectionMethod === "choose" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
                 onClick={() => handleTopicMethodSelection("choose")}
@@ -241,13 +233,7 @@ export default function SetupSection({
               )}
             </div>
             
-            {topicSelectionMethod === "random" && selectedTopic && (
-              <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
-                <p className="text-lg font-medium text-blue-800">
-                  Selected Random Topic: <span className="font-bold">{selectedTopic}</span>
-                </p>
-              </div>
-            )}
+
             
             {topicSelectionMethod === "choose" && (
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -371,7 +357,7 @@ export default function SetupSection({
           
           <div>
             <Label className="block text-sm font-medium text-secondary-700 mb-2">Difficulty Level</Label>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.BEGINNER ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
               >
@@ -410,25 +396,7 @@ export default function SetupSection({
                 </div>
               </label>
               
-              <label 
-                className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADVANCED ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
-              >
-                <input 
-                  type="radio" 
-                  name="difficultyLevel" 
-                  className="sr-only"
-                  checked={difficultyLevel === DifficultyLevel.ADVANCED}
-                  onChange={() => {
-                    console.log("Setting difficulty to advanced");
-                    setDifficultyLevel(DifficultyLevel.ADVANCED);
-                  }}
-                />
-                <div className="text-center">
-                  <span className="block font-medium">Advanced</span>
-                  <span className="text-xs text-gray-500 mt-1">Challenging topics</span>
-                </div>
-              </label>
-              
+
               <label 
                 className={`flex items-center justify-center p-3 border rounded-md cursor-pointer hover:bg-primary-50 ${difficultyLevel === DifficultyLevel.ADAPTIVE ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'}`}
               >
