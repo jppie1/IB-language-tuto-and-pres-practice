@@ -307,42 +307,55 @@ export function useConversation() {
       setMessages(prev => [...prev, studentMessage, aiMessage]);
       setIsProcessing(false);
       
-      // Speak the AI response
+      // Speak the AI response - simplified approach
       console.log("Attempting to speak AI response:", aiMessage.content);
       try {
-        if (settings.voice && speechSynthesisSupported) {
-          // Stop listening and cancel any speech synthesis
-          stopListening();
+        // Always cancel any ongoing speech first
+        if (window.speechSynthesis) {
           window.speechSynthesis.cancel();
+        }
+        
+        // Don't stop listening until right before speaking
+        if (settings.voice && speechSynthesisSupported) {
+          // Make sure we're not listening while AI speaks
+          if (isListening) {
+            stopListening();
+          }
           
-          // Force a small delay to ensure speech synthesis is ready
+          // Add a small delay before speaking
           setTimeout(() => {
             speak(aiMessage.content);
             console.log("Speaking AI response");
-            
-            // Automatically restart listening after AI message
-            // Wait for an estimated time based on message length
-            const wordCount = aiMessage.content.split(' ').length;
-            const estimatedSpeakingTimeMs = Math.max(3000, wordCount * 300); // ~300ms per word minimum 3 seconds
-            
-            console.log(`Auto-restarting listening after ${estimatedSpeakingTimeMs}ms`);
-            setTimeout(() => {
-              if (!isPaused) {
-                startListening();
-              }
-            }, estimatedSpeakingTimeMs);
-          }, 500);
-        } else {
-          console.warn("Speech synthesis not supported or disabled");
-          // If no speech, restart listening immediately
+          }, 100);
+          
+          // Set a timeout to restart listening based on message length
+          // This is a simple timer-based approach that doesn't depend on speech events
+          const wordCount = aiMessage.content.split(' ').length;
+          const estimatedSeconds = Math.max(3, Math.min(10, wordCount * 0.3));
+          
+          // Display countdown in console for debugging
+          console.log(`Will restart listening in ~${estimatedSeconds.toFixed(1)} seconds`);
+          
+          // After the estimated time, restart listening
           setTimeout(() => {
-            if (!isPaused) {
+            if (!isPaused && !isListening) {
+              console.log("Auto-restarting listening after speech");
               startListening();
             }
-          }, 1000);
+          }, estimatedSeconds * 1000 + 500); // Add 500ms buffer
+        } else {
+          console.warn("Speech synthesis not supported or disabled");
+          // If no speech, make sure we're listening
+          if (!isListening && !isPaused) {
+            setTimeout(() => startListening(), 500);
+          }
         }
       } catch (err) {
         console.error("Error speaking AI response:", err);
+        // Make sure we restart listening even if there's an error
+        if (!isListening && !isPaused) {
+          setTimeout(() => startListening(), 1000);
+        }
       }
       
       // Update transcript
@@ -622,7 +635,7 @@ export function useConversation() {
         // Briefly pause recognition while we process
         tempPause();
         
-        // Send the message to the API
+        // Send the message to the API with better error handling
         sendMessageMutation.mutate({
           message,
           sessionId: sessionIdRef.current || undefined,
@@ -635,18 +648,39 @@ export function useConversation() {
               // Clear transcript for next segment
               resetTranscript();
               
-              // Auto-restart listening in 2 seconds (after AI responds)
-              setTimeout(() => {
-                if (!isListening) {
-                  console.log("Auto-restarting speech recognition");
-                  startListening();
-                }
-              }, 2000);
+              // Auto-restart listening ONLY if AI is not speaking
+              // This prevents conflicts between speech synthesis and recognition
+              if (!speaking) {
+                console.log("Auto-restarting speech recognition (AI not speaking)");
+                startListening();
+              } else {
+                console.log("Delaying speech recognition restart (AI is speaking)");
+              }
             }, 500);
+          },
+          onError: (error) => {
+            // Always reset processing state on error
+            console.error("Error sending message to API:", error);
+            setIsProcessing(false);
+            
+            // Still try to restart listening
+            setTimeout(() => {
+              if (!isListening) {
+                console.log("Restarting speech recognition after API error");
+                startListening();
+              }
+            }, 1000);
           }
         });
         
         return;
+      }
+      
+      // If we get here with no message but isProcessing is true, 
+      // make sure we reset the processing state to prevent UI getting stuck
+      if (isProcessing) {
+        console.log("Resetting stuck processing state");
+        setIsProcessing(false);
       }
       
       // If no message was captured, just restart listening

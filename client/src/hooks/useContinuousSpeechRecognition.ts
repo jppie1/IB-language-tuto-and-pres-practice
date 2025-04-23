@@ -494,6 +494,11 @@ export function useContinuousSpeechRecognition({
         case 'aborted':
           console.log("Speech recognition was aborted");
           // This is normal when stopping is requested
+          // Don't treat it as an error
+          // Make sure auto-restart doesn't happen for intentional aborts
+          if (!isListeningModeEnabledRef.current) {
+            return; // Exit early, don't report as error
+          }
           break;
           
         case 'service-not-allowed':
