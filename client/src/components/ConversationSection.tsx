@@ -309,6 +309,67 @@ export default function ConversationSection({
                 </div>
               </div>
             )}
+            
+            {/* Fallback Text Input for when speech recognition is unstable */}
+            <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-md">
+              <h4 className="text-amber-800 font-medium mb-2 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                Speech recognition not working?
+              </h4>
+              <p className="text-sm text-amber-700 mb-3">
+                If you're having trouble with the voice recognition, you can type your message directly here:
+              </p>
+              <div className="flex space-x-2">
+                <input 
+                  type="text" 
+                  id="fallbackTextInput"
+                  className="flex-1 p-2 border border-amber-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  placeholder="Type your message here instead..."
+                  disabled={isProcessing}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isProcessing) {
+                      const input = e.currentTarget as HTMLInputElement;
+                      if (input.value.trim()) {
+                        // Store the value in the hidden textarea
+                        const hiddenTextarea = document.getElementById('textInputFallback') as HTMLTextAreaElement;
+                        if (hiddenTextarea) {
+                          hiddenTextarea.value = input.value.trim();
+                          // Trigger the stop speaking function which will process the text
+                          onStopSpeaking();
+                          // Clear the input
+                          input.value = '';
+                        }
+                      }
+                    }
+                  }}
+                />
+                <Button
+                  disabled={isProcessing}
+                  onClick={() => {
+                    const input = document.getElementById('fallbackTextInput') as HTMLInputElement;
+                    if (input && input.value.trim()) {
+                      // Store the value in the hidden textarea
+                      const hiddenTextarea = document.getElementById('textInputFallback') as HTMLTextAreaElement;
+                      if (hiddenTextarea) {
+                        hiddenTextarea.value = input.value.trim();
+                        // Trigger the stop speaking function which will process the text
+                        onStopSpeaking();
+                        // Clear the input
+                        input.value = '';
+                      }
+                    }
+                  }}
+                  className="bg-primary-600 hover:bg-primary-700 text-white"
+                >
+                  Send
+                </Button>
+              </div>
+              <p className="text-xs text-amber-600 mt-2">
+                Tip: Press Enter to send your message quickly.
+              </p>
+            </div>
           </div>
         </div>
       </div>

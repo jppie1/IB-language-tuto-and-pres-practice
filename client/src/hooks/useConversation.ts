@@ -598,97 +598,136 @@ export function useConversation() {
     }
   };
   
-  // New approach for continuous conversation
+  // Enhanced approach for conversation handling with fallback support
   const stopRecording = () => {
-    if (isListening) {
-      console.log("Stopping voice recording to process current message...");
+    console.log("Stopping recording to process input...");
+    
+    // First, check if we have text from the fallback input
+    const fallbackTextarea = document.getElementById('textInputFallback') as HTMLTextAreaElement;
+    let message = '';
+    
+    if (fallbackTextarea && fallbackTextarea.value.trim()) {
+      // Use the fallback text input value if it exists
+      message = fallbackTextarea.value.trim();
+      console.log("Using fallback text input:", message);
+      
+      // Clear the fallback textarea
+      fallbackTextarea.value = '';
+    } else if (isListening) {
+      // If no fallback text, get the transcript from speech recognition
+      console.log("No fallback text, checking speech transcript...");
       
       // IMPORTANT: Get the transcript from both local state and global variable
-      // Using the global variable helps ensure we get the complete transcript
       const capturedTranscript = (window as any)._lastFullTranscript || recognitionTranscript;
       console.log("CAPTURED FULL TRANSCRIPT BEFORE PAUSE:", capturedTranscript);
       
       // Temporarily pause the speech recognition
-      const tempPause = () => {
-        // We'll use the stopListening function that's already available
-        // No need to access recognitionRef directly
-        try {
-          // Just call the stopListening function directly
-          stopListening();
-          console.log("Temporarily paused speech recognition to process");
-        } catch (error) {
-          console.error("Error pausing speech recognition:", error);
-        }
-      };
-      
-      // Show processing indicator
-      setIsProcessing(true);
-      console.log("Processing speech input...");
+      try {
+        // Stop the speech recognition
+        stopListening();
+        console.log("Temporarily paused speech recognition to process");
+      } catch (error) {
+        console.error("Error pausing speech recognition:", error);
+      }
       
       // Use the transcript we captured
-      let message = capturedTranscript.trim();
+      message = capturedTranscript.trim();
+    }
+    
+    // Show processing indicator
+    setIsProcessing(true);
+    console.log("Processing input...");
+    
+    // If we have a message, send it to the API
+    if (message) {
+      console.log("Sending message to API:", message);
       
-      // If we have a message, send it to the API
-      if (message) {
-        console.log("Sending message to API:", message);
-        
-        // Briefly pause recognition while we process
-        tempPause();
-        
-        // Send the message to the API with better error handling
-        sendMessageMutation.mutate({
-          message,
-          sessionId: sessionIdRef.current || undefined,
-          topic: !sessionIdRef.current ? topic : undefined
-        }, {
-          onSuccess: (data) => {
-            // After success, restart the speech recognition automatically
-            // This allows the user to continue speaking seamlessly
-            setTimeout(() => {
-              // Clear transcript for next segment
-              resetTranscript();
-              
-              // Auto-restart listening ONLY if AI is not speaking
-              // This prevents conflicts between speech synthesis and recognition
-              if (!speaking) {
-                console.log("Auto-restarting speech recognition (AI not speaking)");
-                startListening();
-              } else {
-                console.log("Delaying speech recognition restart (AI is speaking)");
-              }
-            }, 500);
-          },
-          onError: (error) => {
-            // Always reset processing state on error
-            console.error("Error sending message to API:", error);
-            setIsProcessing(false);
+      // Set up a timeout to automatically reset if API call takes too long
+      const processingTimeout = setTimeout(() => {
+        if (isProcessing) {
+          console.log("Processing timeout occurred - auto-resetting state");
+          setIsProcessing(false);
+          toast({
+            variant: "destructive",
+            title: "Processing timeout",
+            description: "The request took too long. Please try again."
+          });
+        }
+      }, 15000); // 15 second timeout
+      
+      // Send the message to the API with better error handling
+      sendMessageMutation.mutate({
+        message,
+        sessionId: sessionIdRef.current || undefined,
+        topic: !sessionIdRef.current ? topic : undefined
+      }, {
+        onSuccess: (data) => {
+          // Clear the timeout since we got a response
+          clearTimeout(processingTimeout);
+          
+          // After success, restart the speech recognition automatically
+          setTimeout(() => {
+            // Clear transcript for next segment
+            resetTranscript();
             
-            // Still try to restart listening
-            setTimeout(() => {
+            // Auto-restart listening ONLY if AI is not speaking
+            // This prevents conflicts between speech synthesis and recognition
+            if (!speaking) {
+              console.log("Auto-restarting speech recognition (AI not speaking)");
               if (!isListening) {
-                console.log("Restarting speech recognition after API error");
                 startListening();
               }
-            }, 1000);
-          }
-        });
-        
-        return;
-      }
+            } else {
+              console.log("Delaying speech recognition restart (AI is speaking)");
+            }
+          }, 500);
+        },
+        onError: (error) => {
+          // Clear the timeout since we got a response
+          clearTimeout(processingTimeout);
+          
+          // Always reset processing state on error
+          console.error("Error sending message to API:", error);
+          setIsProcessing(false);
+          
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to process your message. Please try again or use the text input."
+          });
+          
+          // Still try to restart listening
+          setTimeout(() => {
+            if (!isListening && !isPaused) {
+              console.log("Restarting speech recognition after API error");
+              startListening();
+            }
+          }, 1000);
+        }
+      });
       
-      // If we get here with no message but isProcessing is true, 
-      // make sure we reset the processing state to prevent UI getting stuck
-      if (isProcessing) {
-        console.log("Resetting stuck processing state");
-        setIsProcessing(false);
-      }
-      
-      // If no message was captured, just restart listening
+      return;
+    }
+    
+    // If we get here with no message but isProcessing is true, 
+    // make sure we reset the processing state to prevent UI getting stuck
+    if (isProcessing) {
+      console.log("Resetting stuck processing state");
+      setIsProcessing(false);
+    }
+    
+    // If no message was captured, just restart listening if we were listening before
+    if (isListening) {
       console.log("No transcript detected, restarting listening");
       resetTranscript();
       
-      // Stop speech recognition completely (for the end of conversation)
-      stopListening();
+      // A slight delay before restarting
+      setTimeout(() => {
+        if (!isPaused) {
+          console.log("Restarting speech recognition");
+          startListening();
+        }
+      }, 500);
     }
   };
   
