@@ -63,6 +63,12 @@ export function useContinuousSpeechRecognition({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     
+    // Only initialize once
+    if (recognitionRef.current) {
+      console.log("Speech recognition already initialized, skipping");
+      return;
+    }
+    
     console.log("Checking for speech recognition support...");
     
     // Check for browser support - try to be more permissive
@@ -86,6 +92,9 @@ export function useContinuousSpeechRecognition({
     // Create recognition instance
     console.log("Initializing continuous speech recognition");
     const recognition = new SpeechRecognition();
+    
+    // Save to our ref to prevent reinitializing
+    recognitionRef.current = recognition;
     
     // Configure for optimal continuous recognition
     // Configure the speech recognition instance for optimal performance
@@ -624,32 +633,12 @@ export function useContinuousSpeechRecognition({
     if (!recognitionRef.current) {
       console.warn('No speech recognition instance available, trying to recreate');
       
-      // Try to recreate the speech recognition instance
-      try {
-        const SpeechRecognition = (window as any).SpeechRecognition || 
-                                  (window as any).webkitSpeechRecognition ||
-                                  (window as any).mozSpeechRecognition ||
-                                  (window as any).msSpeechRecognition;
-                                  
-        if (!SpeechRecognition) {
-          console.error("Failed to recreate speech recognition");
-          setIsListening(false);
-          if (onStart) onStart();
-          return;
-        }
-        
-        const recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'en-US';
-        recognitionRef.current = recognition;
-        console.log("Successfully recreated speech recognition instance");
-      } catch (e) {
-        console.error("Error recreating speech recognition:", e);
-        setIsListening(false);
-        if (onStart) onStart();
-        return;
-      }
+      // Don't try to recreate the speech recognition instance, it should have been created in the first useEffect
+      console.error("Speech recognition wasn't initialized properly in the first place");
+      setIsListening(false);
+      if (onStart) onStart();
+      return;
+    }
     }
     
     // Request microphone access if needed
