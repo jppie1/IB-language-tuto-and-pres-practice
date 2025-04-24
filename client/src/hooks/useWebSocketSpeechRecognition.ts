@@ -328,19 +328,57 @@ export function useWebSocketSpeechRecognition({
       }
       
       // Always attempt to reconnect if we were actively listening
-      // or if the connection was closed unexpectedly (code 1006)
-      if (isListening || event.code === 1006) {
+      // or if the connection was closed unexpectedly (codes 1006, 1001, 1011, 1012)
+      const unexpectedCloseCodes = [1006, 1001, 1011, 1012];
+      if (isListening || unexpectedCloseCodes.includes(event.code)) {
         reconnectAttempts.current++;
         
-        // Use faster reconnect on unexplained closures
-        const baseDelay = event.code === 1006 ? 500 : 1000;
-        const delay = Math.min(baseDelay * Math.pow(1.3, reconnectAttempts.current), 10000);
+        // Aggressive reconnection strategy, especially for code 1006 (abnormal closure)
+        let baseDelay = 500; // Start with a quick retry
+        if (event.code === 1006) {
+          // For code 1006 (abnormal closure), use even more aggressive reconnection
+          baseDelay = 300;
+          console.log("Abnormal closure detected (code 1006) - using aggressive reconnection strategy");
+        }
+        
+        // Cap max attempts at 10, but keep trying with a max delay
+        const maxAttempts = 10;
+        const useExponentialBackoff = reconnectAttempts.current <= maxAttempts;
+        
+        // Calculate delay with exponential backoff, but with a maximum
+        const delay = useExponentialBackoff 
+          ? Math.min(baseDelay * Math.pow(1.2, reconnectAttempts.current), 5000) // Reduced max delay to 5 seconds
+          : 5000; // After max attempts, just retry every 5 seconds
+          
         console.log(`Attempting to reconnect in ${delay}ms (attempt ${reconnectAttempts.current})`);
         
         reconnectTimer.current = setTimeout(() => {
-          console.log("Executing scheduled reconnection...");
+          console.log(`Executing scheduled reconnection (attempt ${reconnectAttempts.current})...`);
           if (isListening || !wsRef.current) {
-            initializeWebSocket();
+            // If we're on a high reconnect attempt, reset the WebSocket URL path
+            // This helps with potential server-side socket cleanup issues
+            if (reconnectAttempts.current > 5) {
+              console.log("Multiple reconnect attempts - forcibly resetting WebSocket connection");
+              initializeWebSocket();
+              
+              // Also try resetting any processing state on the client side
+              if (isListening) {
+                console.log("Attempting to recover from 'stuck at processing' state");
+                // Brief pause before sending start command again
+                setTimeout(() => {
+                  if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                    console.log("Resending start command to resume recognition");
+                    wsRef.current.send(JSON.stringify({
+                      type: 'start',
+                      sessionId,
+                      userId
+                    }));
+                  }
+                }, 800);
+              }
+            } else {
+              initializeWebSocket();
+            }
           }
         }, delay);
       }
