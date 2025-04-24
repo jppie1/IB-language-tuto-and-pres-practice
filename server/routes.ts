@@ -731,6 +731,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       // Combine all audio chunks
                       const combinedAudio = Buffer.concat(client.audioChunks);
                       
+                      // Simple check for silent audio (webm format may have headers so a truly empty buffer is unlikely)
+                      // This helps avoid sending silent audio to Whisper which can cause hallucinations
+                      if (combinedAudio.length < 1000) { // Less than 1KB is likely silence or noise
+                        console.log("Audio appears to be mostly silence, skipping transcription");
+                        ws.send(JSON.stringify({
+                          type: 'transcript',
+                          interim: false,
+                          text: "",
+                          confidence: 0
+                        }));
+                        
+                        // Reset audio chunks and continue
+                        client.audioChunks = [];
+                        return;
+                      }
+                      
                       try {
                         // Use Whisper API to transcribe with format info
                         let transcript = await openaiService.transcribeAudio(combinedAudio, audioFormat);

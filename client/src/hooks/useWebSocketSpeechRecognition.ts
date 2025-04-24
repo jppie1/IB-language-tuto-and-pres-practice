@@ -507,17 +507,58 @@ export function useWebSocketSpeechRecognition({
                 
                 console.log(`Using audio format: ${audioFormat}`);
                 
-                // Send audio data to server with format information
-                wsRef.current?.send(JSON.stringify({
-                  type: 'audio',
-                  audioData: base64Audio,
-                  audioFormat: audioFormat,
-                  sessionId,
-                  userId,
-                  finalized: isFinalChunk
-                }));
+                // Simple Voice Activity Detection (VAD)
+                // Convert base64 to ArrayBuffer for analysis
+                const binaryString = atob(base64Audio);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                  bytes[i] = binaryString.charCodeAt(i);
+                }
                 
-                console.log(`Sent audio chunk (${(event.data.size / 1024).toFixed(1)} KB)${isFinalChunk ? ' - FINAL CHUNK' : ''}`);
+                // Analysis for VAD
+                let hasAudioContent = false;
+                
+                if (bytes.length > 100) {
+                  // Calculate average amplitude and variance
+                  let sum = 0;
+                  let max = 0;
+                  let min = 255;
+                  
+                  // Sample a subset of the buffer for performance
+                  const sampleSize = Math.min(1000, bytes.length);
+                  const step = Math.floor(bytes.length / sampleSize);
+                  
+                  for (let i = 0; i < bytes.length; i += step) {
+                    sum += bytes[i];
+                    max = Math.max(max, bytes[i]);
+                    min = Math.min(min, bytes[i]);
+                  }
+                  
+                  // Calculate dynamic range and average
+                  const dynamicRange = max - min;
+                  const avg = sum / sampleSize;
+                  
+                  // Dynamic range threshold for detecting speech
+                  hasAudioContent = dynamicRange > 30;
+                  
+                  console.log(`Audio VAD: range = ${dynamicRange}, avg = ${avg.toFixed(2)}, hasContent = ${hasAudioContent}`);
+                }
+                
+                // Only send if we detect actual audio content or if it's a final chunk
+                if (hasAudioContent || isFinalChunk) {
+                  wsRef.current?.send(JSON.stringify({
+                    type: 'audio',
+                    audioData: base64Audio,
+                    audioFormat: audioFormat,
+                    sessionId,
+                    userId,
+                    finalized: isFinalChunk
+                  }));
+                  
+                  console.log(`Sent audio chunk (${(event.data.size / 1024).toFixed(1)} KB)${isFinalChunk ? ' - FINAL CHUNK' : ''}`);
+                } else {
+                  console.log(`Skipping silent audio chunk (${(event.data.size / 1024).toFixed(1)} KB)`);
+                }
               } catch (err) {
                 console.error("Error sending audio data:", err);
               }

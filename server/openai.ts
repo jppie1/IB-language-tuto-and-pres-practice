@@ -77,7 +77,8 @@ class OpenAIService {
           response_format: "text",
           temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
           // Using a minimal prompt to avoid influencing the transcription content
-          prompt: "Transcribe exactly what is being said without adding any context text."
+          // Using empty prompt to prevent hallucinations as advised in documentation
+          prompt: ""
         });
         
         console.log("Transcription with MP3 succeeded");
@@ -174,7 +175,8 @@ class OpenAIService {
         response_format: "text",
         temperature: 0.0, // Use lowest temperature for more accurate transcriptions
         // Using a minimal prompt to avoid influencing the transcription content
-        prompt: "Transcribe exactly what is being said without adding any context text."
+        // Using empty prompt as per documentation to prevent hallucinations
+        prompt: ""
       });
       
       // Handle different response formats
