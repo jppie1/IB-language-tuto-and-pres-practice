@@ -444,9 +444,9 @@ export function useWebSocketSpeechRecognition({
           }
         };
         
-        // Start recording with a 3-second chunk size - better balance of quality and latency
-        // Longer chunks provide better context for the Whisper API to understand speech
-        recorder.start(3000);
+        // Start recording with a 5-second chunk size for better speech context
+        // Longer chunks provide more context for the Whisper API to understand speech
+        recorder.start(5000); // Increased from 3000ms to 5000ms
         
         // Set up a interval to periodically pause and restart recording
         // This helps create natural breakpoints for the Whisper API to process
@@ -460,9 +460,9 @@ export function useWebSocketSpeechRecognition({
             // Brief pause to create a clear boundary between speech segments
             setTimeout(() => {
               pauseBetweenChunks = false;
-            }, 200); // 200ms pause - shorter pause for better continuity
+            }, 100); // 100ms pause - reduced from 200ms for better continuity
           }
-        }, 5000); // Process in 5-second segments for more frequent updates
+        }, 8000); // Process in 8-second segments for more comprehensive speech capture
         
         // Set up process for handling speech data
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);

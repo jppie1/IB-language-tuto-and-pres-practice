@@ -263,7 +263,9 @@ class OpenAIService {
     - Your primary job is to listen and ask good questions, not to talk
     - Always ask exactly ONE clear, specific question at the end of each response
     - Make your questions open-ended to encourage longer student responses
-    - Maintain a list of all questions discussed and ensure you cover all of them
+    - LIMIT YOUR QUESTIONS: This is important - ask at most 3-4 questions in the entire 10-minute session
+    - Make each question count - design questions that prompt extended responses from the student
+    - Focus on depth rather than breadth - let students fully develop their thoughts on each question
     - Do not provide lengthy explanations or examples - let the student do most of the talking
     - If the student's response is short, ask them to elaborate further
     - Avoid commenting extensively on what the student said - just acknowledge briefly and ask the next question
@@ -273,6 +275,7 @@ class OpenAIService {
     - Make sure your question is clearly identifiable and appears at the end of your message
     - Your primary role is to get the student to speak as much as possible
     - Mentally note grammatical errors for feedback later, but don't correct during conversation
+    - Give the student plenty of time to speak - do not interrupt with too many questions
     
     DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
     ${difficultyGuidelines}
@@ -357,14 +360,17 @@ class OpenAIService {
       IMPORTANT: This is a custom topic created by a teacher with SPECIFIC QUESTIONS that you MUST ALL ASK during the conversation:
       ${customQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
       
-      You must systematically work through ALL of these questions during the conversation. Keep a mental checklist and ensure every question is asked.
+      Select 3-4 of the most important questions from the list to focus on during the 10-minute conversation. It's better to explore fewer questions in depth than to rush through all of them.
       
       CONVERSATION APPROACH:
       - Begin with question #1, then proceed in order
+      - IMPORTANT: Limit yourself to asking no more than 3-4 questions in the entire 10-minute session
+      - If there are more questions in the list, choose only the most important ones
       - Be very brief in your responses (1-2 sentences maximum)
       - Let the student do most of the talking
       - After each student response, briefly acknowledge what they said, then ask the next question
       - If a student's answer is brief, ask them to elaborate before moving to the next question
+      - Give students plenty of time to speak on each question - seek depth over breadth
       
       DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
       ${difficultyGuidelines}

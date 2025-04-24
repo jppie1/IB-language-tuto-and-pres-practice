@@ -672,8 +672,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     // Store the audio chunk
                     client.audioChunks.push(audioBuffer);
                     
-                    // If the chunk has finalized flag or enough data accumulated, process it
-                    if (data.finalized || client.audioChunks.length >= 5) { // Process after ~5 seconds
+                    // If we've received a finalized chunk and we have enough data accumulated, process it
+                    // Or if we have a significant amount of audio data (8 chunks), process it regardless
+                    // This helps capture longer phrases without waiting for finalization
+                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 8) { // Increased from 5 to 8 chunks
                       console.log(`Processing ${client.audioChunks.length} audio chunks with Whisper API`);
                       
                       // Save the audio format being sent by checking if the client sent it
