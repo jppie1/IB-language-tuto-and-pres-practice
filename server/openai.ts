@@ -318,11 +318,11 @@ class OpenAIService {
       // If we got here, the OpenAI response won the race
       console.log("AI response generated successfully within timeout period");
       return response.choices[0].message.content || "I'm sorry, I couldn't generate a response.";
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error generating response from OpenAI:", error);
       
       // Provide a fallback response if there's a timeout or other error
-      if (error.message === "Response generation timed out") {
+      if (error && error.message === "Response generation timed out") {
         console.log("Using fallback response due to timeout");
         return "That's interesting. Could you tell me more about it?";
       }
@@ -449,11 +449,11 @@ class OpenAIService {
       // If we got here, the OpenAI response won the race
       console.log("Initial AI prompt generated successfully within timeout period");
       return response.choices[0].message.content || "Hello! Let's start our conversation. Could you tell me a bit about yourself?";
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error generating initial prompt from OpenAI:", error);
       
       // Provide a fallback response if there's a timeout or other error
-      if (error.message === "Initial prompt generation timed out") {
+      if (error && error.message === "Initial prompt generation timed out") {
         console.log("Using fallback initial prompt due to timeout");
         return `Hello! Let's talk about ${topic}. What are your thoughts on this subject?`;
       }
@@ -564,7 +564,7 @@ class OpenAIService {
       
       const parsedFeedback = JSON.parse(content) as AIFeedback;
       return parsedFeedback;
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error generating feedback from OpenAI:", error);
       throw new Error("Failed to generate feedback. Please try again.");
     }
