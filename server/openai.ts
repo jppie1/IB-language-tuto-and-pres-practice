@@ -64,8 +64,9 @@ class OpenAIService {
       try {
         console.log(`Converting directly to MP3 first: ${rawTempFilePath} -> ${convertedTempFilePath}`);
         
-        // Try auto-detection with ffmpeg
-        await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 44100 -c:a libmp3lame -b:a 192k ${convertedTempFilePath}`);
+        // Try auto-detection with ffmpeg optimized for speech recognition
+        // 16kHz sample rate is optimal for Whisper, with speech-focused audio filters
+        await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
         console.log("MP3 conversion completed successfully with auto-detected format");
         
         // Now use the converted file for transcription with improved options
@@ -99,35 +100,35 @@ class OpenAIService {
         try {
           console.log(`Converting audio format using FFmpeg (${audioFormat}): ${rawTempFilePath} -> ${convertedTempFilePath}`);
           
-          // Use the specified format from the client if available
-          await exec(`ffmpeg -f ${audioFormat} -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+          // Use the specified format with speech-optimized settings
+          await exec(`ffmpeg -f ${audioFormat} -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
           console.log(`Audio conversion completed successfully with ${audioFormat} format`);
         } catch (formatError) {
           console.error(`FFmpeg ${audioFormat} conversion error:`, formatError);
           
           // Fallback to other known formats if specified format fails
           try {
-            console.log("Trying webm format as fallback");
-            await exec(`ffmpeg -f webm -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+            console.log("Trying webm format as fallback with speech enhancements");
+            await exec(`ffmpeg -f webm -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
             console.log("Audio conversion completed successfully with webm format");
           } catch (webmError) {
             console.error("FFmpeg webm conversion error:", webmError);
             try {
-              console.log("Trying ogg format as fallback");
-              await exec(`ffmpeg -f ogg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+              console.log("Trying ogg format as fallback with speech enhancements");
+              await exec(`ffmpeg -f ogg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
               console.log("Audio conversion completed successfully with ogg format");
             } catch (oggError) {
               console.error("FFmpeg ogg conversion error:", oggError);
               try {
-                console.log("Trying raw PCM format as final fallback");
-                await exec(`ffmpeg -f s16le -ar 44100 -ac 1 -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+                console.log("Trying raw PCM format as final fallback with speech enhancements");
+                await exec(`ffmpeg -f s16le -ar 16000 -ac 1 -i ${rawTempFilePath} -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
                 console.log("Audio conversion completed successfully with raw format");
               } catch (rawError) {
                 console.error("FFmpeg raw conversion error:", rawError);
                 // Try auto-detection
                 try {
-                  console.log("Trying auto-detection of format");
-                  await exec(`ffmpeg -i ${rawTempFilePath} -c:a libmp3lame -q:a 4 ${convertedTempFilePath}`);
+                  console.log("Trying auto-detection of format with speech enhancements");
+                  await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
                   console.log("Audio conversion completed successfully with auto-detected format");
                 } catch (autoError) {
                   console.error("FFmpeg auto-detection conversion error:", autoError);
