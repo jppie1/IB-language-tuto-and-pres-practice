@@ -778,7 +778,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           "This is a conversation with a student speaking about academic topics.",
                           "The student may discuss education, culture, technology, or other topics related to the IB English B curriculum.",
                           "Transcribe exactly what is being said without adding any context text."
-                          // Removed filtering of common short phrases as they may be legitimate parts of responses
+                        ];
+                        
+                        // IMPORTANT: We're specifically preserving short legitimate phrases like "Thank you" or "Yes"
+                        const validShortPhrases = [
+                          "Thank you",
+                          "Thanks",
+                          "Yes",
+                          "No",
+                          "Maybe",
+                          "Perhaps",
+                          "Okay",
+                          "Sure",
+                          "I agree",
+                          "I disagree",
+                          "I'm not sure"
                         ];
                         
                         // Remove these phrases if they're standalone or at the beginning/end
@@ -799,7 +813,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           }
                         });
                         
-                        if (transcript && transcript.trim().length > 0) {
+                        // Check if this is a valid short phrase even if it matches some filter patterns
+                        const trimmedTranscript = transcript.trim().toLowerCase();
+                        const isValidShortPhrase = validShortPhrases.some(phrase => 
+                          trimmedTranscript === phrase.toLowerCase() ||
+                          trimmedTranscript === phrase.toLowerCase() + '.' ||
+                          trimmedTranscript === phrase.toLowerCase() + '!'
+                        );
+                        
+                        if ((transcript && transcript.trim().length > 0) || isValidShortPhrase) {
+                          // Special handling for short phrases like "Thank you" which may be important responses
+                          if (isValidShortPhrase) {
+                            console.log("Detected valid short phrase:", trimmedTranscript);
+                            // Find the matching phrase in its proper capitalization
+                            const matchedPhrase = validShortPhrases.find(phrase => 
+                              trimmedTranscript === phrase.toLowerCase() ||
+                              trimmedTranscript === phrase.toLowerCase() + '.' ||
+                              trimmedTranscript === phrase.toLowerCase() + '!'
+                            );
+                            // Use the properly capitalized version if found
+                            if (matchedPhrase) {
+                              transcript = matchedPhrase;
+                            }
+                          }
+                          
                           // Send transcription back to client
                           ws.send(JSON.stringify({
                             type: 'transcript',

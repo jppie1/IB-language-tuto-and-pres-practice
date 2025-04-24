@@ -232,6 +232,7 @@ export function useWebSocketSpeechRecognition({
               console.log("WebSocket speech recognition result:", data.text);
               
               // Enhanced filtering for common false positives like "Thanks for watching" and prompt leakage
+              // Note: We're specifically NOT filtering legitimate short responses like "Thank you" or "Yes" anymore
               const commonFalsePositives = [
                 "Thanks for watching",
                 "Thank you for watching",
@@ -254,9 +255,12 @@ export function useWebSocketSpeechRecognition({
                 trimmedText.toLowerCase().includes(phrase.toLowerCase())
               );
               
-              if (trimmedText && 
+              // Special case for "Thank you" and other short but valid responses
+              const isShortPhrase = /^(thank you|thanks|yes|no|okay|sure|maybe|perhaps)\.?$/i.test(trimmedText);
+              
+              if ((trimmedText && 
                   !/^you\s*$/i.test(trimmedText) && 
-                  !isCommonFalsePositive) {
+                  !isCommonFalsePositive) || isShortPhrase) {
                 setTranscript(prevTranscript => {
                   // Combine with previous transcript without duplication
                   const newText = data.text.trim();
