@@ -735,7 +735,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
                         // Use Whisper API to transcribe with format info
                         let transcript = await openaiService.transcribeAudio(combinedAudio, audioFormat);
                         
-                        // Filter out common false positives from Whisper API
+                        // More thorough filtering of false positives and prompt leakage
+                        // First, check for any case where the transcript is a system prompt instead of actual speech
+                        if (transcript.includes("conversation with a student speaking about academic topics") ||
+                            transcript.includes("IB English B curriculum") ||
+                            transcript.includes("Student speaking English") ||
+                            transcript.includes("Transcribe") ||
+                            transcript.includes("without adding any context text")) {
+                          console.log("Detected prompt text in transcription, filtering out...");
+                          transcript = "";
+                        }
+                        
+                        // Additional filtering for common false positives
                         const commonFalsePositives = [
                           "Thanks for watching!",
                           "Thank you for watching!",
@@ -750,8 +761,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           "Transcribe the actual speech only.",
                           "This is a conversation with a student speaking about academic topics.",
                           "The student may discuss education, culture, technology, or other topics related to the IB English B curriculum.",
-                          "Student speaking English on academic topics.",
-                          "Transcribe the actual speech only.",
                           "Transcribe exactly what is being said without adding any context text."
                         ];
                         

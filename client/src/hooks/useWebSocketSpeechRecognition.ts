@@ -210,11 +210,17 @@ export function useWebSocketSpeechRecognition({
               // Only add if the text is not empty and not just "you"
               console.log("WebSocket speech recognition result:", data.text);
               
-              // Filter out common false positives like "Thanks for watching" and empty/you-only texts
+              // Filter out common false positives like "Thanks for watching" and prompt leakage
               const commonFalsePositives = [
                 "Thanks for watching",
                 "Thank you for watching",
-                "don't forget to like and subscribe"
+                "don't forget to like and subscribe",
+                "conversation with a student",
+                "Student speaking English",
+                "IB English B curriculum",
+                "Transcribe",
+                "This is a conversation",
+                "academic topics"
               ];
               
               const trimmedText = data.text.trim();
