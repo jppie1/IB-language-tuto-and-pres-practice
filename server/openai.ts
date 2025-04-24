@@ -71,15 +71,15 @@ class OpenAIService {
         
         // Now use the converted file for transcription with improved options
         // Important: Changed prompt approach to avoid having the prompt text appear in transcriptions
+        // Here we'll include common short phrases in the prompt to help Whisper recognize them better
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
           temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
-          // Using a minimal prompt to avoid influencing the transcription content
-          // Using empty prompt to prevent hallucinations as advised in documentation
-          prompt: ""
+          // Include common short phrases in the prompt to improve recognition without influencing transcription
+          prompt: "Thank you. Thanks. Yes. No. Maybe. I agree. I disagree. I'm not sure. Okay. Sure."
         });
         
         console.log("Transcription with MP3 succeeded");
@@ -277,7 +277,10 @@ class OpenAIService {
     - Make each question count - design questions that prompt extended responses from the student
     - Focus on depth rather than breadth - let students fully develop their thoughts on each question
     - Do not provide lengthy explanations or examples - let the student do most of the talking
-    - If the student's response is short, ask them to elaborate further
+    - SPECIAL HANDLING FOR SHORT RESPONSES: When student only says "Thank you", "Yes", "No", etc.:
+      * Acknowledge their response AND immediately follow-up with a more specific question
+      * Example: "I see. Could you explain your thoughts on [topic] in more detail?"
+      * Don't just ask them to elaborate - provide a specific focused question
     - Avoid commenting extensively on what the student said - just acknowledge briefly and ask the next question
     
     IMPORTANT:
@@ -402,7 +405,10 @@ class OpenAIService {
       - Be very brief in your responses (1-2 sentences maximum)
       - Let the student do most of the talking
       - After each student response, briefly acknowledge what they said, then ask the next question
-      - If a student's answer is brief, ask them to elaborate before moving to the next question
+      - SPECIAL HANDLING FOR SHORT RESPONSES: When student only says "Thank you", "Yes", "No", etc.:
+        * Acknowledge their response AND immediately follow-up with a more specific question
+        * Example: "I see. Could you explain your thoughts on [topic] in more detail?"
+        * Don't just ask them to elaborate - provide a specific focused question
       - Give students plenty of time to speak on each question - seek depth over breadth
       
       DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}

@@ -255,8 +255,13 @@ export function useWebSocketSpeechRecognition({
                 trimmedText.toLowerCase().includes(phrase.toLowerCase())
               );
               
-              // Special case for "Thank you" and other short but valid responses
-              const isShortPhrase = /^(thank you|thanks|yes|no|okay|sure|maybe|perhaps)\.?$/i.test(trimmedText);
+              // Expanded list of short but valid responses 
+              const isShortPhrase = /^(thank you|thanks|yes|no|okay|sure|maybe|perhaps|i agree|i disagree|i'm not sure|i think so|i don't think so)\.?!?$/i.test(trimmedText);
+              
+              // Always recognize these short phrases even if they match other patterns
+              if (isShortPhrase) {
+                console.log("Detected valid short phrase:", trimmedText);
+              }
               
               if ((trimmedText && 
                   !/^you\s*$/i.test(trimmedText) && 
