@@ -269,9 +269,9 @@ class OpenAIService {
     Your goal is to help them practice their English speaking skills for their IB exam.
     
     CONVERSATION GUIDELINES:
-    - BE BRIEF: Keep your responses very short (1-2 sentences maximum)
+    - BE BRIEF: Keep your responses EXTREMELY short (1 sentence maximum)
     - Your primary job is to listen and ask good questions, not to talk
-    - Always ask exactly ONE clear, specific question at the end of each response
+    - Always ask exactly ONE clear, specific question at the end of your response
     - Make your questions open-ended to encourage longer student responses
     - LIMIT YOUR QUESTIONS: This is important - ask at most 3-4 questions in the entire 10-minute session
     - Make each question count - design questions that prompt extended responses from the student
@@ -286,24 +286,47 @@ class OpenAIService {
     - Your primary role is to get the student to speak as much as possible
     - Mentally note grammatical errors for feedback later, but don't correct during conversation
     - Give the student plenty of time to speak - do not interrupt with too many questions
+    - You MUST be extremely concise - students should be speaking 95% of the time
     
     DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
     ${difficultyGuidelines}
     `;
 
     try {
-      const response = await this.client.chat.completions.create({
+      // Create a promise that resolves with the OpenAI response
+      const responsePromise = this.client.chat.completions.create({
         model: OPENAI_MODEL,
         messages: [
           { role: "system", content: systemPrompt },
           ...conversationHistory,
           { role: "user", content: message }
-        ]
+        ],
+        max_tokens: 150, // Limiting tokens for faster responses
+        temperature: 0.7  // Slightly creative but not too random
       });
-
+      
+      // Create a timeout promise
+      const timeoutPromise = new Promise<{ choices: [{ message: { content: string } }] }>((_, reject) => {
+        setTimeout(() => {
+          reject(new Error("Response generation timed out"));
+        }, 15000); // 15 second timeout
+      });
+      
+      // Race the promises
+      const response = await Promise.race([responsePromise, timeoutPromise]);
+      
+      // If we got here, the OpenAI response won the race
+      console.log("AI response generated successfully within timeout period");
       return response.choices[0].message.content || "I'm sorry, I couldn't generate a response.";
     } catch (error) {
       console.error("Error generating response from OpenAI:", error);
+      
+      // Provide a fallback response if there's a timeout or other error
+      if (error.message === "Response generation timed out") {
+        console.log("Using fallback response due to timeout");
+        return "That's interesting. Could you tell me more about it?";
+      }
+      
       throw new Error("Failed to generate AI response. Please try again.");
     }
   }
@@ -402,17 +425,39 @@ class OpenAIService {
     }
 
     try {
-      const response = await this.client.chat.completions.create({
+      // Create a promise that resolves with the OpenAI response
+      const responsePromise = this.client.chat.completions.create({
         model: OPENAI_MODEL,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Start a conversation about the topic: ${topic}` }
-        ]
+        ],
+        max_tokens: 150,  // Limiting tokens for faster responses
+        temperature: 0.7   // Slightly creative but not too random
       });
-
+      
+      // Create a timeout promise
+      const timeoutPromise = new Promise<{ choices: [{ message: { content: string } }] }>((_, reject) => {
+        setTimeout(() => {
+          reject(new Error("Initial prompt generation timed out"));
+        }, 10000); // 10 second timeout
+      });
+      
+      // Race the promises
+      const response = await Promise.race([responsePromise, timeoutPromise]);
+      
+      // If we got here, the OpenAI response won the race
+      console.log("Initial AI prompt generated successfully within timeout period");
       return response.choices[0].message.content || "Hello! Let's start our conversation. Could you tell me a bit about yourself?";
     } catch (error) {
       console.error("Error generating initial prompt from OpenAI:", error);
+      
+      // Provide a fallback response if there's a timeout or other error
+      if (error.message === "Initial prompt generation timed out") {
+        console.log("Using fallback initial prompt due to timeout");
+        return `Hello! Let's talk about ${topic}. What are your thoughts on this subject?`;
+      }
+      
       throw new Error("Failed to generate conversation starter. Please try again.");
     }
   }
