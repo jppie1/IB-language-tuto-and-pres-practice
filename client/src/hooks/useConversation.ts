@@ -866,6 +866,34 @@ export function useConversation() {
     }
   };
   
+  // Recovery function for when speech processing gets stuck
+  const handleRecoverFromStuck = useCallback(() => {
+    console.log("Attempting to recover from stuck processing state");
+    
+    // First, stop any active listening/recording
+    if (isListening) {
+      stopListening();
+    }
+    
+    // Reset processing state
+    setIsProcessing(false);
+    
+    // Brief delay before restarting
+    setTimeout(() => {
+      // Reset WebSocket connection by stopping and restarting
+      resetTranscript();
+      
+      // Small delay before restarting listening
+      setTimeout(() => {
+        // Restart listening
+        if (!isListening && session) {
+          startListening();
+          console.log("Recovery attempted: Speech recognition restarted");
+        }
+      }, 800);
+    }, 500);
+  }, [isListening, session, resetTranscript, startListening, stopListening]);
+  
   return {
     // State
     session,
@@ -901,5 +929,6 @@ export function useConversation() {
     updateSettings,
     reset,
     requestMicrophoneAccess,
+    recoverFromStuckState: handleRecoverFromStuck,
   };
 }

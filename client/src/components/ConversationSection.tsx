@@ -34,6 +34,7 @@ interface ConversationSectionProps {
   onShowTranscript: () => void;
   onShowFeedback: () => void;
   onAllowMicrophone: () => void;
+  onRecoverFromStuck?: () => void; // Optional recovery function for "stuck at processing" state
 }
 
 export default function ConversationSection({
@@ -54,7 +55,8 @@ export default function ConversationSection({
   onEndConversation,
   onShowTranscript,
   onShowFeedback,
-  onAllowMicrophone
+  onAllowMicrophone,
+  onRecoverFromStuck
 }: ConversationSectionProps) {
   return (
     <div className="flex flex-col lg:flex-row gap-6">
@@ -79,6 +81,15 @@ export default function ConversationSection({
                 <span id="processingIndicator" className="flex items-center ml-2">
                   <span className="h-3 w-3 bg-blue-500 rounded-full animate-spin mr-1"></span>
                   <span className="text-sm text-blue-500">Processing</span>
+                  {onRecoverFromStuck && (
+                    <button 
+                      onClick={onRecoverFromStuck}
+                      className="ml-2 px-2 py-0.5 text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 rounded border border-amber-300"
+                      title="Click if speech processing is stuck"
+                    >
+                      Recover
+                    </button>
+                  )}
                 </span>
               )}
             </div>
