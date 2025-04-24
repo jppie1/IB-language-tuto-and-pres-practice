@@ -210,7 +210,7 @@ export function useWebSocketSpeechRecognition({
               // Only add if the text is not empty and not just "you"
               console.log("WebSocket speech recognition result:", data.text);
               
-              // Filter out common false positives like "Thanks for watching" and prompt leakage
+              // Enhanced filtering for common false positives like "Thanks for watching" and prompt leakage
               const commonFalsePositives = [
                 "Thanks for watching",
                 "Thank you for watching",
@@ -220,7 +220,12 @@ export function useWebSocketSpeechRecognition({
                 "IB English B curriculum",
                 "Transcribe",
                 "This is a conversation",
-                "academic topics"
+                "academic topics",
+                "speaking about academic topics",
+                "related to the IB",
+                "without adding any context",
+                "exactly what is being said",
+                "is being spoken"
               ];
               
               const trimmedText = data.text.trim();
@@ -567,9 +572,9 @@ export function useWebSocketSpeechRecognition({
           }
         };
         
-        // Start recording with a 5-second chunk size for better speech context
-        // Longer chunks provide more context for the Whisper API to understand speech
-        recorder.start(5000); // Increased from 3000ms to 5000ms
+        // Start recording with a 6-second chunk size for better speech context
+        // Longer chunks significantly improve Whisper API transcription quality
+        recorder.start(6000); // Increased from 5000ms to 6000ms for better context
         
         // Set up a interval to periodically pause and restart recording
         // This helps create natural breakpoints for the Whisper API to process
@@ -585,7 +590,7 @@ export function useWebSocketSpeechRecognition({
               pauseBetweenChunks = false;
             }, 100); // 100ms pause - reduced from 200ms for better continuity
           }
-        }, 8000); // Process in 8-second segments for more comprehensive speech capture
+        }, 10000); // Process in 10-second segments for more comprehensive speech capture and better transcription of longer sentences
         
         // Set up process for handling speech data
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
