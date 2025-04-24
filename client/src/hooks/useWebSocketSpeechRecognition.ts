@@ -478,8 +478,8 @@ export function useWebSocketSpeechRecognition({
     let pauseBetweenChunks = false;
     let silenceStartTime: number | null = null;
     let lastAudioLevel = 0;
-    const SILENCE_THRESHOLD = 5; // Silence detection threshold - further lowered to be even less sensitive
-    const PAUSE_DURATION_MS = 3500; // Pause duration in ms to consider a natural speech break - increased to give more time
+    const SILENCE_THRESHOLD = 3; // Silence detection threshold - further lowered to be even more sensitive
+    const PAUSE_DURATION_MS = 4500; // Pause duration in ms to consider a natural speech break - increased to 4.5 seconds for longer pauses
     
     const startRecording = async () => {
       try {
@@ -618,9 +618,9 @@ export function useWebSocketSpeechRecognition({
           }
         };
         
-        // Start recording with a 10-second chunk size for better speech context
+        // Start recording with a 12-second chunk size for better speech context
         // Longer chunks significantly improve Whisper API transcription quality by giving more context
-        recorder.start(10000); // Increased from 6000ms to 10000ms for much better context
+        recorder.start(12000); // Increased from 10000ms to 12000ms for even better context and complete sentences
         
         // Set up a interval to periodically pause and restart recording
         // This helps create natural breakpoints for the Whisper API to process
@@ -634,9 +634,9 @@ export function useWebSocketSpeechRecognition({
             // Brief pause to create a clear boundary between speech segments
             setTimeout(() => {
               pauseBetweenChunks = false;
-            }, 100); // 100ms pause - reduced from 200ms for better continuity
+            }, 50); // Reduced to 50ms to minimize gaps between continuous speech
           }
-        }, 10000); // Process in 10-second segments matching the recorder chunk size
+        }, 12000); // Process in 12-second segments matching the recorder chunk size
         
         // Set up process for handling speech data and detecting pauses
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);

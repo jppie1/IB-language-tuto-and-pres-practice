@@ -719,9 +719,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     client.audioChunks.push(audioBuffer);
                     
                     // If we've received a finalized chunk and we have enough data accumulated, process it
-                    // Or if we have a significant amount of audio data (50 chunks), process it regardless
+                    // Or if we have a significant amount of audio data (65 chunks), process it regardless
                     // Using a larger chunk size dramatically improves transcription of longer sentences and complete thoughts
-                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 50) { // Increased from 30 to 50 chunks for even better transcription of longer responses
+                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 65) { // Increased from 50 to 65 chunks for capturing longer multi-sentence responses
                       console.log(`Processing ${client.audioChunks.length} audio chunks with Whisper API`);
                       
                       // Save the audio format being sent by checking if the client sent it
