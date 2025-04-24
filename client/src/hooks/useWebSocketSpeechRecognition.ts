@@ -5,6 +5,7 @@ declare global {
   interface Window {
     speechRecognitionWS?: WebSocket;
     setTranscriptFromTextInput?: (text: string) => void;
+    wsPingInterval?: NodeJS.Timeout | null;
   }
 }
 
@@ -63,6 +64,19 @@ export function useWebSocketSpeechRecognition({
   // Clean up function to be called on unmount or when stopping recognition
   const cleanup = useCallback(() => {
     if (wsRef.current) {
+      // Send a clean disconnect message if possible
+      if (wsRef.current.readyState === WebSocket.OPEN) {
+        try {
+          wsRef.current.send(JSON.stringify({
+            type: 'disconnect',
+            sessionId,
+            reason: 'user_initiated'
+          }));
+        } catch (e) {
+          console.error("Failed to send disconnect message:", e);
+        }
+      }
+      
       wsRef.current.close();
       wsRef.current = null;
     }
@@ -71,7 +85,13 @@ export function useWebSocketSpeechRecognition({
       clearTimeout(reconnectTimer.current);
       reconnectTimer.current = null;
     }
-  }, []);
+    
+    // Also clean up ping interval if it exists
+    if (window.wsPingInterval) {
+      clearInterval(window.wsPingInterval);
+      window.wsPingInterval = null;
+    }
+  }, [sessionId]);
   
   // Request microphone access
   const requestMicrophoneAccess = useCallback(async (): Promise<boolean> => {
@@ -111,17 +131,17 @@ export function useWebSocketSpeechRecognition({
     const ws = new WebSocket(wsUrl);
     
     // Setup ping-pong for keeping connection alive
-    let pingInterval: NodeJS.Timeout | null = null;
     
     // Helper to setup ping interval
     const setupPingInterval = () => {
       // Clear any existing interval
-      if (pingInterval) {
-        clearInterval(pingInterval);
+      if (window.wsPingInterval) {
+        clearInterval(window.wsPingInterval);
+        window.wsPingInterval = null;
       }
       
       // Setup new ping interval - send ping every 20 seconds
-      pingInterval = setInterval(() => {
+      window.wsPingInterval = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
           try {
             // Send a ping message to keep connection alive
@@ -237,6 +257,11 @@ export function useWebSocketSpeechRecognition({
           case 'error':
             console.error('Speech service error:', data.message);
             if (onError) onError(data.message);
+            break;
+            
+          case 'pong':
+            // Received pong response from server, connection is alive
+            console.log('Received pong from server, connection healthy');
             break;
             
           default:

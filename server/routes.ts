@@ -617,13 +617,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
   
   const interval = setInterval(function ping() {
-    wss.clients.forEach(function each(ws: any) {
-      if (ws.isAlive === false) {
+    wss.clients.forEach(function each(ws: WebSocket & { isAlive?: boolean }) {
+      if ((ws as any).isAlive === false) {
         console.log("Terminating inactive WebSocket connection");
         return ws.terminate();
       }
       
-      ws.isAlive = false;
+      (ws as any).isAlive = false;
       ws.ping();
     });
   }, 30000);
@@ -840,7 +840,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }));
             break;
             
+          case 'disconnect':
+            // Client is intentionally disconnecting
+            console.log(`Client disconnecting from session ${data.sessionId}, reason: ${data.reason || 'not specified'}`);
+            // No need to respond, client is closing connection
+            break;
+            
           default:
+            // Handle ping message for connection keepalive
+            if (data.type === 'ping') {
+              // Send pong response to acknowledge ping
+              ws.send(JSON.stringify({
+                type: 'pong',
+                timestamp: Date.now()
+              }));
+              return;
+            }
+            
             console.log(`Unknown message type: ${data.type}`);
         }
       } catch (error) {
