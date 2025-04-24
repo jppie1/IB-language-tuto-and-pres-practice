@@ -438,6 +438,10 @@ export function useWebSocketSpeechRecognition({
     let audioProcessor: ScriptProcessorNode | null = null;
     let chunkInterval: NodeJS.Timeout | null = null;
     let pauseBetweenChunks = false;
+    let silenceStartTime: number | null = null;
+    let lastAudioLevel = 0;
+    const SILENCE_THRESHOLD = 15; // Silence detection threshold
+    const PAUSE_DURATION_MS = 1500; // Pause duration in ms to consider a natural speech break
     
     const startRecording = async () => {
       try {
@@ -543,8 +547,12 @@ export function useWebSocketSpeechRecognition({
                   const dynamicRange = max - min;
                   const avg = sum / sampleSize;
                   
-                  // Dynamic range threshold for detecting speech
-                  hasAudioContent = dynamicRange > 30;
+                  // Dynamic range and intensity thresholds for detecting speech with increased sensitivity
+                  const dynamicRangeThreshold = 20; // Lowered from 30 to capture quieter speech
+                  const avgThreshold = 8; // Minimum average amplitude to consider as speech
+                  
+                  // Check both dynamic range and average intensity
+                  hasAudioContent = dynamicRange > dynamicRangeThreshold || avg > avgThreshold;
                   
                   console.log(`Audio VAD: range = ${dynamicRange}, avg = ${avg.toFixed(2)}, hasContent = ${hasAudioContent}`);
                 }
@@ -572,9 +580,9 @@ export function useWebSocketSpeechRecognition({
           }
         };
         
-        // Start recording with a 6-second chunk size for better speech context
-        // Longer chunks significantly improve Whisper API transcription quality
-        recorder.start(6000); // Increased from 5000ms to 6000ms for better context
+        // Start recording with a 10-second chunk size for better speech context
+        // Longer chunks significantly improve Whisper API transcription quality by giving more context
+        recorder.start(10000); // Increased from 6000ms to 10000ms for much better context
         
         // Set up a interval to periodically pause and restart recording
         // This helps create natural breakpoints for the Whisper API to process
@@ -590,10 +598,53 @@ export function useWebSocketSpeechRecognition({
               pauseBetweenChunks = false;
             }, 100); // 100ms pause - reduced from 200ms for better continuity
           }
-        }, 10000); // Process in 10-second segments for more comprehensive speech capture and better transcription of longer sentences
+        }, 10000); // Process in 10-second segments matching the recorder chunk size
         
-        // Set up process for handling speech data
+        // Set up process for handling speech data and detecting pauses
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+        
+        // Add audio processing to detect natural pauses in speech
+        audioProcessor.onaudioprocess = (e) => {
+          const input = e.inputBuffer.getChannelData(0);
+          let sum = 0;
+          
+          // Calculate RMS (root mean square) of the audio buffer
+          for (let i = 0; i < input.length; i++) {
+            sum += input[i] * input[i];
+          }
+          const rms = Math.sqrt(sum / input.length);
+          const audioLevel = rms * 100;
+          
+          // Check for silence to detect natural speech pauses
+          if (audioLevel < SILENCE_THRESHOLD) {
+            // Start tracking silence if we weren't already
+            if (silenceStartTime === null) {
+              silenceStartTime = Date.now();
+            } else if (Date.now() - silenceStartTime > PAUSE_DURATION_MS && recorder && recorder.state === 'recording' && !pauseBetweenChunks) {
+              // If silence has continued long enough, consider it a natural pause
+              console.log(`Natural pause detected after ${(Date.now() - silenceStartTime) / 1000}s of silence`);
+              pauseBetweenChunks = true;
+              
+              // Request data now to get what we have so far - this will trigger ondataavailable
+              recorder.requestData();
+              
+              // Reset for next segment
+              silenceStartTime = null;
+              
+              // Brief pause to create a clear boundary between speech segments
+              setTimeout(() => {
+                pauseBetweenChunks = false;
+              }, 100);
+            }
+          } else {
+            // Reset silence timer if sound is detected
+            silenceStartTime = null;
+          }
+          
+          // Store the current audio level for reference
+          lastAudioLevel = audioLevel;
+        };
+        
         source.connect(audioProcessor);
         audioProcessor.connect(audioContext.destination);
         
