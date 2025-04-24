@@ -685,7 +685,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       
                       try {
                         // Use Whisper API to transcribe with format info
-                        const transcript = await openaiService.transcribeAudio(combinedAudio, audioFormat);
+                        let transcript = await openaiService.transcribeAudio(combinedAudio, audioFormat);
+                        
+                        // Filter out common false positives from Whisper API
+                        const commonFalsePositives = [
+                          "Thanks for watching!",
+                          "Thank you for watching!",
+                          "Thanks for watching."
+                        ];
+                        
+                        // Remove these phrases if they're standalone or at the beginning/end
+                        commonFalsePositives.forEach(phrase => {
+                          // Replace standalone phrases
+                          if (transcript.trim() === phrase) {
+                            transcript = "";
+                          }
+                          
+                          // Remove from beginning of transcript
+                          if (transcript.startsWith(phrase)) {
+                            transcript = transcript.substring(phrase.length).trim();
+                          }
+                          
+                          // Remove from end of transcript
+                          if (transcript.endsWith(phrase)) {
+                            transcript = transcript.substring(0, transcript.length - phrase.length).trim();
+                          }
+                        });
                         
                         if (transcript && transcript.trim().length > 0) {
                           // Send transcription back to client
@@ -696,7 +721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                             confidence: 0.9
                           }));
                           
-                          console.log("Whisper API transcription:", transcript);
+                          console.log("Whisper API transcription (filtered):", transcript);
                         } else {
                           // Send empty transcription if no text was detected
                           ws.send(JSON.stringify({
