@@ -401,6 +401,76 @@ export function useWebSocketSpeechRecognition({
     };
   }, [isListening, onError, onResult, sessionId, userId]);
   
+  // Push-to-talk audio recording implementation 
+  const startPushToTalkRecording = useCallback(() => {
+    console.log('Starting push-to-talk recording mode');
+    
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      console.error('Media devices API not supported');
+      if (onError) onError(new Error('Browser does not support media devices API'));
+      return;
+    }
+    
+    let mediaStream: MediaStream | null = null;
+    let recorder: MediaRecorder | null = null;
+    
+    const startRecording = async () => {
+      try {
+        // Get microphone stream with audio constraints optimized for speech
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1, // Mono for better speech recognition
+            sampleRate: 44100, // Higher sample rate for better quality
+          }
+        });
+        
+        // Clear any previous audio chunks
+        audioChunks.current = [];
+        
+        // Set up MediaRecorder with optimal quality settings for speech
+        const options = {
+          mimeType: 'audio/webm;codecs=opus',
+          audioBitsPerSecond: 128000 // Set a consistent bitrate for better handling
+        };
+        
+        try {
+          recorder = new MediaRecorder(mediaStream, options);
+        } catch (error) {
+          console.warn("Preferred audio format not supported, using default format");
+          recorder = new MediaRecorder(mediaStream);
+        }
+        
+        // When data becomes available, store it for later sending
+        recorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.current.push(event.data);
+          }
+        };
+        
+        // Start recording, collecting data in larger chunks (15 seconds) for better processing
+        recorder.start(15000);
+        
+        // Set state to show we're recording
+        setIsListening(true);
+        if (onStart) onStart();
+        
+        // Store recorder for later stopping
+        recorderRef.current = recorder;
+        mediaStreamRef.current = mediaStream;
+        
+        console.log('Push-to-talk recording started');
+      } catch (error) {
+        console.error('Error starting push-to-talk recording:', error);
+        if (onError) onError(error);
+      }
+    };
+    
+    startRecording();
+  }, [onError, onStart]);
+  
   // Start listening function using push-to-talk model
   const startListening = useCallback(async () => {
     if (isListening) {
@@ -441,7 +511,7 @@ export function useWebSocketSpeechRecognition({
       console.error('WebSocket connection not ready');
       if (onError) onError(new Error('WebSocket connection not ready'));
     }
-  }, [isListening, microphoneAccessGranted, onError, onStart, requestMicrophoneAccess, initializeWebSocket, sessionId, userId]);
+  }, [isListening, microphoneAccessGranted, onError, requestMicrophoneAccess, initializeWebSocket, sessionId, userId, startPushToTalkRecording]);
   
   // Enhanced stop listening function for push-to-talk model
   const stopListening = useCallback(() => {
@@ -598,76 +668,6 @@ export function useWebSocketSpeechRecognition({
       cleanup();
     };
   }, [cleanup]);
-  
-  // Push-to-talk audio recording implementation 
-  const startPushToTalkRecording = useCallback(() => {
-    console.log('Starting push-to-talk recording mode');
-    
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      console.error('Media devices API not supported');
-      if (onError) onError(new Error('Browser does not support media devices API'));
-      return;
-    }
-    
-    let mediaStream: MediaStream | null = null;
-    let recorder: MediaRecorder | null = null;
-    
-    const startRecording = async () => {
-      try {
-        // Get microphone stream with audio constraints optimized for speech
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-            channelCount: 1, // Mono for better speech recognition
-            sampleRate: 44100, // Higher sample rate for better quality
-          }
-        });
-        
-        // Clear any previous audio chunks
-        audioChunks.current = [];
-        
-        // Set up MediaRecorder with optimal quality settings for speech
-        const options = {
-          mimeType: 'audio/webm;codecs=opus',
-          audioBitsPerSecond: 128000 // Set a consistent bitrate for better handling
-        };
-        
-        try {
-          recorder = new MediaRecorder(mediaStream, options);
-        } catch (error) {
-          console.warn("Preferred audio format not supported, using default format");
-          recorder = new MediaRecorder(mediaStream);
-        }
-        
-        // When data becomes available, store it for later sending
-        recorder.ondataavailable = (event) => {
-          if (event.data.size > 0) {
-            audioChunks.current.push(event.data);
-          }
-        };
-        
-        // Start recording, collecting data in larger chunks (15 seconds) for better processing
-        recorder.start(15000);
-        
-        // Set state to show we're recording
-        setIsListening(true);
-        if (onStart) onStart();
-        
-        // Store recorder for later stopping
-        recorderRef.current = recorder;
-        mediaStreamRef.current = mediaStream;
-        
-        console.log('Push-to-talk recording started');
-      } catch (error) {
-        console.error('Error starting push-to-talk recording:', error);
-        if (onError) onError(error);
-      }
-    };
-    
-    startRecording();
-  }, [onError, onStart]);
   
   // Original continuous streaming implementation (kept for reference)
   const processAudio = useCallback(() => {
