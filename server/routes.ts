@@ -772,6 +772,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           "Thanks for watching and don't forget to like and subscribe.",
                           "Thank you for watching and don't forget to like and subscribe!",
                           "Thank you for watching and don't forget to like and subscribe.",
+                          // Common short phrases that should only be included if they're part of longer speech
+                          "Thank you.",
+                          "Thank you very much.",
+                          "Thanks.",
+                          "You're welcome.",
                           // The following are added to filter out potential prompt leakage
                           "Student speaking English on academic topics.",
                           "Transcribe the actual speech only.",

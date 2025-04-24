@@ -440,8 +440,8 @@ export function useWebSocketSpeechRecognition({
     let pauseBetweenChunks = false;
     let silenceStartTime: number | null = null;
     let lastAudioLevel = 0;
-    const SILENCE_THRESHOLD = 15; // Silence detection threshold
-    const PAUSE_DURATION_MS = 1500; // Pause duration in ms to consider a natural speech break
+    const SILENCE_THRESHOLD = 8; // Silence detection threshold - lowered to be less sensitive
+    const PAUSE_DURATION_MS = 3000; // Pause duration in ms to consider a natural speech break - increased from 1500ms to 3000ms
     
     const startRecording = async () => {
       try {
@@ -603,7 +603,8 @@ export function useWebSocketSpeechRecognition({
         // Set up process for handling speech data and detecting pauses
         audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
         
-        // Add audio processing to detect natural pauses in speech
+        // Add audio processing for audio level monitoring only
+        // Removed natural pause detection as it was causing excessive chunking
         audioProcessor.onaudioprocess = (e) => {
           const input = e.inputBuffer.getChannelData(0);
           let sum = 0;
@@ -615,34 +616,13 @@ export function useWebSocketSpeechRecognition({
           const rms = Math.sqrt(sum / input.length);
           const audioLevel = rms * 100;
           
-          // Check for silence to detect natural speech pauses
-          if (audioLevel < SILENCE_THRESHOLD) {
-            // Start tracking silence if we weren't already
-            if (silenceStartTime === null) {
-              silenceStartTime = Date.now();
-            } else if (Date.now() - silenceStartTime > PAUSE_DURATION_MS && recorder && recorder.state === 'recording' && !pauseBetweenChunks) {
-              // If silence has continued long enough, consider it a natural pause
-              console.log(`Natural pause detected after ${(Date.now() - silenceStartTime) / 1000}s of silence`);
-              pauseBetweenChunks = true;
-              
-              // Request data now to get what we have so far - this will trigger ondataavailable
-              recorder.requestData();
-              
-              // Reset for next segment
-              silenceStartTime = null;
-              
-              // Brief pause to create a clear boundary between speech segments
-              setTimeout(() => {
-                pauseBetweenChunks = false;
-              }, 100);
-            }
-          } else {
-            // Reset silence timer if sound is detected
-            silenceStartTime = null;
-          }
-          
           // Store the current audio level for reference
           lastAudioLevel = audioLevel;
+          
+          // Only log periodic audio levels for debugging (every ~5 seconds)
+          if (Math.random() < 0.01) {
+            console.log(`Current audio level: ${audioLevel.toFixed(2)}`);
+          }
         };
         
         source.connect(audioProcessor);
