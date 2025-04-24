@@ -95,7 +95,7 @@ export function useWebSocketSpeechRecognition({
     }
   }, [onError]);
   
-  // Initialize WebSocket connection
+  // Initialize WebSocket connection with better error handling and reconnection
   const initializeWebSocket = useCallback(() => {
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
       return; // Already connected or connecting
@@ -106,7 +106,34 @@ export function useWebSocketSpeechRecognition({
     const wsUrl = `${protocol}//${window.location.host}/ws/speech`;
     
     console.log(`Connecting to WebSocket speech service at ${wsUrl}`);
+    
+    // Create WebSocket with automatic reconnection capability
     const ws = new WebSocket(wsUrl);
+    
+    // Setup ping-pong for keeping connection alive
+    let pingInterval: NodeJS.Timeout | null = null;
+    
+    // Helper to setup ping interval
+    const setupPingInterval = () => {
+      // Clear any existing interval
+      if (pingInterval) {
+        clearInterval(pingInterval);
+      }
+      
+      // Setup new ping interval - send ping every 20 seconds
+      pingInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          try {
+            // Send a ping message to keep connection alive
+            ws.send(JSON.stringify({ type: 'ping' }));
+            console.log("Sent ping to keep WebSocket alive");
+          } catch (e) {
+            console.error("Error sending ping:", e);
+          }
+        }
+      }, 20000);
+    };
+    
     wsRef.current = ws;
     
     // Make WebSocket available globally for development
@@ -118,6 +145,12 @@ export function useWebSocketSpeechRecognition({
       setTranscript(text);
       if (onResult) onResult(text);
     };
+    
+    // Setup ping interval on connection
+    ws.addEventListener('open', () => {
+      console.log('WebSocket connection established');
+      setupPingInterval();
+    });
     
     // Set up event handlers
     ws.onopen = () => {

@@ -588,10 +588,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Set up WebSocket server for reliable speech recognition
   const speechClients: SpeechClient[] = [];
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws/speech' });
+  const wss = new WebSocketServer({ 
+    server: httpServer, 
+    path: '/ws/speech',
+    perMessageDeflate: {
+      zlibDeflateOptions: {
+        // See zlib defaults.
+        chunkSize: 1024,
+        memLevel: 7,
+        level: 3
+      },
+      zlibInflateOptions: {
+        chunkSize: 10 * 1024
+      },
+      // Other options settable:
+      clientNoContextTakeover: true, // Defaults to negotiated value.
+      serverNoContextTakeover: true, // Defaults to negotiated value.
+      serverMaxWindowBits: 10, // Defaults to negotiated value.
+      // Below options specified as default values.
+      concurrencyLimit: 10, // Limits zlib concurrency for perf.
+      threshold: 1024 // Size (in bytes) below which messages should not be compressed.
+    }
+  });
+
+  // Setup heartbeat interval to detect broken connections
+  function heartbeat(this: any) {
+    this.isAlive = true;
+  }
+  
+  const interval = setInterval(function ping() {
+    wss.clients.forEach(function each(ws: any) {
+      if (ws.isAlive === false) {
+        console.log("Terminating inactive WebSocket connection");
+        return ws.terminate();
+      }
+      
+      ws.isAlive = false;
+      ws.ping();
+    });
+  }, 30000);
+  
+  wss.on('close', function close() {
+    clearInterval(interval);
+  });
 
   wss.on('connection', (ws: WebSocket) => {
     console.log('New speech recognition client connected');
+    
+    // Setup heartbeat mechanism
+    (ws as any).isAlive = true;
+    ws.on('pong', heartbeat);
     
     // Add client to our tracked clients
     const client: SpeechClient = {
