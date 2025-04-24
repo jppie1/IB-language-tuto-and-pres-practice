@@ -69,8 +69,10 @@ export function useWebSocketSpeechRecognition({
   const transcriptParts = useRef<string[]>([]);
   const forcedReconnect = useRef<boolean>(false);
   
-  // Audio buffer refs for push-to-talk model
+  // Audio recording refs for push-to-talk model
   const audioChunks = useRef<Blob[]>([]);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   
   // Browser support check
   const [browserSupport, setBrowserSupport] = useState<boolean>(true);
@@ -399,9 +401,12 @@ export function useWebSocketSpeechRecognition({
     };
   }, [isListening, onError, onResult, sessionId, userId]);
   
-  // Start listening function
+  // Start listening function using push-to-talk model
   const startListening = useCallback(async () => {
-    if (isListening) return; // Already listening
+    if (isListening) {
+      console.log('Already recording audio');
+      return;
+    }
     
     // Check microphone access
     if (microphoneAccessGranted === null || microphoneAccessGranted === false) {
@@ -421,39 +426,115 @@ export function useWebSocketSpeechRecognition({
     }
     
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      setIsListening(true);
-      if (onStart) onStart();
-      
-      // Send start command
+      // Notify the server that we're starting to listen
       wsRef.current.send(JSON.stringify({
         type: 'start',
         sessionId,
         userId
       }));
       
-      console.log('Speech recognition started');
+      // Start the push-to-talk recording
+      startPushToTalkRecording();
+      
+      console.log('Push-to-talk recording started');
     } else {
       console.error('WebSocket connection not ready');
       if (onError) onError(new Error('WebSocket connection not ready'));
     }
   }, [isListening, microphoneAccessGranted, onError, onStart, requestMicrophoneAccess, initializeWebSocket, sessionId, userId]);
   
-  // Stop listening function
+  // Enhanced stop listening function for push-to-talk model
   const stopListening = useCallback(() => {
-    if (!isListening) return; // Not listening
+    console.log('Stopping push-to-talk recording...');
     
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      // Send stop command
-      wsRef.current.send(JSON.stringify({
-        type: 'stop',
-        sessionId
-      }));
+    if (!isListening) {
+      console.log('Speech recognition is not active');
+      return;
     }
     
+    // Stop the media recorder if it exists
+    if (recorderRef.current) {
+      try {
+        // First request data to get what we have so far
+        if (recorderRef.current.state === 'recording') {
+          recorderRef.current.requestData();
+          
+          // Then stop the recorder
+          recorderRef.current.stop();
+          console.log('MediaRecorder stopped');
+        }
+      } catch (error) {
+        console.error('Error stopping MediaRecorder:', error);
+      }
+    }
+    
+    // Stop and release the media stream if it exists
+    if (mediaStreamRef.current) {
+      try {
+        const tracks = mediaStreamRef.current.getTracks();
+        tracks.forEach(track => {
+          track.stop();
+        });
+        console.log('Media stream tracks stopped');
+      } catch (error) {
+        console.error('Error stopping media stream tracks:', error);
+      }
+    }
+    
+    // Send collected audio chunks to the server for processing
+    if (audioChunks.current.length > 0 && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      console.log(`Processing ${audioChunks.current.length} audio chunks...`);
+      
+      // Combine all audio chunks into a single blob
+      const audioBlob = new Blob(audioChunks.current, { type: 'audio/webm;codecs=opus' });
+      
+      // Convert blob to base64
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        try {
+          const base64Audio = (reader.result as string).split(',')[1];
+          
+          // Send the audio data to the server
+          wsRef.current?.send(JSON.stringify({
+            type: 'audio',
+            audioData: base64Audio,
+            audioFormat: 'webm', // Default format for simplicity
+            sessionId,
+            userId,
+            finalized: true // Mark as final so it gets processed immediately
+          }));
+          
+          console.log(`Sent final combined audio (${(audioBlob.size / 1024).toFixed(1)} KB)`);
+        } catch (err) {
+          console.error("Error sending final audio data:", err);
+        } finally {
+          // Clear the audio chunks after sending
+          audioChunks.current = [];
+        }
+      };
+      reader.readAsDataURL(audioBlob);
+    } else {
+      console.log('No audio chunks to process or WebSocket not available');
+      
+      // Still send stop command to let server know we're done
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({
+          type: 'stop',
+          sessionId
+        }));
+      }
+    }
+    
+    // Update state
     setIsListening(false);
+    
+    // Reset refs
+    recorderRef.current = null;
+    mediaStreamRef.current = null;
+    
     if (onEnd) onEnd();
     console.log('Speech recognition stopped');
-  }, [isListening, onEnd, sessionId]);
+  }, [isListening, onEnd, sessionId, userId]);
   
   // Reset transcript function
   const resetTranscript = useCallback(() => {
@@ -518,7 +599,77 @@ export function useWebSocketSpeechRecognition({
     };
   }, [cleanup]);
   
-  // Process real microphone audio data
+  // Push-to-talk audio recording implementation 
+  const startPushToTalkRecording = useCallback(() => {
+    console.log('Starting push-to-talk recording mode');
+    
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      console.error('Media devices API not supported');
+      if (onError) onError(new Error('Browser does not support media devices API'));
+      return;
+    }
+    
+    let mediaStream: MediaStream | null = null;
+    let recorder: MediaRecorder | null = null;
+    
+    const startRecording = async () => {
+      try {
+        // Get microphone stream with audio constraints optimized for speech
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1, // Mono for better speech recognition
+            sampleRate: 44100, // Higher sample rate for better quality
+          }
+        });
+        
+        // Clear any previous audio chunks
+        audioChunks.current = [];
+        
+        // Set up MediaRecorder with optimal quality settings for speech
+        const options = {
+          mimeType: 'audio/webm;codecs=opus',
+          audioBitsPerSecond: 128000 // Set a consistent bitrate for better handling
+        };
+        
+        try {
+          recorder = new MediaRecorder(mediaStream, options);
+        } catch (error) {
+          console.warn("Preferred audio format not supported, using default format");
+          recorder = new MediaRecorder(mediaStream);
+        }
+        
+        // When data becomes available, store it for later sending
+        recorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.current.push(event.data);
+          }
+        };
+        
+        // Start recording, collecting data in larger chunks (15 seconds) for better processing
+        recorder.start(15000);
+        
+        // Set state to show we're recording
+        setIsListening(true);
+        if (onStart) onStart();
+        
+        // Store recorder for later stopping
+        recorderRef.current = recorder;
+        mediaStreamRef.current = mediaStream;
+        
+        console.log('Push-to-talk recording started');
+      } catch (error) {
+        console.error('Error starting push-to-talk recording:', error);
+        if (onError) onError(error);
+      }
+    };
+    
+    startRecording();
+  }, [onError, onStart]);
+  
+  // Original continuous streaming implementation (kept for reference)
   const processAudio = useCallback(() => {
     if (!isListening) return;
     
