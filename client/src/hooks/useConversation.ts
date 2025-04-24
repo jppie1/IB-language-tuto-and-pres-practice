@@ -107,20 +107,11 @@ export function useConversation() {
         // Store the transcript in a global variable for easy access
         (window as any)._lastFullTranscript = result;
         
-        // Also update our local state
+        // Update our local state
         setTranscript(result);
         
-        // Auto-process lengthy responses if they reach a certain threshold
-        // This helps create a more natural conversation flow
-        if (result.length > 100 && isListening && !isProcessing) {
-          console.log("Detected lengthy response, auto-processing...");
-          // Use a timeout to avoid interrupting the user mid-sentence
-          setTimeout(() => {
-            if (isListening && !isProcessing) {
-              stopRecording();
-            }
-          }, 1000);
-        }
+        // We've removed auto-processing based on length
+        // to give the user full control via the start/stop buttons
       }
     },
     sessionId: session?.id,
