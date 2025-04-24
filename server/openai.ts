@@ -69,13 +69,15 @@ class OpenAIService {
         console.log("MP3 conversion completed successfully with auto-detected format");
         
         // Now use the converted file for transcription with improved options
+        // Important: Changed prompt approach to avoid having the prompt text appear in transcriptions
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
           temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
-          prompt: "This is a conversation with a student speaking about academic topics. The student may discuss education, culture, technology, or other topics related to the IB English B curriculum."
+          // Using a minimal prompt to avoid influencing the transcription content
+          prompt: "Transcribe exactly what is being said without adding any context text."
         });
         
         console.log("Transcription with MP3 succeeded");
@@ -171,7 +173,8 @@ class OpenAIService {
         language: "en", // Default to English
         response_format: "text",
         temperature: 0.0, // Use lowest temperature for more accurate transcriptions
-        prompt: "This is a conversation with a student speaking about academic topics. The student may discuss education, culture, technology, or other topics related to the IB English B curriculum."
+        // Using a minimal prompt to avoid influencing the transcription content
+        prompt: "Transcribe exactly what is being said without adding any context text."
       });
       
       // Handle different response formats

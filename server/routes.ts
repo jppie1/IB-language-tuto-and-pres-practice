@@ -721,7 +721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     // If we've received a finalized chunk and we have enough data accumulated, process it
                     // Or if we have a significant amount of audio data (8 chunks), process it regardless
                     // This helps capture longer phrases without waiting for finalization
-                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 8) { // Increased from 5 to 8 chunks
+                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 10) { // Increased from 8 to 10 chunks for better audio capture
                       console.log(`Processing ${client.audioChunks.length} audio chunks with Whisper API`);
                       
                       // Save the audio format being sent by checking if the client sent it
@@ -744,7 +744,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           "Thanks for watching and don't forget to like and subscribe!",
                           "Thanks for watching and don't forget to like and subscribe.",
                           "Thank you for watching and don't forget to like and subscribe!",
-                          "Thank you for watching and don't forget to like and subscribe."
+                          "Thank you for watching and don't forget to like and subscribe.",
+                          // The following are added to filter out potential prompt leakage
+                          "Student speaking English on academic topics.",
+                          "Transcribe the actual speech only.",
+                          "This is a conversation with a student speaking about academic topics.",
+                          "The student may discuss education, culture, technology, or other topics related to the IB English B curriculum.",
+                          "Student speaking English on academic topics.",
+                          "Transcribe the actual speech only.",
+                          "Transcribe exactly what is being said without adding any context text."
                         ];
                         
                         // Remove these phrases if they're standalone or at the beginning/end
