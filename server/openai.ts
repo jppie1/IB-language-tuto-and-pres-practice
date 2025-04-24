@@ -68,12 +68,14 @@ class OpenAIService {
         await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 44100 -c:a libmp3lame -b:a 192k ${convertedTempFilePath}`);
         console.log("MP3 conversion completed successfully with auto-detected format");
         
-        // Now use the converted file for transcription
+        // Now use the converted file for transcription with improved options
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
+          temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
+          prompt: "This is a conversation with a student speaking about academic topics. The student may discuss education, culture, technology, or other topics related to the IB English B curriculum."
         });
         
         console.log("Transcription with MP3 succeeded");
@@ -168,6 +170,8 @@ class OpenAIService {
         model: WHISPER_MODEL,
         language: "en", // Default to English
         response_format: "text",
+        temperature: 0.0, // Use lowest temperature for more accurate transcriptions
+        prompt: "This is a conversation with a student speaking about academic topics. The student may discuss education, culture, technology, or other topics related to the IB English B curriculum."
       });
       
       // Handle different response formats
