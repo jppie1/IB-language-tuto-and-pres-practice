@@ -719,9 +719,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     client.audioChunks.push(audioBuffer);
                     
                     // If we've received a finalized chunk and we have enough data accumulated, process it
-                    // Or if we have a significant amount of audio data (30 chunks), process it regardless
+                    // Or if we have a significant amount of audio data (50 chunks), process it regardless
                     // Using a larger chunk size dramatically improves transcription of longer sentences and complete thoughts
-                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 30) { // Increased from 20 to 30 chunks for much better transcription of complete sentences
+                    if ((data.finalized && client.audioChunks.length >= 2) || client.audioChunks.length >= 50) { // Increased from 30 to 50 chunks for even better transcription of longer responses
                       console.log(`Processing ${client.audioChunks.length} audio chunks with Whisper API`);
                       
                       // Save the audio format being sent by checking if the client sent it
@@ -772,17 +772,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           "Thanks for watching and don't forget to like and subscribe.",
                           "Thank you for watching and don't forget to like and subscribe!",
                           "Thank you for watching and don't forget to like and subscribe.",
-                          // Common short phrases that should only be included if they're part of longer speech
-                          "Thank you.",
-                          "Thank you very much.",
-                          "Thanks.",
-                          "You're welcome.",
                           // The following are added to filter out potential prompt leakage
                           "Student speaking English on academic topics.",
                           "Transcribe the actual speech only.",
                           "This is a conversation with a student speaking about academic topics.",
                           "The student may discuss education, culture, technology, or other topics related to the IB English B curriculum.",
                           "Transcribe exactly what is being said without adding any context text."
+                          // Removed filtering of common short phrases as they may be legitimate parts of responses
                         ];
                         
                         // Remove these phrases if they're standalone or at the beginning/end
