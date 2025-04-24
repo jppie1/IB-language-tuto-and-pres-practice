@@ -122,6 +122,7 @@ export default function Home() {
               onShowTranscript={conversation.showTranscript}
               onShowFeedback={conversation.showTranscriptFeedback}
               onAllowMicrophone={() => conversation.requestMicrophoneAccess()}
+              onRecoverFromStuck={conversation.recoverFromStuckState}
             />
           )}
           
