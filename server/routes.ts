@@ -693,7 +693,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
                         const commonFalsePositives = [
                           "Thanks for watching!",
                           "Thank you for watching!",
-                          "Thanks for watching."
+                          "Thanks for watching.",
+                          "Thank you for watching.",
+                          "Thanks for watching and don't forget to like and subscribe!",
+                          "Thanks for watching and don't forget to like and subscribe.",
+                          "Thank you for watching and don't forget to like and subscribe!",
+                          "Thank you for watching and don't forget to like and subscribe."
                         ];
                         
                         // Remove these phrases if they're standalone or at the beginning/end

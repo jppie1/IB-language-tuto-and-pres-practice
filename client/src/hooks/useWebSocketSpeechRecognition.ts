@@ -157,7 +157,21 @@ export function useWebSocketSpeechRecognition({
               // Only add if the text is not empty and not just "you"
               console.log("WebSocket speech recognition result:", data.text);
               
-              if (data.text && data.text.trim() && !/^you\s*$/i.test(data.text.trim())) {
+              // Filter out common false positives like "Thanks for watching" and empty/you-only texts
+              const commonFalsePositives = [
+                "Thanks for watching",
+                "Thank you for watching",
+                "don't forget to like and subscribe"
+              ];
+              
+              const trimmedText = data.text.trim();
+              const isCommonFalsePositive = commonFalsePositives.some(phrase => 
+                trimmedText.toLowerCase().includes(phrase.toLowerCase())
+              );
+              
+              if (trimmedText && 
+                  !/^you\s*$/i.test(trimmedText) && 
+                  !isCommonFalsePositive) {
                 setTranscript(prevTranscript => {
                   // Combine with previous transcript without duplication
                   const newText = data.text.trim();
@@ -178,7 +192,11 @@ export function useWebSocketSpeechRecognition({
                   return updatedTranscript;
                 });
               } else {
-                console.log("Ignoring empty or simple 'you' transcript");
+                if (isCommonFalsePositive) {
+                  console.log("Filtered out false positive:", trimmedText);
+                } else {
+                  console.log("Ignoring empty or simple 'you' transcript");
+                }
               }
             }
             break;
