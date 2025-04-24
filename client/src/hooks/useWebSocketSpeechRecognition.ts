@@ -39,6 +39,16 @@ interface UseWebSocketSpeechRecognitionReturn {
  * A hook that provides a more reliable speech recognition service using WebSockets
  * instead of the browser's inconsistent SpeechRecognition API
  */
+/**
+ * A hook that provides a reliable push-to-talk speech recognition service using WebSockets
+ * with OpenAI's Whisper API for better accuracy compared to browser's SpeechRecognition
+ * 
+ * This implementation uses a more reliable approach:
+ * 1. User explicitly starts recording with push-to-talk
+ * 2. Audio is collected in larger chunks for more accurate transcription
+ * 3. When user stops recording, final audio is processed
+ * 4. Clear feedback is provided during each state
+ */
 export function useWebSocketSpeechRecognition({
   onResult,
   onEnd,
@@ -57,6 +67,10 @@ export function useWebSocketSpeechRecognition({
   const reconnectAttempts = useRef<number>(0);
   const reconnectTimer = useRef<NodeJS.Timeout | null>(null);
   const transcriptParts = useRef<string[]>([]);
+  const forcedReconnect = useRef<boolean>(false);
+  
+  // Audio buffer refs for push-to-talk model
+  const audioChunks = useRef<Blob[]>([]);
   
   // Browser support check
   const [browserSupport, setBrowserSupport] = useState<boolean>(true);

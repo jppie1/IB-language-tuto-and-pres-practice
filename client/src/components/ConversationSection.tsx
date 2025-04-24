@@ -228,45 +228,93 @@ export default function ConversationSection({
                 <h3 className="text-lg font-semibold text-primary-700">Conversation Controls</h3>
               </div>
               
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                {/* Primary Action Button (Start/Stop Speaking) */}
-                <div className="w-full sm:w-auto">
-                  {!isRecording ? (
-                    <Button
-                      id="startSpeakingBtn"
-                      onClick={() => {
-                        // Add a reliable timer element to the DOM
-                        const timerEl = document.getElementById('conversationTimer');
-                        if (timerEl) {
-                          // Add special attribute to track timer status
-                          timerEl.setAttribute('data-timer-active', 'true');
-                          // Also add a CSS class to make it more visible
-                          timerEl.classList.add('text-primary-600', 'font-bold');
-                        }
-                        
-                        // Call the original handler
-                        onStartSpeaking();
-                      }}
-                      className="w-full py-6 px-8 text-xl font-bold rounded-lg shadow-lg bg-green-600 hover:bg-green-700 text-white border-2 border-green-400 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-200 transform hover:scale-105"
-                      disabled={isProcessing}
-                    >
-                      <div className="flex items-center justify-center">
-                        <Mic className="h-6 w-6 mr-3 text-white" />
-                        <span className="text-white">START SPEAKING</span>
+              <div className="flex flex-col items-center justify-center gap-6">
+                {/* Updated Push-to-Talk Interface */}
+                <div className="w-full max-w-md">
+                  {/* State-based instruction message */}
+                  <div className="bg-gray-50 p-3 mb-4 rounded-lg border border-gray-200 text-center">
+                    {isProcessing ? (
+                      <p className="font-medium text-blue-700">
+                        Processing your response... please wait
+                      </p>
+                    ) : isRecording ? (
+                      <p className="font-medium text-red-600">
+                        Speaking now... click DONE when you've finished your answer
+                      </p>
+                    ) : (
+                      <p className="font-medium text-green-700">
+                        Click RECORD ANSWER when you're ready to respond to the teacher
+                      </p>
+                    )}
+                  </div>
+                  
+                  {/* Push-to-Talk Control Button */}
+                  <div className="flex justify-center mb-2">
+                    {!isRecording ? (
+                      <button
+                        id="recordAnswerBtn"
+                        onClick={() => {
+                          // Add a reliable timer element to the DOM
+                          const timerEl = document.getElementById('conversationTimer');
+                          if (timerEl) {
+                            // Add special attribute to track timer status
+                            timerEl.setAttribute('data-timer-active', 'true');
+                            // Also add a CSS class to make it more visible
+                            timerEl.classList.add('text-primary-600', 'font-bold');
+                          }
+                          
+                          // Call the original handler
+                          onStartSpeaking();
+                        }}
+                        disabled={isProcessing}
+                        className={`
+                          w-full py-8 px-6 rounded-full font-bold text-2xl
+                          flex flex-col items-center justify-center shadow-lg
+                          transition-all duration-300 transform hover:scale-105
+                          ${isProcessing 
+                            ? 'bg-gray-300 text-gray-600 cursor-not-allowed' 
+                            : 'bg-gradient-to-r from-green-500 to-green-600 text-white border-4 border-green-300 hover:from-green-600 hover:to-green-700 focus:outline-none focus:ring-4 focus:ring-green-300'
+                          }
+                        `}
+                      >
+                        <Mic className="h-10 w-10 mb-2" />
+                        <span>RECORD ANSWER</span>
+                      </button>
+                    ) : (
+                      <button
+                        id="doneBtn" 
+                        onClick={onStopSpeaking}
+                        className="
+                          w-full py-8 px-6 rounded-full font-bold text-2xl
+                          bg-gradient-to-r from-red-500 to-red-600 text-white
+                          border-4 border-red-300 hover:from-red-600 hover:to-red-700
+                          flex flex-col items-center justify-center shadow-lg
+                          transition-all duration-300 transform hover:scale-105
+                          focus:outline-none focus:ring-4 focus:ring-red-300
+                        "
+                      >
+                        <Square className="h-10 w-10 mb-2" />
+                        <span>DONE</span>
+                      </button>
+                    )}
+                  </div>
+                  
+                  {/* Processing Indicator */}
+                  {isProcessing && (
+                    <div className="flex flex-col items-center justify-center mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <div className="flex items-center mb-2">
+                        <div className="animate-spin h-5 w-5 border-4 border-blue-500 rounded-full border-t-transparent mr-3"></div>
+                        <span className="text-blue-700 font-medium">Processing your answer...</span>
                       </div>
-                    </Button>
-                  ) : (
-                    <Button
-                      id="stopSpeakingBtn"
-                      onClick={onStopSpeaking}
-                      variant="destructive"
-                      className="w-full py-6 px-8 text-xl font-bold rounded-lg shadow-lg bg-red-600 hover:bg-red-700 text-white border-2 border-red-400 transition-all duration-200 transform hover:scale-105"
-                    >
-                      <div className="flex items-center justify-center">
-                        <Square className="h-6 w-6 mr-3 text-white" />
-                        <span className="text-white">STOP RECORDING</span>
-                      </div>
-                    </Button>
+                      {onRecoverFromStuck && (
+                        <button 
+                          onClick={onRecoverFromStuck}
+                          className="mt-2 px-4 py-2 text-sm bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-md border border-amber-300"
+                        >
+                          Click if stuck in processing
+                        </button>
+                      )}
+                    </div>
                   )}
                   
                   {/* Text input as an alternative */}
