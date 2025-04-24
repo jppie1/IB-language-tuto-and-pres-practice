@@ -117,8 +117,17 @@ export function useWebSocketSpeechRecognition({
   
   // Initialize WebSocket connection with better error handling and reconnection
   const initializeWebSocket = useCallback(() => {
-    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
-      return; // Already connected or connecting
+    // Force close any existing connection that might be stale
+    if (wsRef.current) {
+      if (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING) {
+        try {
+          console.log("Closing existing WebSocket connection before initializing a new one");
+          wsRef.current.close();
+        } catch (e) {
+          console.error("Error closing existing WebSocket:", e);
+        }
+      }
+      wsRef.current = null;
     }
     
     // Create WebSocket connection
@@ -140,7 +149,7 @@ export function useWebSocketSpeechRecognition({
         window.wsPingInterval = null;
       }
       
-      // Setup new ping interval - send ping every 20 seconds
+      // Setup new ping interval - send ping every 10 seconds (reduced from 20)
       window.wsPingInterval = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
           try {
@@ -149,9 +158,21 @@ export function useWebSocketSpeechRecognition({
             console.log("Sent ping to keep WebSocket alive");
           } catch (e) {
             console.error("Error sending ping:", e);
+            
+            // If we can't ping, try to reconnect immediately
+            if (wsRef.current === ws) {
+              console.log("Failed to ping, forcing reconnection...");
+              ws.close();
+            }
+          }
+        } else if (ws.readyState !== WebSocket.CONNECTING) {
+          // If the WebSocket is not open or connecting, try to reconnect
+          console.log("WebSocket not open during ping check, reconnecting...");
+          if (wsRef.current === ws) {
+            initializeWebSocket();
           }
         }
-      }, 20000);
+      }, 10000);
     };
     
     wsRef.current = ws;
@@ -291,17 +312,25 @@ export function useWebSocketSpeechRecognition({
     
     ws.onclose = (event) => {
       console.log(`WebSocket connection closed: ${event.code} ${event.reason}`);
-      wsRef.current = null;
       
-      if (isListening) {
-        // Attempt to reconnect if we were actively listening
+      // Mark as null only if this is still our current WebSocket
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+      
+      // Always attempt to reconnect if we were actively listening
+      // or if the connection was closed unexpectedly (code 1006)
+      if (isListening || event.code === 1006) {
         reconnectAttempts.current++;
         
-        const delay = Math.min(1000 * Math.pow(1.5, reconnectAttempts.current), 30000);
+        // Use faster reconnect on unexplained closures
+        const baseDelay = event.code === 1006 ? 500 : 1000;
+        const delay = Math.min(baseDelay * Math.pow(1.3, reconnectAttempts.current), 10000);
         console.log(`Attempting to reconnect in ${delay}ms (attempt ${reconnectAttempts.current})`);
         
         reconnectTimer.current = setTimeout(() => {
-          if (isListening) {
+          console.log("Executing scheduled reconnection...");
+          if (isListening || !wsRef.current) {
             initializeWebSocket();
           }
         }, delay);
@@ -440,8 +469,8 @@ export function useWebSocketSpeechRecognition({
     let pauseBetweenChunks = false;
     let silenceStartTime: number | null = null;
     let lastAudioLevel = 0;
-    const SILENCE_THRESHOLD = 8; // Silence detection threshold - lowered to be less sensitive
-    const PAUSE_DURATION_MS = 3000; // Pause duration in ms to consider a natural speech break - increased from 1500ms to 3000ms
+    const SILENCE_THRESHOLD = 5; // Silence detection threshold - further lowered to be even less sensitive
+    const PAUSE_DURATION_MS = 3500; // Pause duration in ms to consider a natural speech break - increased to give more time
     
     const startRecording = async () => {
       try {
@@ -548,8 +577,8 @@ export function useWebSocketSpeechRecognition({
                   const avg = sum / sampleSize;
                   
                   // Dynamic range and intensity thresholds for detecting speech with increased sensitivity
-                  const dynamicRangeThreshold = 20; // Lowered from 30 to capture quieter speech
-                  const avgThreshold = 8; // Minimum average amplitude to consider as speech
+                  const dynamicRangeThreshold = 15; // Further lowered from 20 to capture even quieter speech
+                  const avgThreshold = 5; // Minimum average amplitude lowered to better detect soft speech
                   
                   // Check both dynamic range and average intensity
                   hasAudioContent = dynamicRange > dynamicRangeThreshold || avg > avgThreshold;
