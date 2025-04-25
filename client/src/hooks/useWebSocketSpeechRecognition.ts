@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Add global access to WebSocket for development purposes
+// Add global access to WebSocket and recovery mechanisms
 declare global {
   interface Window {
     speechRecognitionWS?: WebSocket;
     setTranscriptFromTextInput?: (text: string) => void;
     wsPingInterval?: NodeJS.Timeout | null;
+    _autoRecoveryTimer?: NodeJS.Timeout | null;
+    _wsReconnectAttempts?: number;
+    _lastMessageTimestamp?: number; // Track when last successful message was received
+    _processingTimeout?: NodeJS.Timeout | null; // Timeout for automated recovery
+    _isRecovering?: boolean; // Flag to prevent multiple recovery attempts
   }
+}
+
+// Initialize global state if not already set
+if (typeof window !== 'undefined') {
+  window._wsReconnectAttempts = window._wsReconnectAttempts || 0;
+  window._lastMessageTimestamp = window._lastMessageTimestamp || 0;
+  window._isRecovering = window._isRecovering || false;
 }
 
 /**

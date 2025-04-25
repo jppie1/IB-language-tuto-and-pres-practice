@@ -361,21 +361,78 @@ export default function ConversationSection({
                     )}
                   </div>
                   
-                  {/* Processing Indicator */}
+                  {/* Processing Indicator with Auto-Recovery */}
                   {isProcessing && (
-                    <div className="flex flex-col items-center justify-center mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <div className="flex items-center mb-2">
-                        <div className="animate-spin h-5 w-5 border-4 border-blue-500 rounded-full border-t-transparent mr-3"></div>
-                        <span className="text-blue-700 font-medium">Processing your answer...</span>
+                    <div className="flex flex-col items-center justify-center mt-2 p-4 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-md">
+                      <div className="flex items-center mb-3">
+                        <div className="animate-spin h-6 w-6 border-4 border-blue-500 rounded-full border-t-transparent mr-3"></div>
+                        <span className="text-blue-700 font-medium text-lg">Processing your answer...</span>
                       </div>
+                      
+                      {/* Processing Timer - Auto-increments to show progress */}
+                      <div className="w-full bg-gray-200 rounded-full h-2.5 mb-3">
+                        <div className="bg-blue-600 h-2.5 rounded-full animate-pulse"></div>
+                      </div>
+                      
                       {onRecoverFromStuck && (
                         <button 
-                          onClick={onRecoverFromStuck}
-                          className="mt-2 px-4 py-2 text-sm bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-md border border-amber-300"
+                          id="recoverButton"
+                          onClick={() => {
+                            // Clear any auto-recovery timers
+                            if (window._autoRecoveryTimer) {
+                              clearTimeout(window._autoRecoveryTimer);
+                              window._autoRecoveryTimer = null;
+                            }
+                            
+                            // Call the recovery function
+                            onRecoverFromStuck();
+                          }}
+                          className="mt-3 px-6 py-3 text-base font-medium bg-amber-100 hover:bg-amber-200 
+                            text-amber-800 rounded-md border-2 border-amber-300 shadow-sm
+                            transition-all hover:scale-105 focus:outline-none focus:ring-2 focus:ring-amber-400"
                         >
-                          Click if stuck in processing
+                          <span className="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Click to Recover from Stuck Processing
+                          </span>
                         </button>
                       )}
+                      
+                      <p className="text-sm text-blue-600 mt-2">
+                        If no response appears after 15 seconds, click the recovery button
+                      </p>
+                      
+                      {/* Setup auto-recovery after 20 seconds if still processing */}
+                      <div className="hidden">
+                        {(() => {
+                          // Clear any existing timer when this renders
+                          if (window._autoRecoveryTimer) {
+                            clearTimeout(window._autoRecoveryTimer);
+                          }
+                          
+                          // Set up a new timer for auto-recovery
+                          window._autoRecoveryTimer = setTimeout(() => {
+                            if (isProcessing && onRecoverFromStuck) {
+                              console.log("Auto-triggering recovery from stuck processing state");
+                              
+                              // Find and flash the recovery button
+                              const recoverButton = document.getElementById('recoverButton');
+                              if (recoverButton) {
+                                recoverButton.classList.add('bg-amber-300');
+                                setTimeout(() => {
+                                  recoverButton.classList.remove('bg-amber-300');
+                                }, 200);
+                              }
+                              
+                              onRecoverFromStuck();
+                            }
+                          }, 20000); // Auto-recover after 20 seconds
+                          
+                          return null; // Doesn't render anything
+                        })()}
+                      </div>
                     </div>
                   )}
                   
