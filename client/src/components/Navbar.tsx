@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Loader2, User, LogOut, BookOpen } from "lucide-react";
+import { Loader2, User, LogOut, BookOpen, Mic } from "lucide-react";
 
 export function Navbar() {
   const { user, isLoading, logoutMutation } = useAuth();
@@ -33,6 +33,12 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-4">
+          <Link href="/simple">
+            <Button variant="outline" size="sm" className="mr-2">
+              <Mic className="mr-2 h-4 w-4" /> Simple Mode
+            </Button>
+          </Link>
+          
           {isLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           ) : user ? (

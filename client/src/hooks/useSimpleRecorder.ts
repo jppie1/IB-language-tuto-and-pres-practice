@@ -1,282 +1,201 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 
-interface UseSimpleRecorderOptions {
-  onResult?: (transcript: string) => void;
+interface UseSimpleRecorderProps {
+  onResult?: (text: string) => void;
   onProcessingStart?: () => void;
   onProcessingEnd?: () => void;
-  onError?: (error: any) => void;
+  onError?: (error: Error) => void;
   sessionId?: number;
 }
 
-interface UseSimpleRecorderReturn {
-  isRecording: boolean;
-  isProcessing: boolean;
-  startRecording: () => void;
-  stopRecording: () => void;
-  resetRecording: () => void;
-  errorMessage: string | null;
-  browserSupported: boolean;
-  micPermissionGranted: boolean | null;
-  requestMicrophoneAccess: () => Promise<boolean>;
-}
-
-/**
- * A simplified recorder hook that uses the MediaRecorder API to record audio
- * and uploads it as a complete file when finished for more reliable processing.
- */
 export function useSimpleRecorder({
   onResult,
   onProcessingStart,
   onProcessingEnd,
   onError,
   sessionId
-}: UseSimpleRecorderOptions = {}): UseSimpleRecorderReturn {
-  // State
-  const [isRecording, setIsRecording] = useState<boolean>(false);
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+}: UseSimpleRecorderProps = {}) {
+  const [isRecording, setIsRecording] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [browserSupported, setBrowserSupported] = useState<boolean>(true);
-  const [micPermissionGranted, setMicPermissionGranted] = useState<boolean | null>(null);
+  const [microphoneAccessGranted, setMicrophoneAccessGranted] = useState<boolean | null>(null);
   
-  // Refs
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
+  const mediaRecorder = useRef<MediaRecorder | null>(null);
+  const audioChunks = useRef<Blob[]>([]);
   
-  // Check browser support on mount
-  useEffect(() => {
-    const isSupported = !!(
-      navigator.mediaDevices &&
-      navigator.mediaDevices.getUserMedia &&
-      window.MediaRecorder
-    );
-    
-    setBrowserSupported(isSupported);
-    
-    if (!isSupported) {
-      setErrorMessage("Your browser doesn't support audio recording. Please try using Chrome or Firefox.");
-    }
-    
-    // Clean up on unmount
-    return () => {
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-      }
-      mediaRecorderRef.current = null;
-      mediaStreamRef.current = null;
-    };
-  }, []);
+  // Check if the browser supports the necessary APIs
+  const browserSupported = typeof window !== 'undefined' && 
+    'MediaRecorder' in window && 
+    'navigator' in window && 
+    'mediaDevices' in navigator && 
+    'getUserMedia' in navigator.mediaDevices;
   
-  // Request microphone access
-  const requestMicrophoneAccess = useCallback(async (): Promise<boolean> => {
+  // Function to request microphone access
+  const requestMicrophoneAccess = useCallback(async () => {
     if (!browserSupported) {
+      setErrorMessage('Your browser does not support recording.');
+      setMicrophoneAccessGranted(false);
       return false;
     }
     
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaStreamRef.current = stream;
-      setMicPermissionGranted(true);
+      stream.getTracks().forEach(track => track.stop()); // Stop the stream right away
+      setMicrophoneAccessGranted(true);
+      setErrorMessage(null);
       return true;
     } catch (error) {
-      console.error("Error accessing microphone:", error);
-      setMicPermissionGranted(false);
-      setErrorMessage("Microphone access denied. Please allow microphone access to use this feature.");
-      if (onError) onError(error);
+      console.error('Microphone access error:', error);
+      setErrorMessage('Microphone access denied. Please allow microphone access to use this feature.');
+      setMicrophoneAccessGranted(false);
+      
+      if (onError) {
+        onError(error instanceof Error ? error : new Error('Failed to access microphone'));
+      }
       return false;
     }
   }, [browserSupported, onError]);
   
-  // Start recording
+  // Check microphone access on mount
+  useEffect(() => {
+    // Only check if we haven't already determined microphone access
+    if (microphoneAccessGranted === null && browserSupported) {
+      requestMicrophoneAccess();
+    }
+  }, [microphoneAccessGranted, browserSupported, requestMicrophoneAccess]);
+  
+  // Start recording function
   const startRecording = useCallback(async () => {
-    // Clear previous error state
-    setErrorMessage(null);
-    
-    // Check if already recording
-    if (isRecording) {
-      console.log("Already recording, ignoring start request");
-      return;
-    }
-    
-    // Check browser support
     if (!browserSupported) {
-      setErrorMessage("Your browser doesn't support audio recording.");
+      setErrorMessage('Your browser does not support recording.');
+      if (onError) onError(new Error('Browser does not support recording'));
       return;
     }
     
-    // Check if we have microphone access
-    if (micPermissionGranted === false) {
-      console.log("Microphone permission was previously denied, requesting again");
-      const granted = await requestMicrophoneAccess();
-      if (!granted) return;
-    } else if (micPermissionGranted === null) {
-      console.log("No microphone permission state, requesting access");
+    // If we haven't checked microphone access yet or it was denied, request it
+    if (microphoneAccessGranted !== true) {
       const granted = await requestMicrophoneAccess();
       if (!granted) return;
     }
-    
-    // Ensure we have a media stream
-    if (!mediaStreamRef.current) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaStreamRef.current = stream;
-      } catch (error) {
-        console.error("Error accessing microphone:", error);
-        setErrorMessage("Could not access microphone. Please check permissions.");
-        if (onError) onError(error);
-        return;
-      }
-    }
-    
-    // Clear previous audio chunks
-    audioChunksRef.current = [];
     
     try {
-      // Create a new MediaRecorder instance
-      const recorder = new MediaRecorder(mediaStreamRef.current, {
-        mimeType: 'audio/webm;codecs=opus'
-      });
+      setErrorMessage(null);
+      audioChunks.current = [];
       
-      // Set up event handlers
-      recorder.ondataavailable = (event) => {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Configure MediaRecorder with better audio quality
+      const options = { 
+        mimeType: 'audio/webm',
+        audioBitsPerSecond: 128000 // Higher bit rate for better quality
+      };
+      
+      mediaRecorder.current = new MediaRecorder(stream, options);
+      
+      mediaRecorder.current.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
+          audioChunks.current.push(event.data);
         }
       };
       
-      recorder.onstart = () => {
-        console.log("Recording started");
-        setIsRecording(true);
-      };
-      
-      recorder.onstop = async () => {
-        console.log("Recording stopped, processing audio...");
-        setIsRecording(false);
-        setIsProcessing(true);
-        if (onProcessingStart) onProcessingStart();
+      mediaRecorder.current.onstop = async () => {
+        // Release the microphone
+        stream.getTracks().forEach(track => track.stop());
         
-        try {
-          await processAudio();
-        } catch (error) {
-          console.error("Error processing audio:", error);
-          setErrorMessage("Error processing audio. Please try again.");
-          if (onError) onError(error);
-        } finally {
-          setIsProcessing(false);
-          if (onProcessingEnd) onProcessingEnd();
-        }
+        // Process the recording
+        await processRecording();
       };
       
-      recorder.onerror = (event) => {
-        console.error("MediaRecorder error:", event);
-        setErrorMessage("Recording error. Please try again.");
-        if (onError) onError(event);
+      mediaRecorder.current.onerror = (event) => {
+        console.error('MediaRecorder error:', event);
+        setErrorMessage('An error occurred while recording.');
+        if (onError) onError(new Error('MediaRecorder error'));
       };
       
       // Start recording
-      recorder.start(1000); // Collect data in 1-second chunks
-      mediaRecorderRef.current = recorder;
+      mediaRecorder.current.start();
+      setIsRecording(true);
       
     } catch (error) {
-      console.error("Error starting recording:", error);
-      setErrorMessage("Could not start recording. Please try again.");
-      if (onError) onError(error);
+      console.error('Recording error:', error);
+      setErrorMessage('Failed to start recording.');
+      if (onError) onError(error instanceof Error ? error : new Error('Failed to start recording'));
     }
-  }, [
-    isRecording,
-    browserSupported,
-    micPermissionGranted,
-    requestMicrophoneAccess,
-    onError,
-    onProcessingStart,
-    onProcessingEnd
-  ]);
+  }, [browserSupported, microphoneAccessGranted, requestMicrophoneAccess, onError]);
   
-  // Stop recording
+  // Stop recording function
   const stopRecording = useCallback(() => {
-    if (!isRecording || !mediaRecorderRef.current) {
-      console.log("Not recording, ignoring stop request");
+    if (mediaRecorder.current && isRecording) {
+      mediaRecorder.current.stop();
+      setIsRecording(false);
+    }
+  }, [isRecording]);
+  
+  // Process the recording
+  const processRecording = useCallback(async () => {
+    if (audioChunks.current.length === 0) {
+      setErrorMessage('No audio recorded.');
       return;
     }
     
     try {
-      mediaRecorderRef.current.stop();
-      console.log("Recording stopped");
-    } catch (error) {
-      console.error("Error stopping recording:", error);
-      setErrorMessage("Error stopping recording. Please try again.");
-      if (onError) onError(error);
-    }
-  }, [isRecording, onError]);
-  
-  // Reset recording state
-  const resetRecording = useCallback(() => {
-    setIsRecording(false);
-    setIsProcessing(false);
-    setErrorMessage(null);
-    
-    // Clear audio chunks
-    audioChunksRef.current = [];
-    
-    // Stop any active MediaRecorder
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch (error) {
-        console.error("Error stopping MediaRecorder:", error);
-      }
-    }
-    
-    // Don't stop the media stream as we might reuse it for the next recording
-  }, []);
-  
-  // Process the recorded audio
-  const processAudio = async () => {
-    if (audioChunksRef.current.length === 0) {
-      console.warn("No audio chunks to process");
-      return;
-    }
-    
-    try {
-      // Create a Blob from the audio chunks
-      const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm;codecs=opus' });
-      console.log(`Audio recorded (${audioBlob.size} bytes)`);
+      setIsProcessing(true);
+      if (onProcessingStart) onProcessingStart();
       
-      // Create FormData to send the audio file
+      // Create a blob from the audio chunks
+      const audioBlob = new Blob(audioChunks.current, { type: 'audio/webm' });
+      
+      // Create a FormData object to send the file
       const formData = new FormData();
       formData.append('audio', audioBlob, 'recording.webm');
       
-      // Add session ID if available
+      // Add sessionId if available
       if (sessionId) {
         formData.append('sessionId', sessionId.toString());
       }
       
-      // Upload the audio for processing
+      // Send to server for transcription
       const response = await fetch('/api/transcribe', {
         method: 'POST',
-        body: formData
+        body: formData,
       });
       
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Server error: ${errorText}`);
+        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
       
       const data = await response.json();
-      console.log("Transcription result:", data);
       
-      // Call onResult callback with the transcription text
-      if (onResult && data.text) {
+      // Call the onResult callback with the transcribed text
+      if (onResult) {
         onResult(data.text);
       }
       
     } catch (error) {
-      console.error("Error processing audio:", error);
-      setErrorMessage("Error processing audio. Please try again.");
-      if (onError) onError(error);
-      throw error; // Re-throw for the caller to handle
+      console.error('Processing error:', error);
+      setErrorMessage('Failed to process recording.');
+      if (onError) onError(error instanceof Error ? error : new Error('Failed to process recording'));
+    } finally {
+      setIsProcessing(false);
+      if (onProcessingEnd) onProcessingEnd();
     }
-  };
+  }, [onProcessingStart, onProcessingEnd, onResult, onError, sessionId]);
+  
+  // Reset function to clear any errors and recording state
+  const resetRecording = useCallback(() => {
+    setErrorMessage(null);
+    setIsRecording(false);
+    setIsProcessing(false);
+    audioChunks.current = [];
+    
+    if (mediaRecorder.current && isRecording) {
+      try {
+        mediaRecorder.current.stop();
+      } catch (error) {
+        console.error('Error stopping recorder during reset:', error);
+      }
+    }
+  }, [isRecording]);
   
   return {
     isRecording,
@@ -286,7 +205,7 @@ export function useSimpleRecorder({
     resetRecording,
     errorMessage,
     browserSupported,
-    micPermissionGranted,
+    micPermissionGranted: microphoneAccessGranted,
     requestMicrophoneAccess
   };
 }

@@ -113,7 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         return res.status(500).json({ 
           error: "Failed to transcribe audio", 
-          details: error.message 
+          details: error instanceof Error ? error.message : String(error)
         });
       }
     } catch (error) {
