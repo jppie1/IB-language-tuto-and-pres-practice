@@ -33,19 +33,9 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-4">
-          <Link href="/simple">
+          <Link href="/">
             <Button variant="outline" size="sm" className="mr-2">
-              <Mic className="mr-2 h-4 w-4" /> Simple Mode
-            </Button>
-          </Link>
-          <Link href="/recorder-test">
-            <Button variant="ghost" size="sm" className="mr-2">
-              <TestTube className="mr-2 h-4 w-4" /> Recorder Test
-            </Button>
-          </Link>
-          <Link href="/old-simple">
-            <Button variant="ghost" size="sm" className="mr-2 text-xs">
-              <Mic className="mr-1 h-3 w-3" /> Original Mode
+              <Mic className="mr-2 h-4 w-4" /> Conversation
             </Button>
           </Link>
           
