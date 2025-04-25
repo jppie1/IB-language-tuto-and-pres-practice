@@ -85,20 +85,38 @@ export function useSimpleRecorder({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       
       // Configure MediaRecorder with better audio quality
-      const options = { 
-        mimeType: 'audio/webm',
+      let options: MediaRecorderOptions = { 
         audioBitsPerSecond: 128000 // Higher bit rate for better quality
       };
+      
+      // Try to use better codec if available
+      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+        options.mimeType = 'audio/webm;codecs=opus';
+      } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+        options.mimeType = 'audio/webm';
+      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+        options.mimeType = 'audio/mp4';
+      } else {
+        console.log('Using default audio format');
+      }
       
       mediaRecorder.current = new MediaRecorder(stream, options);
       
       mediaRecorder.current.ondataavailable = (event) => {
+        console.log("MediaRecorder ondataavailable:", event.data.size);
         if (event.data.size > 0) {
           audioChunks.current.push(event.data);
         }
       };
       
       mediaRecorder.current.onstop = async () => {
+        console.log("MediaRecorder stopped, processing chunks:", audioChunks.current.length);
+        
+        // Ensure we have the final data chunk
+        if (mediaRecorder.current && mediaRecorder.current.state !== 'inactive') {
+          mediaRecorder.current.requestData();
+        }
+        
         // Release the microphone
         stream.getTracks().forEach(track => track.stop());
         
@@ -112,8 +130,9 @@ export function useSimpleRecorder({
         if (onError) onError(new Error('MediaRecorder error'));
       };
       
-      // Start recording
-      mediaRecorder.current.start();
+      // Start recording with a time slice to ensure we get data frequently
+      mediaRecorder.current.start(1000); // Get data every second
+      console.log("MediaRecorder started with format:", options.mimeType || "default");
       setIsRecording(true);
       
     } catch (error) {
@@ -142,12 +161,20 @@ export function useSimpleRecorder({
       setIsProcessing(true);
       if (onProcessingStart) onProcessingStart();
       
-      // Create a blob from the audio chunks
-      const audioBlob = new Blob(audioChunks.current, { type: 'audio/webm' });
+      // Log information about the chunks
+      console.log(`Processing ${audioChunks.current.length} audio chunks`);
+      
+      // Determine the audio format from the MediaRecorder
+      const audioType = mediaRecorder.current?.mimeType || 'audio/webm';
+      const fileExtension = audioType.includes('mp4') ? 'mp4' : 'webm';
+      
+      // Create a blob from the audio chunks with the correct mime type
+      const audioBlob = new Blob(audioChunks.current, { type: audioType });
+      console.log(`Created audio blob of size: ${audioBlob.size} bytes with type: ${audioType}`);
       
       // Create a FormData object to send the file
       const formData = new FormData();
-      formData.append('audio', audioBlob, 'recording.webm');
+      formData.append('audio', audioBlob, `recording.${fileExtension}`);
       
       // Add sessionId if available
       if (sessionId) {
