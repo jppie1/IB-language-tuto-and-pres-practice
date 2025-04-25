@@ -35,17 +35,6 @@
   transform: translateY(-1px);
 }
 
-/* Message highlight animation */
-.new-message-highlight {
-  animation: message-highlight 0.8s ease;
-}
-
-@keyframes message-highlight {
-  0% { background-color: rgba(236, 253, 245, 0); }
-  30% { background-color: rgba(236, 253, 245, 0.3); }
-  100% { background-color: rgba(236, 253, 245, 0); }
-}
-
 /* Improved scrollbar for conversation */
 .custom-scrollbar::-webkit-scrollbar {
   width: 8px;

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Mic, Square, Pause, Play, Check } from "lucide-react";
 
@@ -58,35 +58,6 @@ export default function ConversationSection({
   onAllowMicrophone,
   onRecoverFromStuck
 }: ConversationSectionProps) {
-  // Refs for improved scrolling behavior
-  const conversationEndRef = useRef<HTMLDivElement>(null);
-  const conversationContentRef = useRef<HTMLDivElement>(null);
-  
-  // Enhanced scroll behavior for better conversation flow
-  useEffect(() => {
-    // Scroll to the bottom of the conversation when messages change
-    if (conversationEndRef.current) {
-      // Use a small timeout to ensure DOM has updated
-      setTimeout(() => {
-        conversationEndRef.current?.scrollIntoView({ 
-          behavior: 'smooth',
-          block: 'end'
-        });
-      }, 100);
-    }
-    
-    // Also ensure the conversation container has proper height
-    if (conversationContentRef.current) {
-      // Add a data attribute to track that new messages arrived
-      conversationContentRef.current.setAttribute('data-new-message', 'true');
-      // Add a class that highlights the container briefly
-      conversationContentRef.current.classList.add('new-message-highlight');
-      // Remove the highlight class after animation completes
-      setTimeout(() => {
-        conversationContentRef.current?.classList.remove('new-message-highlight');
-      }, 800);
-    }
-  }, [messages]);
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       {/* Conversation Area */}
@@ -127,7 +98,6 @@ export default function ConversationSection({
           {/* Conversation Content */}
           <div 
             id="conversationContent" 
-            ref={conversationContentRef}
             className="flex-grow p-4 overflow-y-auto custom-scrollbar space-y-4">
             {messages.map((message) => (
               message.isAI ? (
@@ -183,8 +153,7 @@ export default function ConversationSection({
               )
             ))}
             
-            {/* Invisible element for auto-scrolling */}
-            <div ref={conversationEndRef} className="h-1" />
+            {/* Auto-scrolling handled by browser */}
           </div>
           
           {/* Conversation Controls */}
