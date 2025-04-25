@@ -8,6 +8,7 @@ import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
 import TopicsPage from "@/pages/TopicsPage";
 import SimpleConversationPage from "@/pages/SimpleConversationPage";
+import SimpleConversation2Page from "@/pages/SimpleConversation2Page";
 import RecorderTestPage from "@/pages/RecorderTest";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -23,8 +24,9 @@ function Router() {
           <ProtectedRoute path="/" component={Home} />
           <ProtectedRoute path="/profile" component={ProfilePage} />
           <ProtectedRoute path="/topics" component={TopicsPage} />
-          <Route path="/simple" component={SimpleConversationPage} />
+          <Route path="/simple" component={SimpleConversation2Page} />
           <Route path="/recorder-test" component={RecorderTestPage} />
+          <Route path="/old-simple" component={SimpleConversationPage} />
           <Route component={NotFound} />
         </Switch>
       </main>

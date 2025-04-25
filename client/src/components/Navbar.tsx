@@ -43,6 +43,11 @@ export function Navbar() {
               <TestTube className="mr-2 h-4 w-4" /> Recorder Test
             </Button>
           </Link>
+          <Link href="/old-simple">
+            <Button variant="ghost" size="sm" className="mr-2 text-xs">
+              <Mic className="mr-1 h-3 w-3" /> Original Mode
+            </Button>
+          </Link>
           
           {isLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
