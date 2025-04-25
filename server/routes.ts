@@ -150,11 +150,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send a message in a conversation
   app.post("/api/messages", async (req: Request, res: Response) => {
     try {
-      const { sessionId, message, topic, difficultyLevel } = sendMessageSchema.parse(req.body);
+      const { sessionId, message, topic, difficultyLevel, recovery, content } = sendMessageSchema.parse(req.body);
+      
+      // Support both 'message' and 'content' fields for compatibility
+      const messageContent = message || content || "";
       
       if (!openaiService.isInitialized()) {
         return res.status(400).json({ error: "OpenAI API key not provided" });
       }
+      
+      // Special handling for recovery requests
+      const isRecoveryRequest = recovery === true;
       
       let currentSessionId = sessionId;
       
@@ -220,10 +226,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Session not found" });
       }
       
-      // Create student message
+      // Create student message (using either message or content field)
       const studentMessage = await storage.createMessage({
         sessionId: currentSessionId,
-        content: message,
+        content: messageContent,
         isAI: false
       });
       
@@ -239,12 +245,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get difficulty level from global store or use intermediate as default
       const sessionDifficultyLevel = ((global as any)._sessionDifficultyLevels || {})[currentSessionId] || DifficultyLevel.INTERMEDIATE;
       
-      // Generate AI response with the session's difficulty level
-      const aiResponseContent = await openaiService.generateResponse(
-        message,
-        conversationHistory,
-        sessionDifficultyLevel
-      );
+      // Special handling for recovery requests
+      let aiResponseContent;
+      
+      if (isRecoveryRequest) {
+        console.log("Processing recovery request for session:", currentSessionId);
+        
+        try {
+          // For recovery requests, use a more robust approach with multiple retries
+          let retryCount = 0;
+          const maxRetries = 3;
+          let lastError = null;
+          
+          while (retryCount < maxRetries) {
+            try {
+              // Generate a recovery-specific response
+              aiResponseContent = await openaiService.generateResponse(
+                "The conversation was interrupted. Please continue from where we left off with a brief response and a question.",
+                conversationHistory,
+                sessionDifficultyLevel
+              );
+              
+              // If we got here, we succeeded
+              console.log("Recovery response generated successfully after", retryCount, "retries");
+              break;
+            } catch (error) {
+              console.error(`Recovery response generation failed (attempt ${retryCount+1}/${maxRetries}):`, error);
+              lastError = error;
+              retryCount++;
+              
+              // Wait before trying again (exponential backoff)
+              if (retryCount < maxRetries) {
+                const backoffTime = Math.min(1000 * Math.pow(2, retryCount), 8000);
+                await new Promise(resolve => setTimeout(resolve, backoffTime));
+              }
+            }
+          }
+          
+          // If all retries failed, use a fallback message
+          if (!aiResponseContent) {
+            console.log("All recovery attempts failed, using fallback response");
+            aiResponseContent = "I apologize for the interruption. Let's continue our conversation. What were you saying about this topic?";
+          }
+        } catch (error) {
+          console.error("Error during recovery process:", error);
+          aiResponseContent = "Let's continue our discussion. Could you share more thoughts on this topic?";
+        }
+      } else {
+        // Normal message processing
+        aiResponseContent = await openaiService.generateResponse(
+          messageContent,
+          conversationHistory,
+          sessionDifficultyLevel
+        );
+      }
       
       // Save AI response
       const aiMessage = await storage.createMessage({
