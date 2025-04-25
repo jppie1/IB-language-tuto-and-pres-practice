@@ -30,7 +30,7 @@ if (!fs.existsSync(tempDir)) {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up file upload storage for audio recordings
-  const storage = multer.diskStorage({
+  const uploadStorage = multer.diskStorage({
     destination: (_req, _file, cb) => {
       cb(null, tempDir);
     },
@@ -41,7 +41,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   const upload = multer({ 
-    storage,
+    storage: uploadStorage,
     limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
     fileFilter: (_req, file, cb) => {
       // Accept only audio files
@@ -55,6 +55,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Set up authentication routes and middleware
   setupAuth(app);
+  // Audio transcription endpoint for simple uploader
+  app.post("/api/transcribe", upload.single('audio'), async (req: Request, res: Response) => {
+    try {
+      // Check if file was uploaded
+      if (!req.file) {
+        return res.status(400).json({ error: "No audio file provided" });
+      }
+      
+      // Check if OpenAI service is initialized
+      if (!openaiService.isInitialized()) {
+        return res.status(400).json({ error: "OpenAI API key not provided" });
+      }
+      
+      console.log(`Processing audio file: ${req.file.originalname} (${req.file.size} bytes)`);
+      
+      // Get session ID if provided
+      const sessionId = req.body.sessionId ? parseInt(req.body.sessionId, 10) : undefined;
+      
+      try {
+        // Transcribe the audio file
+        const transcription = await openaiService.transcribeAudioFile(req.file.path);
+        
+        console.log("Transcription successful:", transcription.substring(0, 100) + "...");
+        
+        // If a session ID was provided, save this as a user message
+        if (sessionId) {
+          try {
+            // Create student message with the transcription
+            await storage.createMessage({
+              sessionId,
+              content: transcription,
+              isAI: false
+            });
+          } catch (error) {
+            console.error("Error saving transcription to session:", error);
+            // Continue even if there's an error saving to the session
+          }
+        }
+        
+        // Cleanup the file after processing
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error("Error deleting temporary audio file:", err);
+        });
+        
+        return res.status(200).json({ 
+          text: transcription,
+          success: true
+        });
+      } catch (error) {
+        console.error("Transcription error:", error);
+        
+        // Cleanup the file if there was an error
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error("Error deleting temporary audio file:", err);
+        });
+        
+        return res.status(500).json({ 
+          error: "Failed to transcribe audio", 
+          details: error.message 
+        });
+      }
+    } catch (error) {
+      console.error("Error processing audio upload:", error);
+      return res.status(500).json({ error: "Failed to process audio upload" });
+    }
+  });
+  
   // Check if environment API key is available
   app.get("/api/check-api-key", async (_req: Request, res: Response) => {
     try {
