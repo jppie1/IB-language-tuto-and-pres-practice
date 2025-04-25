@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Mic, Square, Pause, Play, Check } from "lucide-react";
 
@@ -59,11 +59,11 @@ export default function ConversationSection({
   onRecoverFromStuck
 }: ConversationSectionProps) {
   // Refs for improved scrolling behavior
-  const conversationEndRef = React.useRef<HTMLDivElement>(null);
-  const conversationContentRef = React.useRef<HTMLDivElement>(null);
+  const conversationEndRef = useRef<HTMLDivElement>(null);
+  const conversationContentRef = useRef<HTMLDivElement>(null);
   
   // Enhanced scroll behavior for better conversation flow
-  React.useEffect(() => {
+  useEffect(() => {
     // Scroll to the bottom of the conversation when messages change
     if (conversationEndRef.current) {
       // Use a small timeout to ensure DOM has updated
