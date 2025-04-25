@@ -917,6 +917,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // No need to respond, client is closing connection
             break;
             
+          case 'init':
+            // Initialize client with session information
+            client.sessionId = data.sessionId;
+            client.userId = data.userId;
+            console.log(`Client initialized with session ${client.sessionId}`);
+            
+            // Acknowledge initialization
+            ws.send(JSON.stringify({
+              type: 'status',
+              status: 'initialized',
+              message: 'Client initialized with session data'
+            }));
+            break;
+            
           default:
             // Handle ping message for connection keepalive
             if (data.type === 'ping') {

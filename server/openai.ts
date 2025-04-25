@@ -296,41 +296,78 @@ class OpenAIService {
     `;
 
     try {
-      // Create a promise that resolves with the OpenAI response
-      const responsePromise = this.client.chat.completions.create({
-        model: OPENAI_MODEL,
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...conversationHistory,
-          { role: "user", content: message }
-        ],
-        max_tokens: 150, // Limiting tokens for faster responses
-        temperature: 0.7  // Slightly creative but not too random
-      });
+      console.log("Generating AI response for message:", message.substring(0, 50) + "...");
       
-      // Create a timeout promise
-      const timeoutPromise = new Promise<{ choices: [{ message: { content: string } }] }>((_, reject) => {
-        setTimeout(() => {
-          reject(new Error("Response generation timed out"));
-        }, 15000); // 15 second timeout
-      });
+      // Retry logic with exponential backoff
+      let retries = 0;
+      const maxRetries = 3;
+      let lastError: any = null;
       
-      // Race the promises
-      const response = await Promise.race([responsePromise, timeoutPromise]);
-      
-      // If we got here, the OpenAI response won the race
-      console.log("AI response generated successfully within timeout period");
-      return response.choices[0].message.content || "I'm sorry, I couldn't generate a response.";
-    } catch (error: any) {
-      console.error("Error generating response from OpenAI:", error);
-      
-      // Provide a fallback response if there's a timeout or other error
-      if (error && error.message === "Response generation timed out") {
-        console.log("Using fallback response due to timeout");
-        return "That's interesting. Could you tell me more about it?";
+      while (retries < maxRetries) {
+        try {
+          // Create a promise that resolves with the OpenAI response
+          const responsePromise = this.client.chat.completions.create({
+            model: OPENAI_MODEL,
+            messages: [
+              { role: "system", content: systemPrompt },
+              ...conversationHistory,
+              { role: "user", content: message }
+            ],
+            max_tokens: 200, // Increased token limit for better responses
+            temperature: 0.7  // Slightly creative but not too random
+          });
+          
+          // Create a timeout promise
+          const timeoutPromise = new Promise<{ choices: [{ message: { content: string } }] }>((_, reject) => {
+            setTimeout(() => {
+              reject(new Error("Response generation timed out"));
+            }, 20000); // Increased to 20 second timeout
+          });
+          
+          // Race the promises
+          const response = await Promise.race([responsePromise, timeoutPromise]);
+          
+          // If we got here, the OpenAI response won the race
+          console.log("AI response generated successfully within timeout period");
+          const responseContent = response.choices[0].message.content || 
+            "I'm sorry, I couldn't generate a response. Could you tell me more about your thoughts on this topic?";
+          
+          // Ensure the response ends with a question
+          if (!responseContent.includes("?")) {
+            console.log("Response doesn't contain a question, appending one");
+            return responseContent + " What are your thoughts on this?";
+          }
+          
+          return responseContent;
+        } catch (error: any) {
+          lastError = error;
+          retries++;
+          console.error(`OpenAI API error (attempt ${retries}/${maxRetries}):`, error);
+          
+          if (retries < maxRetries) {
+            // Exponential backoff with jitter
+            const delay = Math.min(1000 * Math.pow(2, retries) + Math.random() * 1000, 8000);
+            console.log(`Retrying in ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+        }
       }
       
-      throw new Error("Failed to generate AI response. Please try again.");
+      // If we've exhausted all retries, use a fallback
+      console.error("All retry attempts failed. Using fallback response.");
+      
+      // Provide a fallback response if there's a timeout or other error
+      if (lastError && lastError.message === "Response generation timed out") {
+        console.log("Using fallback response due to timeout");
+        return "That's interesting. Could you tell me more about your perspectives on this topic?";
+      }
+      
+      return "I appreciate what you've shared. Could you elaborate more on your thoughts?";
+    } catch (error: any) {
+      console.error("Unexpected error generating response from OpenAI:", error);
+      
+      // Final fallback
+      return "Thank you for sharing. What other aspects of this topic would you like to discuss?";
     }
   }
 
