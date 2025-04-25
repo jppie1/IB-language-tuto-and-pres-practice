@@ -9,6 +9,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import multer from 'multer';
+import { randomBytes } from 'crypto';
 
 // Define interface for tracked speech recognition clients
 interface SpeechClient {
@@ -27,6 +29,30 @@ if (!fs.existsSync(tempDir)) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up file upload storage for audio recordings
+  const storage = multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      cb(null, tempDir);
+    },
+    filename: (_req, file, cb) => {
+      const randomId = randomBytes(8).toString('hex');
+      cb(null, `${Date.now()}-${randomId}${path.extname(file.originalname)}`);
+    },
+  });
+  
+  const upload = multer({ 
+    storage,
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
+    fileFilter: (_req, file, cb) => {
+      // Accept only audio files
+      if (file.mimetype.startsWith('audio/')) {
+        cb(null, true);
+      } else {
+        cb(new Error('Only audio files are allowed'));
+      }
+    }
+  });
+  
   // Set up authentication routes and middleware
   setupAuth(app);
   // Check if environment API key is available
