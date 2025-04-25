@@ -11,3 +11,56 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* Enhanced conversation bubbles */
+.ai-bubble {
+  border-radius: 1rem 1rem 1rem 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.ai-bubble:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+.student-bubble {
+  border-radius: 1rem 1rem 0 1rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.student-bubble:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+/* Message highlight animation */
+.new-message-highlight {
+  animation: message-highlight 0.8s ease;
+}
+
+@keyframes message-highlight {
+  0% { background-color: rgba(236, 253, 245, 0); }
+  30% { background-color: rgba(236, 253, 245, 0.3); }
+  100% { background-color: rgba(236, 253, 245, 0); }
+}
+
+/* Improved scrollbar for conversation */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #c5c5c5;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}

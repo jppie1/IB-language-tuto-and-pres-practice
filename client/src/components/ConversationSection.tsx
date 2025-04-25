@@ -58,6 +58,35 @@ export default function ConversationSection({
   onAllowMicrophone,
   onRecoverFromStuck
 }: ConversationSectionProps) {
+  // Refs for improved scrolling behavior
+  const conversationEndRef = React.useRef<HTMLDivElement>(null);
+  const conversationContentRef = React.useRef<HTMLDivElement>(null);
+  
+  // Enhanced scroll behavior for better conversation flow
+  React.useEffect(() => {
+    // Scroll to the bottom of the conversation when messages change
+    if (conversationEndRef.current) {
+      // Use a small timeout to ensure DOM has updated
+      setTimeout(() => {
+        conversationEndRef.current?.scrollIntoView({ 
+          behavior: 'smooth',
+          block: 'end'
+        });
+      }, 100);
+    }
+    
+    // Also ensure the conversation container has proper height
+    if (conversationContentRef.current) {
+      // Add a data attribute to track that new messages arrived
+      conversationContentRef.current.setAttribute('data-new-message', 'true');
+      // Add a class that highlights the container briefly
+      conversationContentRef.current.classList.add('new-message-highlight');
+      // Remove the highlight class after animation completes
+      setTimeout(() => {
+        conversationContentRef.current?.classList.remove('new-message-highlight');
+      }, 800);
+    }
+  }, [messages]);
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       {/* Conversation Area */}
@@ -96,7 +125,10 @@ export default function ConversationSection({
           </div>
           
           {/* Conversation Content */}
-          <div id="conversationContent" className="flex-grow p-4 overflow-y-auto custom-scrollbar space-y-4">
+          <div 
+            id="conversationContent" 
+            ref={conversationContentRef}
+            className="flex-grow p-4 overflow-y-auto custom-scrollbar space-y-4">
             {messages.map((message) => (
               message.isAI ? (
                 <div key={message.id} className="flex items-start">
@@ -150,6 +182,9 @@ export default function ConversationSection({
                 </div>
               )
             ))}
+            
+            {/* Invisible element for auto-scrolling */}
+            <div ref={conversationEndRef} className="h-1" />
           </div>
           
           {/* Conversation Controls */}
@@ -263,8 +298,9 @@ export default function ConversationSection({
                       </p>
                     ) : isRecording ? (
                       <p className="font-medium text-red-600">
-                        <span className="block text-lg mb-1">💬 Recording Your Answer</span>
-                        Click the STOP button when you've finished speaking
+                        <span className="block text-lg mb-1">🎙️ Recording Your Answer</span>
+                        <span className="block mb-1">Speak clearly at a normal pace</span>
+                        Click STOP RECORDING when you've finished
                       </p>
                     ) : messages.length > 0 && messages[messages.length - 1].isAI ? (
                       <p className="font-medium text-green-700">
@@ -310,6 +346,7 @@ export default function ConversationSection({
                       >
                         <Square className="h-10 w-10 mb-2" />
                         <span>STOP RECORDING</span>
+                        <span className="text-sm mt-1 bg-red-200 text-red-800 px-2 py-1 rounded-full animate-pulse">Recording in progress...</span>
                       </button>
                     ) : messages.length > 0 && messages[messages.length - 1].isAI ? (
                       // AI has asked a question - show start recording button
@@ -339,6 +376,7 @@ export default function ConversationSection({
                       >
                         <Mic className="h-10 w-10 mb-2" />
                         <span>START RECORDING</span>
+                        <span className="text-sm mt-1 bg-green-200 text-green-800 px-2 py-1 rounded-full animate-pulse">Ready to respond</span>
                       </button>
                     ) : (
                       // Waiting for AI response - show disabled button
