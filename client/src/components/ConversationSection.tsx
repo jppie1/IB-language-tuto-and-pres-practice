@@ -107,13 +107,37 @@ export default function ConversationSection({
                       </svg>
                     </div>
                   </div>
-                  <div className="bg-primary-50 ai-bubble p-3 max-w-[80%]">
+                  <div className={`
+                    ai-bubble p-3 max-w-[80%] relative
+                    ${message.id === messages[messages.length - 1]?.id && message.isAI ? 
+                      'bg-primary-100 border-2 border-primary-300 shadow-md' : 
+                      'bg-primary-50'
+                    }
+                  `}>
+                    {/* "Your Turn" indicator for the most recent AI message */}
+                    {message.id === messages[messages.length - 1]?.id && message.isAI && (
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-green-100 px-3 py-1 rounded-full border border-green-300 text-green-800 text-xs font-bold whitespace-nowrap">
+                        <span className="animate-pulse">❓ Your turn to respond</span>
+                      </div>
+                    )}
                     <p className="text-sm text-secondary-800">{message.content}</p>
                   </div>
                 </div>
               ) : (
                 <div key={message.id} className="flex items-start justify-end">
-                  <div className="bg-secondary-100 student-bubble p-3 max-w-[80%]">
+                  <div className={`
+                    student-bubble p-3 max-w-[80%] relative
+                    ${message.id === messages[messages.length - 1]?.id && !message.isAI ? 
+                      'bg-secondary-200 border-2 border-secondary-300 shadow-md' : 
+                      'bg-secondary-100'
+                    }
+                  `}>
+                    {/* "Speaking" indicator for the most recent student message */}
+                    {message.id === messages[messages.length - 1]?.id && !message.isAI && (
+                      <div className="absolute -top-8 right-1/2 transform translate-x-1/2 bg-blue-100 px-3 py-1 rounded-full border border-blue-300 text-blue-800 text-xs font-bold whitespace-nowrap">
+                        <span>💬 Your response</span>
+                      </div>
+                    )}
                     <p className="text-sm text-secondary-800">{message.content}</p>
                   </div>
                   <div className="flex-shrink-0 ml-3">
@@ -231,28 +255,66 @@ export default function ConversationSection({
               <div className="flex flex-col items-center justify-center gap-6">
                 {/* Updated Push-to-Talk Interface */}
                 <div className="w-full max-w-md">
-                  {/* State-based instruction message */}
+                  {/* Enhanced State-based instruction message */}
                   <div className="bg-gray-50 p-3 mb-4 rounded-lg border border-gray-200 text-center">
                     {isProcessing ? (
                       <p className="font-medium text-blue-700">
-                        Processing your response... please wait
+                        Processing your response... please wait for the AI teacher to reply
                       </p>
                     ) : isRecording ? (
                       <p className="font-medium text-red-600">
-                        Speaking now... click DONE when you've finished your answer
+                        <span className="block text-lg mb-1">💬 Recording Your Answer</span>
+                        Click the STOP button when you've finished speaking
+                      </p>
+                    ) : messages.length > 0 && messages[messages.length - 1].isAI ? (
+                      <p className="font-medium text-green-700">
+                        <span className="block text-lg mb-1">❓ Teacher has asked a question</span>
+                        Click START RECORDING to respond to the teacher's question
                       </p>
                     ) : (
-                      <p className="font-medium text-green-700">
-                        Click RECORD ANSWER when you're ready to respond to the teacher
+                      <p className="font-medium text-gray-700">
+                        <span className="block text-lg mb-1">⏳ Waiting for teacher response</span>
+                        The AI teacher will ask you a question soon
                       </p>
                     )}
                   </div>
                   
-                  {/* Push-to-Talk Control Button */}
+                  {/* Enhanced Push-to-Talk Control Button - Only available when ready to respond */}
                   <div className="flex justify-center mb-2">
-                    {!isRecording ? (
+                    {isProcessing ? (
+                      // Processing state - show disabled button with spinner
                       <button
-                        id="recordAnswerBtn"
+                        disabled
+                        className="w-full py-8 px-6 rounded-full font-bold text-2xl
+                          bg-gray-300 text-gray-600 cursor-not-allowed
+                          flex flex-col items-center justify-center shadow-lg"
+                      >
+                        <div className="h-10 w-10 mb-2 flex items-center justify-center">
+                          <div className="animate-spin h-8 w-8 border-4 border-blue-500 rounded-full border-t-transparent"></div>
+                        </div>
+                        <span>PROCESSING...</span>
+                      </button>
+                    ) : isRecording ? (
+                      // Recording state - show stop button
+                      <button
+                        id="stopRecordingBtn" 
+                        onClick={onStopSpeaking}
+                        className="
+                          w-full py-8 px-6 rounded-full font-bold text-2xl
+                          bg-gradient-to-r from-red-500 to-red-600 text-white
+                          border-4 border-red-300 hover:from-red-600 hover:to-red-700
+                          flex flex-col items-center justify-center shadow-lg
+                          transition-all duration-300 transform hover:scale-105
+                          focus:outline-none focus:ring-4 focus:ring-red-300
+                        "
+                      >
+                        <Square className="h-10 w-10 mb-2" />
+                        <span>STOP RECORDING</span>
+                      </button>
+                    ) : messages.length > 0 && messages[messages.length - 1].isAI ? (
+                      // AI has asked a question - show start recording button
+                      <button
+                        id="startRecordingBtn"
                         onClick={() => {
                           // Add a reliable timer element to the DOM
                           const timerEl = document.getElementById('conversationTimer');
@@ -266,35 +328,28 @@ export default function ConversationSection({
                           // Call the original handler
                           onStartSpeaking();
                         }}
-                        disabled={isProcessing}
-                        className={`
-                          w-full py-8 px-6 rounded-full font-bold text-2xl
-                          flex flex-col items-center justify-center shadow-lg
-                          transition-all duration-300 transform hover:scale-105
-                          ${isProcessing 
-                            ? 'bg-gray-300 text-gray-600 cursor-not-allowed' 
-                            : 'bg-gradient-to-r from-green-500 to-green-600 text-white border-4 border-green-300 hover:from-green-600 hover:to-green-700 focus:outline-none focus:ring-4 focus:ring-green-300'
-                          }
-                        `}
-                      >
-                        <Mic className="h-10 w-10 mb-2" />
-                        <span>RECORD ANSWER</span>
-                      </button>
-                    ) : (
-                      <button
-                        id="doneBtn" 
-                        onClick={onStopSpeaking}
                         className="
                           w-full py-8 px-6 rounded-full font-bold text-2xl
-                          bg-gradient-to-r from-red-500 to-red-600 text-white
-                          border-4 border-red-300 hover:from-red-600 hover:to-red-700
+                          bg-gradient-to-r from-green-500 to-green-600 text-white
+                          border-4 border-green-300 hover:from-green-600 hover:to-green-700
                           flex flex-col items-center justify-center shadow-lg
                           transition-all duration-300 transform hover:scale-105
-                          focus:outline-none focus:ring-4 focus:ring-red-300
+                          focus:outline-none focus:ring-4 focus:ring-green-300
                         "
                       >
-                        <Square className="h-10 w-10 mb-2" />
-                        <span>DONE</span>
+                        <Mic className="h-10 w-10 mb-2" />
+                        <span>START RECORDING</span>
+                      </button>
+                    ) : (
+                      // Waiting for AI response - show disabled button
+                      <button
+                        disabled
+                        className="w-full py-8 px-6 rounded-full font-bold text-2xl
+                          bg-gray-200 text-gray-500 cursor-not-allowed
+                          flex flex-col items-center justify-center shadow-lg"
+                      >
+                        <Mic className="h-10 w-10 mb-2 text-gray-400" />
+                        <span>WAITING FOR QUESTION...</span>
                       </button>
                     )}
                   </div>
