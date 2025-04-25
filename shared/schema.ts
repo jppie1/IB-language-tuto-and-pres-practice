@@ -121,7 +121,9 @@ export const sendMessageSchema = z.object({
     DifficultyLevel.INTERMEDIATE,
     DifficultyLevel.ADVANCED,
     DifficultyLevel.ADAPTIVE
-  ]).optional().default(DifficultyLevel.INTERMEDIATE)
+  ]).optional().default(DifficultyLevel.INTERMEDIATE),
+  recovery: z.boolean().optional().default(false), // Flag to indicate if this is a recovery message
+  content: z.string().optional() // For compatibility with message or content fields
 });
 
 export type SendMessage = z.infer<typeof sendMessageSchema>;

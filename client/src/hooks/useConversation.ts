@@ -866,9 +866,17 @@ export function useConversation() {
     }
   };
   
-  // Recovery function for when speech processing gets stuck
+  // Enhanced recovery function for when speech processing gets stuck
   const handleRecoverFromStuck = useCallback(() => {
     console.log("Attempting to recover from stuck processing state");
+    
+    // Flag that we're recovering to prevent multiple calls
+    if (window._isRecovering) {
+      console.log("Already in recovery process, skipping additional attempt");
+      return;
+    }
+    
+    window._isRecovering = true;
     
     // First, stop any active listening/recording
     if (isListening) {
@@ -878,21 +886,88 @@ export function useConversation() {
     // Reset processing state
     setIsProcessing(false);
     
-    // Brief delay before restarting
+    // Clear any existing recovery timers
+    if (window._autoRecoveryTimer) {
+      clearTimeout(window._autoRecoveryTimer);
+      window._autoRecoveryTimer = null;
+    }
+    
+    if (window._processingTimeout) {
+      clearTimeout(window._processingTimeout);
+      window._processingTimeout = null;
+    }
+    
+    // Make a direct API call to generate a recovery AI message
+    const attemptServerRecovery = async () => {
+      if (!session?.id) {
+        console.log("No active session for recovery");
+        window._isRecovering = false;
+        return;
+      }
+      
+      try {
+        // Optimistic UI update - add a system message indicating recovery
+        const recoveryMessage = {
+          content: "I'm sorry about the interruption. Let's continue our conversation. What were we discussing?",
+          isAI: true,
+          timestamp: new Date(),
+          id: Math.floor(Math.random() * 1000000)
+        };
+        
+        setMessages(prev => [...prev, recoveryMessage]);
+        
+        // Try to make a direct API call to resume the conversation
+        const response = await fetch('/api/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            content: "[SYSTEM] Conversation recovery requested due to processing timeout",
+            sessionId: session.id,
+            recovery: true
+          }),
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          
+          // Replace the optimistic message with the real one
+          setMessages(prev => {
+            // Remove our temporary message
+            const filtered = prev.filter(m => m.id !== recoveryMessage.id);
+            // Add the real message from the server
+            return [...filtered, data];
+          });
+          
+          console.log("Recovery successful with new AI message");
+        } else {
+          console.error("Server recovery attempt failed:", await response.text());
+        }
+      } catch (error) {
+        console.error("Error during recovery process:", error);
+      } finally {
+        // Reset recovery state after sufficient time
+        setTimeout(() => {
+          window._isRecovering = false;
+        }, 5000);
+      }
+    };
+    
+    // Brief delay before attempting recovery
     setTimeout(() => {
       // Reset WebSocket connection by stopping and restarting
       resetTranscript();
       
-      // Small delay before restarting listening
+      // Attempt server recovery
+      attemptServerRecovery();
+      
+      // Small delay before restarting listening capability (but don't auto-start)
       setTimeout(() => {
-        // Restart listening
-        if (!isListening && session) {
-          startListening();
-          console.log("Recovery attempted: Speech recognition restarted");
-        }
-      }, 800);
+        console.log("Recovery process completed, ready for next interaction");
+      }, 1000);
     }, 500);
-  }, [isListening, session, resetTranscript, startListening, stopListening]);
+  }, [isListening, session, resetTranscript, stopListening, setIsProcessing, setMessages]);
   
   return {
     // State
