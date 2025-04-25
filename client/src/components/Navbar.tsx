@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Loader2, User, LogOut, BookOpen, Mic } from "lucide-react";
+import { Loader2, User, LogOut, BookOpen, Mic, TestTube } from "lucide-react";
 
 export function Navbar() {
   const { user, isLoading, logoutMutation } = useAuth();
@@ -36,6 +36,11 @@ export function Navbar() {
           <Link href="/simple">
             <Button variant="outline" size="sm" className="mr-2">
               <Mic className="mr-2 h-4 w-4" /> Simple Mode
+            </Button>
+          </Link>
+          <Link href="/recorder-test">
+            <Button variant="ghost" size="sm" className="mr-2">
+              <TestTube className="mr-2 h-4 w-4" /> Recorder Test
             </Button>
           </Link>
           
