@@ -474,7 +474,7 @@ export default function SimpleConversation2Page() {
   if (!session) {
     return (
       <div className="container py-8 max-w-4xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">Simple Conversation Mode</h1>
+        <h1 className="text-2xl font-bold mb-6">IB English Conversation</h1>
         
         <Card>
           <CardHeader>
@@ -562,7 +562,7 @@ export default function SimpleConversation2Page() {
   
   return (
     <div className="container py-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Simple Conversation Mode</h1>
+      <h1 className="text-2xl font-bold mb-6">IB English Conversation</h1>
       
       <div className="w-full space-y-4">
         {/* Timer and controls */}
