@@ -504,7 +504,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: error.errors });
       }
       console.error("Error ending session:", error);
-      return res.status(500).json({ error: "Failed to end session and generate feedback" });
+      
+      // Return a more specific error message to help with debugging
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return res.status(500).json({ 
+        error: "Failed to end session and generate feedback",
+        details: errorMessage 
+      });
     }
   });
 
