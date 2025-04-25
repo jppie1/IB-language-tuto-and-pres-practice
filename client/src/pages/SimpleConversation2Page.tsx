@@ -44,19 +44,34 @@ export default function SimpleConversation2Page() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   
+  // State to track if voices are loaded
+  const [voicesLoaded, setVoicesLoaded] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  
   // Effect to initialize speech synthesis voices on mount
   useEffect(() => {
     if ('speechSynthesis' in window) {
-      // Some browsers need a call to getVoices() to initialize the voice list
-      window.speechSynthesis.getVoices();
+      // Function to get and store voices
+      const loadVoices = () => {
+        const voices = window.speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          console.log("Voices loaded successfully:", voices.length);
+          setAvailableVoices(voices);
+          setVoicesLoaded(true);
+        }
+      };
       
-      // Some browsers need to listen for voiceschanged event
+      // Try immediate load
+      loadVoices();
+      
+      // Some browsers (like Chrome) need to listen for voiceschanged event
       const handleVoicesChanged = () => {
-        console.log("Voices loaded:", window.speechSynthesis.getVoices().length);
+        loadVoices();
       };
       
       window.speechSynthesis.onvoiceschanged = handleVoicesChanged;
       
+      // Clean up
       return () => {
         window.speechSynthesis.onvoiceschanged = null;
       };
@@ -127,7 +142,10 @@ export default function SimpleConversation2Page() {
       
       // Speak the initial AI message if speech is enabled
       if (isSpeechEnabled && data.initialMessage) {
-        speakText(data.initialMessage.content);
+        // Use a short delay to give the browser time to render the UI before speaking
+        setTimeout(() => {
+          speakText(data.initialMessage.content);
+        }, 500);
       }
       
       // Start the timer
@@ -287,20 +305,43 @@ export default function SimpleConversation2Page() {
     // Create a new speech utterance
     const utterance = new SpeechSynthesisUtterance(text);
     
-    // Set voice preferences
-    utterance.rate = 1.0; // Normal speed
+    // Set voice preferences - slightly slower rate for better clarity
+    utterance.rate = 0.9; // Slightly slower than normal for better clarity
     utterance.pitch = 1.0; // Normal pitch
     utterance.volume = 1.0; // Full volume
     
-    // Try to use a more natural voice if available
-    const voices = window.speechSynthesis.getVoices();
-    // Select a voice - preferably a female voice that sounds natural
-    const englishVoices = voices.filter(voice => 
-      voice.lang.includes('en') && !voice.name.includes('Google')
+    // Preferred voices - these tend to sound more natural
+    const preferredVoiceNames = [
+      "Daniel", "Samantha", "Karen", "Moira", "Tessa", "Fiona", "Alex",
+      "Allison", "Ava", "Joana", "Siri", "Olivia"
+    ];
+    
+    // Use the voices we've loaded in state, or fall back to getting them directly
+    const voices = availableVoices.length > 0 
+      ? availableVoices 
+      : window.speechSynthesis.getVoices();
+    
+    if (voices.length > 0) {
+      // Only log this in development for debugging
+      console.log("Voice selection from", voices.length, "voices");
+    }
+    
+    // First try to find preferred English voices
+    let selectedVoice = voices.find(voice => 
+      voice.lang.includes('en') && 
+      preferredVoiceNames.some(name => voice.name.includes(name))
     );
     
-    if (englishVoices.length > 0) {
-      utterance.voice = englishVoices[0];
+    // If no preferred voice found, try any English voice
+    if (!selectedVoice) {
+      selectedVoice = voices.find(voice => voice.lang.includes('en'));
+    }
+    
+    if (selectedVoice) {
+      console.log("Selected voice:", selectedVoice.name);
+      utterance.voice = selectedVoice;
+    } else {
+      console.log("No suitable voice found, using default voice");
     }
     
     // Set speaking state
@@ -316,9 +357,11 @@ export default function SimpleConversation2Page() {
       setIsSpeaking(false);
     };
     
-    // Start speaking
-    window.speechSynthesis.speak(utterance);
-  }, [isSpeechEnabled]);
+    // Add a short delay before speaking to ensure the speech synthesis engine is ready
+    setTimeout(() => {
+      window.speechSynthesis.speak(utterance);
+    }, 100);
+  }, [isSpeechEnabled, availableVoices]);
   
   // Toggle speech on/off
   const toggleSpeech = () => {
