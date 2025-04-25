@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, Mic, Square, Info, FileText } from 'lucide-react';
+import { Loader2, Mic, Square, Info, FileText, Volume2, VolumeX } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface Message {
@@ -25,12 +26,14 @@ export default function SimpleConversation2Page() {
   const [apiKey, setApiKey] = useState<string>('');
   const [topic, setTopic] = useState<string>('Daily Life');
   const [difficultyLevel, setDifficultyLevel] = useState<string>('intermediate');
+  const [isSpeechEnabled, setIsSpeechEnabled] = useState(true);
   
   const [session, setSession] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showingTranscript, setShowingTranscript] = useState(false);
@@ -41,6 +44,25 @@ export default function SimpleConversation2Page() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   
+  // Effect to initialize speech synthesis voices on mount
+  useEffect(() => {
+    if ('speechSynthesis' in window) {
+      // Some browsers need a call to getVoices() to initialize the voice list
+      window.speechSynthesis.getVoices();
+      
+      // Some browsers need to listen for voiceschanged event
+      const handleVoicesChanged = () => {
+        console.log("Voices loaded:", window.speechSynthesis.getVoices().length);
+      };
+      
+      window.speechSynthesis.onvoiceschanged = handleVoicesChanged;
+      
+      return () => {
+        window.speechSynthesis.onvoiceschanged = null;
+      };
+    }
+  }, []);
+  
   // Effect to check for OpenAI API key on mount
   useEffect(() => {
     const storedApiKey = sessionStorage.getItem('openai-api-key');
@@ -49,6 +71,12 @@ export default function SimpleConversation2Page() {
       checkApiKey(storedApiKey);
     } else {
       checkEnvironmentApiKey();
+    }
+    
+    // Check if speech is supported
+    const isSpeechSupported = 'speechSynthesis' in window;
+    if (!isSpeechSupported) {
+      setIsSpeechEnabled(false);
     }
   }, []);
   
@@ -96,6 +124,11 @@ export default function SimpleConversation2Page() {
       const data = await response.json();
       setSession(data.session);
       setMessages([data.initialMessage]);
+      
+      // Speak the initial AI message if speech is enabled
+      if (isSpeechEnabled && data.initialMessage) {
+        speakText(data.initialMessage.content);
+      }
       
       // Start the timer
       setElapsedTime(0);
@@ -242,6 +275,62 @@ export default function SimpleConversation2Page() {
     }
   };
   
+  // Text-to-speech function
+  const speakText = useCallback((text: string) => {
+    if (!isSpeechEnabled || !('speechSynthesis' in window)) return;
+    
+    // Cancel any ongoing speech
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+    
+    // Create a new speech utterance
+    const utterance = new SpeechSynthesisUtterance(text);
+    
+    // Set voice preferences
+    utterance.rate = 1.0; // Normal speed
+    utterance.pitch = 1.0; // Normal pitch
+    utterance.volume = 1.0; // Full volume
+    
+    // Try to use a more natural voice if available
+    const voices = window.speechSynthesis.getVoices();
+    // Select a voice - preferably a female voice that sounds natural
+    const englishVoices = voices.filter(voice => 
+      voice.lang.includes('en') && !voice.name.includes('Google')
+    );
+    
+    if (englishVoices.length > 0) {
+      utterance.voice = englishVoices[0];
+    }
+    
+    // Set speaking state
+    setIsSpeaking(true);
+    
+    // Events to track speaking state
+    utterance.onend = () => {
+      setIsSpeaking(false);
+    };
+    
+    utterance.onerror = (event) => {
+      console.error('Speech synthesis error:', event);
+      setIsSpeaking(false);
+    };
+    
+    // Start speaking
+    window.speechSynthesis.speak(utterance);
+  }, [isSpeechEnabled]);
+  
+  // Toggle speech on/off
+  const toggleSpeech = () => {
+    if (isSpeaking) {
+      // Stop current speech
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+    
+    setIsSpeechEnabled(prev => !prev);
+  };
+  
   // Send message to get AI response
   const sendMessage = async (text: string) => {
     if (!session) return;
@@ -261,6 +350,11 @@ export default function SimpleConversation2Page() {
         data.studentMessage,
         data.aiMessage
       ]);
+      
+      // Speak the AI response if speech is enabled
+      if (isSpeechEnabled && data.aiMessage) {
+        speakText(data.aiMessage.content);
+      }
       
     } catch (error) {
       console.error('Error sending message:', error);
@@ -380,6 +474,32 @@ export default function SimpleConversation2Page() {
               </select>
             </div>
             
+            <div className="mt-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Switch 
+                  checked={isSpeechEnabled}
+                  onCheckedChange={setIsSpeechEnabled}
+                  id="speech-toggle"
+                />
+                <span className="font-medium">
+                  {isSpeechEnabled ? (
+                    <span className="flex items-center">
+                      <Volume2 className="mr-2 h-4 w-4" /> AI Voice Enabled
+                    </span>
+                  ) : (
+                    <span className="flex items-center">
+                      <VolumeX className="mr-2 h-4 w-4" /> AI Voice Disabled
+                    </span>
+                  )}
+                </span>
+              </label>
+              <p className="text-sm text-muted-foreground mt-1 ml-12">
+                {isSpeechEnabled 
+                  ? "The AI teacher will speak its responses aloud"
+                  : "The AI teacher will only display text responses"}
+              </p>
+            </div>
+            
             {errorMessage && (
               <Alert variant="destructive">
                 <AlertTitle>Error</AlertTitle>
@@ -404,8 +524,35 @@ export default function SimpleConversation2Page() {
       <div className="w-full space-y-4">
         {/* Timer and controls */}
         <div className="flex items-center justify-between">
-          <div className="text-2xl font-bold">
-            {timerDisplay}
+          <div className="flex items-center gap-4">
+            <div className="text-2xl font-bold">
+              {timerDisplay}
+            </div>
+            <div className="flex items-center space-x-2">
+              <button 
+                type="button"
+                onClick={toggleSpeech}
+                className={`inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-9 px-3
+                  ${isSpeechEnabled 
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/90' 
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'}`}
+                disabled={isSpeaking}
+                aria-pressed={isSpeechEnabled}
+              >
+                {isSpeechEnabled ? (
+                  <>
+                    <Volume2 className="mr-2 h-4 w-4" />
+                    <span>AI Voice On</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="mr-2 h-4 w-4" />
+                    <span>AI Voice Off</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
           <div className="space-x-2">
             <Button
