@@ -420,26 +420,40 @@ export default function SimpleConversation2Page() {
     }
   };
   
-  // End conversation
+  // Track if feedback mode dialog is showing
+  const [showFeedbackModeDialog, setShowFeedbackModeDialog] = useState(false);
+  const [selectedFeedbackMode, setSelectedFeedbackMode] = useState<"full" | "speed">("full");
+  
+  // End conversation - now shows the mode selection dialog
   const endConversation = async () => {
+    if (!session) return;
+    
+    // Stop any ongoing recording
+    if (isRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+    }
+    
+    // Cancel any ongoing speech
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+    
+    // Show the feedback mode selection dialog
+    setShowFeedbackModeDialog(true);
+  };
+  
+  // Called when user confirms their feedback mode selection
+  const confirmEndConversation = async () => {
     if (!session) return;
     
     try {
       setIsEnding(true);
+      setShowFeedbackModeDialog(false);
       
-      // Stop any ongoing recording
-      if (isRecording && mediaRecorderRef.current) {
-        mediaRecorderRef.current.stop();
-      }
-      
-      // Cancel any ongoing speech
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-      }
-      
-      // End the session and get feedback
+      // End the session and get feedback with the selected mode
       const response = await apiRequest('POST', '/api/sessions/end', { 
-        sessionId: session.id 
+        sessionId: session.id,
+        feedbackMode: selectedFeedbackMode
       });
       
       const data = await response.json();
@@ -724,9 +738,75 @@ export default function SimpleConversation2Page() {
     );
   }
   
+  // Feedback Mode Dialog Component
+  const FeedbackModeDialog = () => {
+    if (!showFeedbackModeDialog) return null;
+    
+    return (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <h2 className="text-xl font-bold mb-4">Select Feedback Mode</h2>
+          
+          <div className="space-y-4 mb-6">
+            <div 
+              className={`border rounded-lg p-4 cursor-pointer ${selectedFeedbackMode === 'full' ? 'border-primary bg-primary/10' : 'border-gray-200'}`}
+              onClick={() => setSelectedFeedbackMode('full')}
+            >
+              <div className="flex items-center">
+                <div className={`w-4 h-4 rounded-full mr-2 ${selectedFeedbackMode === 'full' ? 'bg-primary' : 'bg-gray-200'}`}></div>
+                <h3 className="font-medium">Full Feedback Mode</h3>
+              </div>
+              <p className="text-sm text-gray-600 mt-1 ml-6">
+                Provides comprehensive feedback with detailed explanations and examples
+              </p>
+            </div>
+            
+            <div 
+              className={`border rounded-lg p-4 cursor-pointer ${selectedFeedbackMode === 'speed' ? 'border-primary bg-primary/10' : 'border-gray-200'}`}
+              onClick={() => setSelectedFeedbackMode('speed')}
+            >
+              <div className="flex items-center">
+                <div className={`w-4 h-4 rounded-full mr-2 ${selectedFeedbackMode === 'speed' ? 'bg-primary' : 'bg-gray-200'}`}></div>
+                <h3 className="font-medium">Speed Feedback Mode</h3>
+              </div>
+              <p className="text-sm text-gray-600 mt-1 ml-6">
+                Provides concise feedback focused on key points for quick review
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-3">
+            <Button 
+              variant="outline" 
+              onClick={() => setShowFeedbackModeDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={confirmEndConversation}
+              disabled={isEnding}
+            >
+              {isEnding ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                'End Conversation'
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="container py-8 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-6">IB English Conversation</h1>
+      
+      {/* Feedback Mode Selection Dialog */}
+      <FeedbackModeDialog />
       
       <div className="w-full space-y-4">
         {/* Timer and controls */}
