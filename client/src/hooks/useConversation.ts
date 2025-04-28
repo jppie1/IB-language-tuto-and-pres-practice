@@ -37,11 +37,16 @@ interface Feedback {
   timestamp: Date;
 }
 
+interface QuestionCategory {
+  name: string;
+  questions: string[];
+}
+
 interface CustomTopicData {
   id: number;
   name: string;
   description: string | null;
-  questions: string[] | null;
+  questions: string[] | QuestionCategory[] | null;
 }
 
 interface AppSettings {

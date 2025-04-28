@@ -17,8 +17,14 @@ export default function Home() {
   const [previousFeedback, setPreviousFeedback] = useState<any>(null);
   const conversation = useConversation();
   
+  // Define a QuestionCategory interface
+  interface QuestionCategory {
+    name: string;
+    questions: string[];
+  }
+
   const handleStartSession = async (
-    topic: string | { id: number; name: string; description: string | null; questions: string[] | null }, 
+    topic: string | { id: number; name: string; description: string | null; questions: string[] | QuestionCategory[] | null }, 
     apiKey: string, 
     spokenFeedback: boolean, 
     writtenFeedback: boolean,
