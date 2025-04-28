@@ -531,26 +531,7 @@ export default function SimpleConversation2Page() {
               {/* Grammar section */}
               <div>
                 <h3 className="text-lg font-semibold mb-2">Grammar</h3>
-                {typeof feedback.grammar === 'string' ? (
-                  <p className="whitespace-pre-wrap">{feedback.grammar}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {Object.entries(JSON.parse(feedback.grammar as unknown as string)).map(([key, value]) => (
-                      <div key={key}>
-                        <h4 className="font-medium capitalize">{key}</h4>
-                        {Array.isArray(value) ? (
-                          <ul className="list-disc pl-5 space-y-1">
-                            {value.map((item, i) => (
-                              <li key={i} dangerouslySetInnerHTML={{__html: typeof item === 'string' ? item : JSON.stringify(item)}} />
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="whitespace-pre-wrap">{String(value)}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.grammar}} />
               </div>
               
               <Separator />
@@ -558,26 +539,7 @@ export default function SimpleConversation2Page() {
               {/* Fluency section */}
               <div>
                 <h3 className="text-lg font-semibold mb-2">Fluency</h3>
-                {typeof feedback.fluency === 'string' ? (
-                  <p className="whitespace-pre-wrap">{feedback.fluency}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {Object.entries(JSON.parse(feedback.fluency as unknown as string)).map(([key, value]) => (
-                      <div key={key}>
-                        <h4 className="font-medium capitalize">{key}</h4>
-                        {Array.isArray(value) ? (
-                          <ul className="list-disc pl-5 space-y-1">
-                            {value.map((item, i) => (
-                              <li key={i} dangerouslySetInnerHTML={{__html: typeof item === 'string' ? item : JSON.stringify(item)}} />
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="whitespace-pre-wrap">{String(value)}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.fluency}} />
               </div>
               
               <Separator />
@@ -585,26 +547,7 @@ export default function SimpleConversation2Page() {
               {/* Vocabulary section */}
               <div>
                 <h3 className="text-lg font-semibold mb-2">Vocabulary</h3>
-                {typeof feedback.vocabulary === 'string' ? (
-                  <p className="whitespace-pre-wrap">{feedback.vocabulary}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {Object.entries(JSON.parse(feedback.vocabulary as unknown as string)).map(([key, value]) => (
-                      <div key={key}>
-                        <h4 className="font-medium capitalize">{key}</h4>
-                        {Array.isArray(value) ? (
-                          <ul className="list-disc pl-5 space-y-1">
-                            {value.map((item, i) => (
-                              <li key={i} dangerouslySetInnerHTML={{__html: typeof item === 'string' ? item : JSON.stringify(item)}} />
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="whitespace-pre-wrap">{String(value)}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.vocabulary}} />
               </div>
               
               <Separator />
@@ -612,26 +555,7 @@ export default function SimpleConversation2Page() {
               {/* Structure section */}
               <div>
                 <h3 className="text-lg font-semibold mb-2">Structure</h3>
-                {typeof feedback.structure === 'string' ? (
-                  <p className="whitespace-pre-wrap">{feedback.structure}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {Object.entries(JSON.parse(feedback.structure as unknown as string)).map(([key, value]) => (
-                      <div key={key}>
-                        <h4 className="font-medium capitalize">{key}</h4>
-                        {Array.isArray(value) ? (
-                          <ul className="list-disc pl-5 space-y-1">
-                            {value.map((item, i) => (
-                              <li key={i} dangerouslySetInnerHTML={{__html: typeof item === 'string' ? item : JSON.stringify(item)}} />
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="whitespace-pre-wrap">{String(value)}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.structure}} />
               </div>
               
               <Separator />
@@ -639,7 +563,7 @@ export default function SimpleConversation2Page() {
               {/* Overall Assessment */}
               <div>
                 <h3 className="text-lg font-semibold mb-2">Overall Assessment</h3>
-                <p className="whitespace-pre-wrap">{feedback.overallAssessment}</p>
+                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.overallAssessment}} />
               </div>
             </div>
           </CardContent>
@@ -654,7 +578,7 @@ export default function SimpleConversation2Page() {
           </CardHeader>
           <CardContent>
             <div className="bg-muted p-4 rounded-md">
-              <p className="whitespace-pre-wrap">{feedback.modelAnswer}</p>
+              <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.modelAnswer}} />
             </div>
           </CardContent>
         </Card>
@@ -669,14 +593,14 @@ export default function SimpleConversation2Page() {
             </CardHeader>
             <CardContent>
               {typeof feedback.practiceSuggestion === 'string' ? (
-                <p className="whitespace-pre-wrap">{feedback.practiceSuggestion}</p>
+                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.practiceSuggestion}} />
               ) : (
                 <div className="space-y-4">
                   {/* Handle case where practiceSuggestion is an object */}
                   {Object.entries(feedback.practiceSuggestion as Record<string, string>).map(([key, value]) => (
                     <div key={key}>
                       <h4 className="font-medium capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}</h4>
-                      <p className="whitespace-pre-wrap">{value}</p>
+                      <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: value}} />
                     </div>
                   ))}
                 </div>
