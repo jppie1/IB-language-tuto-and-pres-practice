@@ -1,5 +1,5 @@
-import Home from './Home';
+import SimpleConversation2Page from './SimpleConversation2Page';
 
 export default function ConversationPage() {
-  return <Home />;
+  return <SimpleConversation2Page />;
 }

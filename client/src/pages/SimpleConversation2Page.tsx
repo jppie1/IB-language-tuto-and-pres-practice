@@ -128,11 +128,6 @@ export default function SimpleConversation2Page() {
   };
   
   // Start session
-  interface QuestionCategory {
-    name: string;
-    questions: string[];
-  }
-  
   const startSession = async () => {
     try {
       // Create a new session

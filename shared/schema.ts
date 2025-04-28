@@ -69,9 +69,7 @@ export const customTopics = pgTable("custom_topics", {
   name: text("name").notNull(),
   description: text("description"),
   userId: integer("user_id").references(() => users.id).notNull(),
-  // Can store either an array of strings (legacy format) or an array of category objects
-  // Categories will have the format: { name: string, questions: string[] }
-  questions: jsonb("questions").$type<string[] | Array<{ name: string, questions: string[] }>>(),
+  questions: jsonb("questions").$type<string[]>(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -82,14 +80,6 @@ export const insertCustomTopicSchema = createInsertSchema(customTopics).pick({
   userId: true,
   questions: true,
 });
-
-// Define a Question Category type for better typechecking
-export interface QuestionCategory {
-  name: string;
-  questions: string[];
-}
-
-export type QuestionData = string[] | QuestionCategory[];
 
 export type InsertCustomTopic = z.infer<typeof insertCustomTopicSchema>;
 export type CustomTopic = typeof customTopics.$inferSelect;

@@ -170,11 +170,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Topic is required" });
       }
       
-      // Validate that customTopicQuestions is an array if provided
-      if (customTopicQuestions && !Array.isArray(customTopicQuestions)) {
-        return res.status(400).json({ error: "Questions must be an array" });
-      }
-      
       // Use the logged in user if available, otherwise create/use an anonymous user
       let userId: number;
       
@@ -633,43 +628,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Topic name is required" });
       }
       
-      // Validate questions format - can be either:
-      // 1. An array of strings (legacy format)
-      // 2. An array of category objects: { name: string, questions: string[] }
-      let validatedQuestions: string[] | Array<{ name: string, questions: string[] }> | null = null;
-      
+      // Ensure questions is an array of strings if provided
+      let validatedQuestions: string[] | null = null;
       if (questions) {
         if (!Array.isArray(questions)) {
           return res.status(400).json({ error: "Questions must be an array" });
         }
-        
-        // Check if the array contains category objects or just strings
-        const hasCategories = questions.length > 0 && 
-          typeof questions[0] === 'object' && 
-          questions[0] !== null && 
-          'name' in questions[0] && 
-          'questions' in questions[0];
-          
-        if (hasCategories) {
-          // Process as categories
-          validatedQuestions = questions.map(category => {
-            if (typeof category !== 'object' || !category || !('name' in category) || !('questions' in category)) {
-              return { name: 'Uncategorized', questions: [] };
-            }
-            
-            const { name, questions: categoryQuestions } = category as { name: string, questions: any[] };
-            
-            return {
-              name: typeof name === 'string' ? name : 'Unnamed Category',
-              questions: Array.isArray(categoryQuestions) 
-                ? categoryQuestions.filter(q => typeof q === 'string')
-                : []
-            };
-          }).filter(category => category.questions.length > 0); // Filter out empty categories
-        } else {
-          // Legacy format - array of strings
-          validatedQuestions = questions.filter(q => typeof q === 'string');
-        }
+        validatedQuestions = questions.filter(q => typeof q === 'string');
       }
       
       const topic = await storage.createCustomTopic({
@@ -725,34 +690,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!Array.isArray(questions)) {
           return res.status(400).json({ error: "Questions must be an array" });
         }
-        
-        // Check if the array contains category objects or just strings
-        const hasCategories = questions.length > 0 && 
-          typeof questions[0] === 'object' && 
-          questions[0] !== null && 
-          'name' in questions[0] && 
-          'questions' in questions[0];
-          
-        if (hasCategories) {
-          // Process as categories
-          updateData.questions = questions.map(category => {
-            if (typeof category !== 'object' || !category || !('name' in category) || !('questions' in category)) {
-              return { name: 'Uncategorized', questions: [] };
-            }
-            
-            const { name, questions: categoryQuestions } = category as { name: string, questions: any[] };
-            
-            return {
-              name: typeof name === 'string' ? name : 'Unnamed Category',
-              questions: Array.isArray(categoryQuestions) 
-                ? categoryQuestions.filter(q => typeof q === 'string')
-                : []
-            };
-          }).filter(category => category.questions.length > 0); // Filter out empty categories
-        } else {
-          // Legacy format - array of strings
-          updateData.questions = questions.filter(q => typeof q === 'string');
-        }
+        updateData.questions = questions.filter(q => typeof q === 'string');
       }
       
       const updatedTopic = await storage.updateCustomTopic(topicId, updateData);

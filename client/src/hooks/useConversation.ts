@@ -37,16 +37,11 @@ interface Feedback {
   timestamp: Date;
 }
 
-interface QuestionCategory {
-  name: string;
-  questions: string[];
-}
-
 interface CustomTopicData {
   id: number;
   name: string;
   description: string | null;
-  questions: string[] | QuestionCategory[] | null;
+  questions: string[] | null;
 }
 
 interface AppSettings {
@@ -63,7 +58,7 @@ export function useConversation() {
   const [session, setSession] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [topic, setTopic] = useState<string>('');
-  const [currentTopicObj, setCurrentTopicObj] = useState<{ id: number; name: string; description: string | null; questions: string[] | QuestionCategory[] | null; } | null>(null);
+  const [currentTopicObj, setCurrentTopicObj] = useState<CustomTopicData | null>(null);
   const [currentDifficultyLevel, setCurrentDifficultyLevel] = useState<string>('intermediate');
   const [apiKey, setApiKey] = useState<string>('');
   const [apiKeyValidationResult, setApiKeyValidationResult] = useState<{ valid: boolean; message: string } | null>(null);
@@ -183,7 +178,7 @@ export function useConversation() {
   });
   
   const startSessionMutation = useMutation({
-    mutationFn: async (topic: string | { id: number; name: string; description: string | null; questions: string[] | QuestionCategory[] | null; }) => {
+    mutationFn: async (topic: string | CustomTopicData) => {
       // If topic is a string, it's a standard topic; otherwise, it's a custom topic object
       const isCustomTopic = typeof topic !== 'string';
       
@@ -537,7 +532,7 @@ export function useConversation() {
   };
   
   const startNewSession = async (
-    sessionTopic: string | { id: number; name: string; description: string | null; questions: string[] | QuestionCategory[] | null; }, 
+    sessionTopic: string | CustomTopicData, 
     key: string, 
     spokenFeedback: boolean, 
     writtenFeedback: boolean,

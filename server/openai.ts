@@ -374,7 +374,7 @@ class OpenAIService {
   async generateInitialPrompt(
     topic: string, 
     customDescription?: string | null, 
-    customQuestions?: string[] | Array<{ name: string, questions: string[] }> | null,
+    customQuestions?: string[] | null,
     difficultyLevel: string = "intermediate"
   ): Promise<string> {
     if (!this.client) {
@@ -424,50 +424,19 @@ class OpenAIService {
     }
     
     if (customDescription && customQuestions && customQuestions.length > 0) {
-      // Determine if we have categorized questions or a simple array of questions
-      const hasCategories = Array.isArray(customQuestions) && 
-        customQuestions.length > 0 && 
-        typeof customQuestions[0] !== 'string' &&
-        'name' in customQuestions[0] && 
-        'questions' in customQuestions[0];
-      
-      let formattedQuestions = '';
-      
-      if (hasCategories) {
-        // Format categorized questions
-        formattedQuestions = (customQuestions as Array<{name: string, questions: string[]}>)
-          .map((category, categoryIndex) => {
-            return `Category: ${category.name}\n${category.questions
-              .map((q, qIndex) => `  ${categoryIndex+1}.${qIndex+1}. ${q}`)
-              .join('\n')}`;
-          })
-          .join('\n\n');
-      } else {
-        // Format flat list of questions (legacy format)
-        formattedQuestions = (customQuestions as string[])
-          .map((q, i) => `${i+1}. ${q}`)
-          .join('\n');
-      }
-      
       // For custom topics with specific questions
       systemPrompt = `
       You are an IB English B teacher starting a conversation with a student on the custom topic: "${topic}".
       
       Topic description: ${customDescription || "No additional description provided."}
       
-      IMPORTANT: This is a custom topic created by a teacher with SPECIFIC QUESTIONS that you MUST ASK during the conversation:
-      ${formattedQuestions}
-      
-      ${hasCategories ? `IMPORTANT CATEGORY GUIDANCE:
-      - This topic has multiple categories of questions
-      - Focus on ONE category at a time - don't mix questions from different categories
-      - Complete all questions in one category before moving to the next
-      - Use transitional phrases when moving to a new category, like "Now let's talk about [category name]..."` : ''}
+      IMPORTANT: This is a custom topic created by a teacher with SPECIFIC QUESTIONS that you MUST ALL ASK during the conversation:
+      ${customQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
       
       Select 3-4 of the most important questions from the list to focus on during the 10-minute conversation. It's better to explore fewer questions in depth than to rush through all of them.
       
       CONVERSATION APPROACH:
-      - Begin with the first question from the first category, then proceed in order
+      - Begin with question #1, then proceed in order
       - IMPORTANT: Limit yourself to asking no more than 3-4 questions in the entire 10-minute session
       - If there are more questions in the list, choose only the most important ones
       - Be very brief in your responses (1-2 sentences maximum)

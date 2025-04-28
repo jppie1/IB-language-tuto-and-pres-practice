@@ -12,16 +12,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { DifficultyLevel } from "@shared/schema";
 
-interface QuestionCategory {
-  name: string;
-  questions: string[];
-}
-
 interface CustomTopic {
   id: number;
   name: string;
   description: string | null;
-  questions: string[] | QuestionCategory[] | null;
+  questions: string[] | null;
   userId: number;
   createdAt: string;
   updatedAt: string;
@@ -38,7 +33,7 @@ interface CustomTopicData {
   id: number;
   name: string;
   description: string | null;
-  questions: string[] | QuestionCategory[] | null;
+  questions: string[] | null;
 }
 
 export default function SetupSection({
@@ -311,32 +306,13 @@ export default function SetupSection({
                             <div className="mt-3">
                               <h4 className="text-sm font-medium text-gray-700">Sample Questions:</h4>
                               <ul className="mt-1 list-disc list-inside space-y-1">
-                                {Array.isArray(topic.questions) && typeof topic.questions[0] === 'string' ? (
-                                  // Regular array of questions
-                                  <>
-                                    {(topic.questions as string[]).slice(0, 2).map((question, idx) => (
-                                      <li key={idx} className="text-sm text-gray-600">{question}</li>
-                                    ))}
-                                    {topic.questions.length > 2 && (
-                                      <li className="text-xs text-gray-500 italic">
-                                        +{topic.questions.length - 2} more questions
-                                      </li>
-                                    )}
-                                  </>
-                                ) : (
-                                  // Categorized questions
-                                  <>
-                                    {(topic.questions as QuestionCategory[]).slice(0, 1).flatMap(category => 
-                                      category.questions.slice(0, 2).map((question, idx) => (
-                                        <li key={`${category.name}-${idx}`} className="text-sm text-gray-600">
-                                          <span className="font-medium">{category.name}:</span> {question}
-                                        </li>
-                                      ))
-                                    )}
-                                    <li className="text-xs text-gray-500 italic">
-                                      {(topic.questions as QuestionCategory[]).length} categories with multiple questions
-                                    </li>
-                                  </>
+                                {topic.questions.slice(0, 2).map((question, idx) => (
+                                  <li key={idx} className="text-sm text-gray-600">{question}</li>
+                                ))}
+                                {topic.questions.length > 2 && (
+                                  <li className="text-xs text-gray-500 italic">
+                                    +{topic.questions.length - 2} more questions
+                                  </li>
                                 )}
                               </ul>
                             </div>
