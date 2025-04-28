@@ -21,6 +21,19 @@ interface Session {
   startTime: string;
 }
 
+interface Feedback {
+  id: number;
+  sessionId: number;
+  grammar: string;
+  fluency: string;
+  vocabulary: string;
+  structure: string;
+  overallAssessment: string;
+  modelAnswer: string;
+  practiceSuggestion?: string;
+  timestamp?: Date;
+}
+
 export default function SimpleConversation2Page() {
   // State
   const [apiKey, setApiKey] = useState<string>('');
@@ -39,6 +52,8 @@ export default function SimpleConversation2Page() {
   const [showingTranscript, setShowingTranscript] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [timerDisplay, setTimerDisplay] = useState('00:00');
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [showingFeedback, setShowingFeedback] = useState(false);
   
   // Audio recording refs
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -417,24 +432,47 @@ export default function SimpleConversation2Page() {
         mediaRecorderRef.current.stop();
       }
       
-      // End the session
-      await apiRequest('POST', '/api/sessions/end', { 
+      // Cancel any ongoing speech
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
+      
+      // End the session and get feedback
+      const response = await apiRequest('POST', '/api/sessions/end', { 
         sessionId: session.id 
       });
       
-      // Reset session
-      setSession(null);
-      setMessages([]);
-      setTranscript('');
-      setElapsedTime(0);
-      setTimerDisplay('00:00');
+      const data = await response.json();
+      console.log('Session ended with feedback:', data);
+      
+      if (data.feedback) {
+        // Set feedback and show feedback view
+        setFeedback(data.feedback);
+        setShowingFeedback(true);
+      } else {
+        // If no feedback, reset session
+        resetSession();
+      }
       
     } catch (error) {
       console.error('Error ending conversation:', error);
       setErrorMessage('Failed to end conversation');
+      // Reset on error
+      resetSession();
     } finally {
       setIsEnding(false);
     }
+  };
+  
+  // Reset session state
+  const resetSession = () => {
+    setSession(null);
+    setMessages([]);
+    setTranscript('');
+    setElapsedTime(0);
+    setTimerDisplay('00:00');
+    setFeedback(null);
+    setShowingFeedback(false);
   };
   
   // Timer effect
