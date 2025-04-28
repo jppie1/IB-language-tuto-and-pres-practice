@@ -39,6 +39,12 @@ export function Navbar() {
             </Button>
           </Link>
           
+          <Link href="/topics">
+            <Button variant="outline" size="sm" className="mr-2">
+              <BookOpen className="mr-2 h-4 w-4" /> Topics
+            </Button>
+          </Link>
+          
           {isLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           ) : user ? (
