@@ -417,7 +417,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // End session and generate feedback
   app.post("/api/sessions/end", async (req: Request, res: Response) => {
     try {
-      const { sessionId } = endSessionSchema.parse(req.body);
+      const { sessionId, feedbackMode } = endSessionSchema.parse(req.body);
       
       // Get session
       const session = await storage.getSession(sessionId);
@@ -450,10 +450,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: msg.content
       }));
       
-      // Generate feedback
+      console.log(`Generating feedback using ${feedbackMode} mode for session ${sessionId}`);
+      
+      // Generate feedback with the specified mode
       const aiFeedback = await openaiService.generateFeedback(
         conversationHistory,
-        session.topic
+        session.topic,
+        feedbackMode
       );
       
       // Try to create feedback with practiceSuggestion

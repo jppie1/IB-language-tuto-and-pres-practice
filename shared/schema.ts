@@ -129,7 +129,8 @@ export const sendMessageSchema = z.object({
 export type SendMessage = z.infer<typeof sendMessageSchema>;
 
 export const endSessionSchema = z.object({
-  sessionId: z.number()
+  sessionId: z.number(),
+  feedbackMode: z.enum(["full", "speed"]).optional().default("full")
 });
 
 export type EndSession = z.infer<typeof endSessionSchema>;
