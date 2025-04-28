@@ -329,7 +329,7 @@ export default function TopicsPage() {
                       <Switch 
                         id="useCategories" 
                         checked={formData.useCategories}
-                        onCheckedChange={(checked) => 
+                        onCheckedChange={(checked: boolean) => 
                           setFormData(prev => ({ ...prev, useCategories: checked }))
                         }
                       />
@@ -346,7 +346,29 @@ export default function TopicsPage() {
                     
                     {formData.useCategories ? (
                       <div className="space-y-4">
-                        {formData.categories.map((category, categoryIndex) => (
+                        {formData.categories.length === 0 ? (
+                          <Card className="p-4 text-center">
+                            <CardContent className="pt-6">
+                              <p className="mb-4">You haven't created any question categories yet.</p>
+                              <Button
+                                type="button"
+                                onClick={() => {
+                                  setFormData(prev => ({
+                                    ...prev,
+                                    categories: [
+                                      ...prev.categories,
+                                      { name: '', questions: [] }
+                                    ]
+                                  }));
+                                }}
+                                className="flex mx-auto items-center gap-2"
+                              >
+                                <PlusCircle className="h-4 w-4" />
+                                Add Your First Category
+                              </Button>
+                            </CardContent>
+                          </Card>
+                        ) : formData.categories.map((category, categoryIndex) => (
                           <Card key={categoryIndex} className="p-4">
                             <CardHeader className="p-0 pb-2">
                               <div className="flex justify-between items-center">
@@ -572,21 +594,139 @@ export default function TopicsPage() {
                   rows={3}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-questions">
-                  Questions (One per line)
-                </Label>
-                <Textarea
-                  id="edit-questions"
-                  name="questions"
-                  value={formData.questions}
-                  onChange={handleInputChange}
-                  placeholder="Enter questions, one per line"
-                  rows={6}
-                />
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Switch 
+                    id="edit-useCategories" 
+                    checked={formData.useCategories}
+                    onCheckedChange={(checked: boolean) => 
+                      setFormData(prev => ({ ...prev, useCategories: checked }))
+                    }
+                  />
+                  <Label htmlFor="edit-useCategories">
+                    Use Question Categories
+                  </Label>
+                </div>
+                
                 <p className="text-sm text-muted-foreground">
-                  Enter each question on a new line. These questions will guide the conversation.
+                  {formData.useCategories 
+                    ? "Organize questions into categories. Each category can contain multiple questions." 
+                    : "Enter all questions in a simple list, one per line."}
                 </p>
+                
+                {formData.useCategories ? (
+                  <div className="space-y-4">
+                    {formData.categories.length === 0 ? (
+                      <Card className="p-4 text-center">
+                        <CardContent className="pt-6">
+                          <p className="mb-4">You haven't created any question categories yet.</p>
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              setFormData(prev => ({
+                                ...prev,
+                                categories: [
+                                  ...prev.categories,
+                                  { name: '', questions: [] }
+                                ]
+                              }));
+                            }}
+                            className="flex mx-auto items-center gap-2"
+                          >
+                            <PlusCircle className="h-4 w-4" />
+                            Add Your First Category
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ) : formData.categories.map((category, categoryIndex) => (
+                      <Card key={categoryIndex} className="p-4">
+                        <CardHeader className="p-0 pb-2">
+                          <div className="flex justify-between items-center">
+                            <Input
+                              value={category.name}
+                              placeholder="Category name"
+                              onChange={(e) => {
+                                const updatedCategories = [...formData.categories];
+                                updatedCategories[categoryIndex].name = e.target.value;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  categories: updatedCategories
+                                }));
+                              }}
+                              className="max-w-xs"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                const updatedCategories = formData.categories.filter((_, i) => i !== categoryIndex);
+                                setFormData(prev => ({
+                                  ...prev,
+                                  categories: updatedCategories
+                                }));
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="p-0 pb-2">
+                          <Textarea
+                            value={category.questions.join('\n')}
+                            onChange={(e) => {
+                              const updatedCategories = [...formData.categories];
+                              updatedCategories[categoryIndex].questions = e.target.value
+                                .split('\n')
+                                .filter(q => q.trim() !== '');
+                              setFormData(prev => ({
+                                ...prev,
+                                categories: updatedCategories
+                              }));
+                            }}
+                            placeholder="Enter questions for this category, one per line"
+                            rows={4}
+                          />
+                        </CardContent>
+                      </Card>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setFormData(prev => ({
+                          ...prev,
+                          categories: [
+                            ...prev.categories,
+                            { name: '', questions: [] }
+                          ]
+                        }));
+                      }}
+                      className="mt-2"
+                    >
+                      <PlusCircle className="h-4 w-4 mr-2" />
+                      Add Category
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-questions">
+                      Questions (One per line)
+                    </Label>
+                    <Textarea
+                      id="edit-questions"
+                      name="questions"
+                      value={formData.questions}
+                      onChange={handleInputChange}
+                      placeholder="Enter questions, one per line"
+                      rows={6}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Enter each question on a new line. These questions will guide the conversation.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
             <DialogFooter>
