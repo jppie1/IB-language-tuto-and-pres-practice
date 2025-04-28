@@ -508,6 +508,120 @@ export default function SimpleConversation2Page() {
     setShowingTranscript(prev => !prev);
   };
   
+  // Function to start a new conversation after feedback
+  const startNewConversation = () => {
+    resetSession();
+  };
+  
+  // If showing feedback after a conversation has ended
+  if (showingFeedback && feedback) {
+    return (
+      <div className="container py-8 max-w-4xl mx-auto">
+        <h1 className="text-2xl font-bold mb-6">Conversation Feedback</h1>
+        
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Performance Assessment</CardTitle>
+            <CardDescription>
+              Here's your feedback for the conversation on "{session?.topic || 'your topic'}"
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {/* Grammar section */}
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Grammar</h3>
+                <p className="whitespace-pre-wrap">{feedback.grammar}</p>
+              </div>
+              
+              <Separator />
+              
+              {/* Fluency section */}
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Fluency</h3>
+                <p className="whitespace-pre-wrap">{feedback.fluency}</p>
+              </div>
+              
+              <Separator />
+              
+              {/* Vocabulary section */}
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Vocabulary</h3>
+                <p className="whitespace-pre-wrap">{feedback.vocabulary}</p>
+              </div>
+              
+              <Separator />
+              
+              {/* Structure section */}
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Structure</h3>
+                <p className="whitespace-pre-wrap">{feedback.structure}</p>
+              </div>
+              
+              <Separator />
+              
+              {/* Overall Assessment */}
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Overall Assessment</h3>
+                <p className="whitespace-pre-wrap">{feedback.overallAssessment}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Model Answer</CardTitle>
+            <CardDescription>
+              Here's an example of how you might respond to the conversation topic
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-muted p-4 rounded-md">
+              <p className="whitespace-pre-wrap">{feedback.modelAnswer}</p>
+            </div>
+          </CardContent>
+        </Card>
+        
+        {feedback.practiceSuggestion && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Practice Suggestions</CardTitle>
+              <CardDescription>
+                Tips for improving your English speaking skills
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="whitespace-pre-wrap">{feedback.practiceSuggestion}</p>
+            </CardContent>
+          </Card>
+        )}
+        
+        {transcript && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Your Transcript</CardTitle>
+              <CardDescription>
+                What you said during the conversation
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-muted p-4 rounded-md max-h-60 overflow-y-auto">
+                <p className="whitespace-pre-wrap">{transcript}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        
+        <div className="flex justify-center">
+          <Button onClick={startNewConversation} className="px-8">
+            Start a New Conversation
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  
   // If no session yet
   if (!session) {
     return (
