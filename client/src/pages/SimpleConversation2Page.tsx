@@ -617,7 +617,7 @@ export default function SimpleConversation2Page() {
                   <PenTool className="h-5 w-5 mr-2" />
                   Grammar
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.grammar}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.grammar?.replace(/[{}"]/g, '')}} />
               </div>
               
               {/* Fluency section */}
@@ -626,7 +626,7 @@ export default function SimpleConversation2Page() {
                   <Mic className="h-5 w-5 mr-2" />
                   Fluency
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.fluency}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.fluency?.replace(/[{}"]/g, '')}} />
               </div>
               
               {/* Vocabulary section */}
@@ -635,7 +635,7 @@ export default function SimpleConversation2Page() {
                   <BookOpen className="h-5 w-5 mr-2" />
                   Vocabulary
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.vocabulary}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.vocabulary?.replace(/[{}"]/g, '')}} />
               </div>
               
               {/* Structure section */}
@@ -644,7 +644,7 @@ export default function SimpleConversation2Page() {
                   <LayoutGrid className="h-5 w-5 mr-2" />
                   Structure
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.structure}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.structure?.replace(/[{}"]/g, '')}} />
               </div>
               
               {/* Overall Assessment */}
@@ -653,7 +653,7 @@ export default function SimpleConversation2Page() {
                   <CheckCircle className="h-5 w-5 mr-2" />
                   Overall Assessment
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.overallAssessment}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.overallAssessment?.replace(/[{}"]/g, '')}} />
               </div>
             </div>
           </CardContent>
@@ -672,7 +672,7 @@ export default function SimpleConversation2Page() {
             </CardHeader>
             <CardContent>
               <div className="bg-muted p-4 rounded-md">
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.modelAnswer}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.modelAnswer?.replace(/[{}"]/g, '')}} />
               </div>
             </CardContent>
           </Card>
@@ -691,7 +691,7 @@ export default function SimpleConversation2Page() {
             </CardHeader>
             <CardContent>
               {typeof feedback.practiceSuggestion === 'string' ? (
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.practiceSuggestion}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.practiceSuggestion?.replace(/[{}"]/g, '')}} />
               ) : (
                 <div className="space-y-4">
                   {/* Handle case where practiceSuggestion is an object */}
@@ -701,7 +701,7 @@ export default function SimpleConversation2Page() {
                         <ChevronRight className="h-4 w-4 mr-1" />
                         {key.replace(/([A-Z])/g, ' $1').trim()}
                       </h4>
-                      <div className="whitespace-pre-wrap ml-5 mt-1 prose max-w-none" dangerouslySetInnerHTML={{__html: value}} />
+                      <div className="whitespace-pre-wrap ml-5 mt-1 prose max-w-none" dangerouslySetInnerHTML={{__html: value?.replace(/[{}"]/g, '')}} />
                     </div>
                   ))}
                 </div>
