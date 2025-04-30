@@ -561,6 +561,7 @@ export default function SimpleConversation2Page() {
     setElapsedTime(0);
     setTimerDisplay('00:00');
     setShowingFeedback(false);
+    setFeedback(null);
     // Mark as retrying to later compare feedback
     setIsRetrying(true);
     // Start a new session with the same topic
@@ -828,7 +829,11 @@ export default function SimpleConversation2Page() {
             )}
           </CardContent>
           <CardFooter>
-            <Button onClick={startSession}>
+            <Button 
+              onClick={() => startSession()} 
+              className="px-8 flex items-center"
+            >
+              <Mic className="mr-2 h-4 w-4" />
               Start Conversation
             </Button>
           </CardFooter>
