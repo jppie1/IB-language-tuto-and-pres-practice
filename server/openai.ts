@@ -551,8 +551,8 @@ class OpenAIService {
 
       Overall Evaluation:
       ➔ ✅ Minor corrections = fine.
-      ➔ 🔄 Some corrections = needs work.
-      ➔ ⛔ Major corrections = serious errors.
+      ➔ 🔄 Some corrections = needs work. (Always include the phrase "needs improvement" or "needs work" when using this rating)
+      ➔ ⛔ Major corrections = serious errors. (Always include the phrase "needs significant work" when using this rating)
 
       Output Style:
       ➔ Keep all answers short, clear, and motivating.
@@ -596,8 +596,8 @@ class OpenAIService {
 
       Evaluation:
       ➔ ✅ No major errors = up to 5 small mistakes, no confusion.
-      ➔ 🔄 Some corrections = more than 5 mistakes, or confusion happens.
-      ➔ ⛔ Major corrections = serious difficulty in understanding.
+      ➔ 🔄 Some corrections = more than 5 mistakes, or confusion happens. (Always include the phrase "needs improvement" or "needs work" when using this rating)
+      ➔ ⛔ Major corrections = serious difficulty in understanding. (Always include the phrase "needs significant work" when using this rating)
 
       Output Formatting:
       ➔ Bold section titles.

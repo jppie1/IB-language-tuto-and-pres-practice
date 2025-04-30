@@ -572,12 +572,25 @@ export default function SimpleConversation2Page() {
 
   // Function to determine if student should be prompted to try again
   const shouldPromptRetry = (): boolean => {
-    const overallAssessment = feedback?.overallAssessment || '';
+    if (!feedback) return false;
+    
+    // Clean the text from any JSON artifacts for more reliable checking
+    const cleanAssessment = (feedback.overallAssessment || '').replace(/[{}"]/g, '');
+    
+    // Debug the feedback checking
+    console.log("Checking retry conditions with assessment:", cleanAssessment);
+    
     // Check if assessment contains indicators that suggest retry would be beneficial
-    return overallAssessment.includes('🔄') || 
-           overallAssessment.includes('needs work') || 
-           overallAssessment.includes('Some corrections') ||
-           overallAssessment.includes('⛔');
+    const shouldRetry = cleanAssessment.includes('🔄') || 
+           cleanAssessment.includes('needs work') || 
+           cleanAssessment.includes('Some corrections') ||
+           cleanAssessment.includes('needs improvement') ||
+           cleanAssessment.includes('⛔') || 
+           cleanAssessment.toLowerCase().includes('error') || 
+           cleanAssessment.toLowerCase().includes('mistake');
+    
+    console.log("Should show retry button:", shouldRetry);
+    return shouldRetry;
   };
 
   // If showing feedback after a conversation has ended
