@@ -665,7 +665,7 @@ export default function SimpleConversation2Page() {
                   <PenTool className="h-5 w-5 mr-2" />
                   Grammar
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.grammar?.replace(/[{}"]/g, '')}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.grammar === 'string' ? feedback.grammar.replace(/[{}"]/g, '') : JSON.stringify(feedback.grammar)}} />
               </div>
               
               {/* Fluency section */}
@@ -674,7 +674,7 @@ export default function SimpleConversation2Page() {
                   <Mic className="h-5 w-5 mr-2" />
                   Fluency
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.fluency?.replace(/[{}"]/g, '')}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.fluency === 'string' ? feedback.fluency.replace(/[{}"]/g, '') : JSON.stringify(feedback.fluency)}} />
               </div>
               
               {/* Vocabulary section */}
@@ -683,7 +683,7 @@ export default function SimpleConversation2Page() {
                   <BookOpen className="h-5 w-5 mr-2" />
                   Vocabulary
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.vocabulary?.replace(/[{}"]/g, '')}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.vocabulary === 'string' ? feedback.vocabulary.replace(/[{}"]/g, '') : JSON.stringify(feedback.vocabulary)}} />
               </div>
               
               {/* Structure section */}
@@ -692,7 +692,7 @@ export default function SimpleConversation2Page() {
                   <LayoutGrid className="h-5 w-5 mr-2" />
                   Structure
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.structure?.replace(/[{}"]/g, '')}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.structure === 'string' ? feedback.structure.replace(/[{}"]/g, '') : JSON.stringify(feedback.structure)}} />
               </div>
               
               {/* Overall Assessment */}
@@ -701,7 +701,7 @@ export default function SimpleConversation2Page() {
                   <CheckCircle className="h-5 w-5 mr-2" />
                   Overall Assessment
                 </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.overallAssessment?.replace(/[{}"]/g, '')}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.overallAssessment === 'string' ? feedback.overallAssessment.replace(/[{}"]/g, '') : JSON.stringify(feedback.overallAssessment)}} />
               </div>
             </div>
           </CardContent>
@@ -720,7 +720,7 @@ export default function SimpleConversation2Page() {
             </CardHeader>
             <CardContent>
               <div className="bg-muted p-4 rounded-md">
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.modelAnswer?.replace(/[{}"]/g, '')}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.modelAnswer === 'string' ? feedback.modelAnswer.replace(/[{}"]/g, '') : JSON.stringify(feedback.modelAnswer)}} />
               </div>
             </CardContent>
           </Card>
