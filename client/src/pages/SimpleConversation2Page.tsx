@@ -446,33 +446,58 @@ export default function SimpleConversation2Page() {
   const endConversation = async () => {
     if (!session) return;
     
-    // Stop any ongoing recording
-    if (isRecording && mediaRecorderRef.current) {
-      mediaRecorderRef.current.stop();
+    try {
+      // Stop any ongoing recording
+      if (isRecording && mediaRecorderRef.current) {
+        console.log("Stopping recording before ending conversation");
+        try {
+          mediaRecorderRef.current.stop();
+        } catch (recorderError) {
+          console.error("Error stopping recorder:", recorderError);
+        }
+      }
+      
+      // Cancel any ongoing speech
+      if (window.speechSynthesis && window.speechSynthesis.speaking) {
+        console.log("Canceling speech synthesis before ending conversation");
+        try {
+          window.speechSynthesis.cancel();
+        } catch (speechError) {
+          console.error("Error canceling speech:", speechError);
+        }
+      }
+      
+      // Show the feedback mode selection dialog
+      setShowFeedbackModeDialog(true);
+    } catch (error) {
+      console.error("Error in endConversation:", error);
+      setErrorMessage("Failed to prepare for conversation ending");
     }
-    
-    // Cancel any ongoing speech
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-    }
-    
-    // Show the feedback mode selection dialog
-    setShowFeedbackModeDialog(true);
   };
   
   // Called when user confirms their feedback mode selection
   const confirmEndConversation = async () => {
-    if (!session) return;
+    if (!session) {
+      console.log("No active session to end");
+      setShowFeedbackModeDialog(false);
+      return;
+    }
     
     try {
       setIsEnding(true);
       setShowFeedbackModeDialog(false);
+      
+      console.log(`Ending session ${session.id} with ${selectedFeedbackMode} feedback mode`);
       
       // End the session and get feedback with the selected mode
       const response = await apiRequest('POST', '/api/sessions/end', { 
         sessionId: session.id,
         feedbackMode: selectedFeedbackMode
       });
+      
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+      }
       
       const data = await response.json();
       console.log('Session ended with feedback:', data);
@@ -482,13 +507,14 @@ export default function SimpleConversation2Page() {
         setFeedback(data.feedback);
         setShowingFeedback(true);
       } else {
+        console.log("No feedback received, resetting session");
         // If no feedback, reset session
         resetSession();
       }
       
     } catch (error) {
       console.error('Error ending conversation:', error);
-      setErrorMessage('Failed to end conversation');
+      setErrorMessage(`Failed to end conversation: ${error instanceof Error ? error.message : String(error)}`);
       // Reset on error
       resetSession();
     } finally {
@@ -522,9 +548,18 @@ export default function SimpleConversation2Page() {
           // Auto-end after 10 minutes (600 seconds)
           if (newTime >= 600) {
             console.log("10 minutes reached, auto-ending session");
-            endConversation().catch(error => {
-              console.error("End session error:", error);
-            });
+            try {
+              endConversation().catch(error => {
+                console.error("Auto-end session error:", error);
+                // Force reset if auto-ending fails
+                setErrorMessage("Session auto-ended due to time limit, but feedback could not be generated.");
+                resetSession();
+              });
+            } catch (error) {
+              console.error("Error in auto-end logic:", error);
+              setErrorMessage("Session auto-ended due to time limit");
+              resetSession();
+            }
           }
           
           return newTime;
