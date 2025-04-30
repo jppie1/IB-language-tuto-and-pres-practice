@@ -5,7 +5,23 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, Mic, Square, Info, FileText, Volume2, VolumeX } from 'lucide-react';
+import { 
+  Loader2, 
+  Mic, 
+  Square, 
+  Info, 
+  FileText, 
+  Volume2, 
+  VolumeX,
+  PenTool,
+  BookOpen,
+  LayoutGrid,
+  CheckCircle,
+  Star,
+  Lightbulb, 
+  ChevronRight,
+  RefreshCw
+} from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface Message {
@@ -142,12 +158,14 @@ export default function SimpleConversation2Page() {
     }
   };
   
-  // Start session
-  const startSession = async () => {
+  // Start session 
+  const startSession = async (customTopic?: string) => {
     try {
-      // Create a new session
+      // Create a new session with either the custom topic or the selected topic
+      const sessionTopic = customTopic || topic;
+      
       const response = await apiRequest('POST', '/api/sessions', { 
-        topic,
+        topic: sessionTopic,
         difficultyLevel
       });
       
@@ -527,14 +545,64 @@ export default function SimpleConversation2Page() {
     resetSession();
   };
   
+  // State for tracking if student wants to retry with the same topic
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [previousFeedback, setPreviousFeedback] = useState<any>(null);
+
+  // Function to retry the same conversation topic
+  const handleRetry = () => {
+    // Store current feedback for comparison
+    setPreviousFeedback(feedback);
+    // Reset session but keep topic
+    const currentTopic = session?.topic || topic;
+    setSession(null);
+    setMessages([]);
+    setTranscript('');
+    setElapsedTime(0);
+    setTimerDisplay('00:00');
+    setShowingFeedback(false);
+    // Mark as retrying to later compare feedback
+    setIsRetrying(true);
+    // Start a new session with the same topic
+    setTimeout(() => {
+      startSession(currentTopic);
+    }, 100);
+  };
+
+  // Function to determine if student should be prompted to try again
+  const shouldPromptRetry = (): boolean => {
+    const overallAssessment = feedback?.overallAssessment || '';
+    // Check if assessment contains indicators that suggest retry would be beneficial
+    return overallAssessment.includes('🔄') || 
+           overallAssessment.includes('needs work') || 
+           overallAssessment.includes('Some corrections') ||
+           overallAssessment.includes('⛔');
+  };
+
   // If showing feedback after a conversation has ended
   if (showingFeedback && feedback) {
+    // Check if this is a retry comparison
+    const isComparisonView = isRetrying && previousFeedback;
+    
     return (
       <div className="container py-8 max-w-4xl mx-auto">
         <h1 className="text-2xl font-bold mb-6">Conversation Feedback</h1>
         
-        <Card className="mb-6">
-          <CardHeader>
+        {/* Show comparison notice if this is a retry */}
+        {isComparisonView && (
+          <Alert className="mb-6 bg-blue-50 border-blue-200">
+            <AlertTitle className="flex items-center">
+              <Info className="h-4 w-4 mr-2" />
+              Comparison Mode
+            </AlertTitle>
+            <AlertDescription>
+              You are seeing feedback from your second attempt. Look for improvements from your previous try!
+            </AlertDescription>
+          </Alert>
+        )}
+        
+        <Card className="mb-6 border-t-4 border-t-primary shadow-md">
+          <CardHeader className="bg-gradient-to-r from-primary/10 to-transparent">
             <CardTitle>Performance Assessment</CardTitle>
             <CardDescription>
               Here's your feedback for the conversation on "{session?.topic || 'your topic'}"
@@ -543,78 +611,96 @@ export default function SimpleConversation2Page() {
           <CardContent>
             <div className="space-y-6">
               {/* Grammar section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-2">Grammar</h3>
-                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.grammar}} />
+              <div className="rounded-lg border p-4 bg-orange-50">
+                <h3 className="text-lg font-semibold mb-2 flex items-center text-orange-700">
+                  <PenTool className="h-5 w-5 mr-2" />
+                  Grammar
+                </h3>
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.grammar}} />
               </div>
-              
-              <Separator />
               
               {/* Fluency section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-2">Fluency</h3>
-                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.fluency}} />
+              <div className="rounded-lg border p-4 bg-blue-50">
+                <h3 className="text-lg font-semibold mb-2 flex items-center text-blue-700">
+                  <Mic className="h-5 w-5 mr-2" />
+                  Fluency
+                </h3>
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.fluency}} />
               </div>
-              
-              <Separator />
               
               {/* Vocabulary section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-2">Vocabulary</h3>
-                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.vocabulary}} />
+              <div className="rounded-lg border p-4 bg-green-50">
+                <h3 className="text-lg font-semibold mb-2 flex items-center text-green-700">
+                  <BookOpen className="h-5 w-5 mr-2" />
+                  Vocabulary
+                </h3>
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.vocabulary}} />
               </div>
-              
-              <Separator />
               
               {/* Structure section */}
-              <div>
-                <h3 className="text-lg font-semibold mb-2">Structure</h3>
-                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.structure}} />
+              <div className="rounded-lg border p-4 bg-purple-50">
+                <h3 className="text-lg font-semibold mb-2 flex items-center text-purple-700">
+                  <LayoutGrid className="h-5 w-5 mr-2" />
+                  Structure
+                </h3>
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.structure}} />
               </div>
-              
-              <Separator />
               
               {/* Overall Assessment */}
-              <div>
-                <h3 className="text-lg font-semibold mb-2">Overall Assessment</h3>
-                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.overallAssessment}} />
+              <div className="rounded-lg border p-4 bg-gray-50">
+                <h3 className="text-lg font-semibold mb-2 flex items-center">
+                  <CheckCircle className="h-5 w-5 mr-2" />
+                  Overall Assessment
+                </h3>
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.overallAssessment}} />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Model Answer</CardTitle>
-            <CardDescription>
-              Here's an example of how you might respond to the conversation topic
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="bg-muted p-4 rounded-md">
-              <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.modelAnswer}} />
-            </div>
-          </CardContent>
-        </Card>
+        {feedback.modelAnswer && (
+          <Card className="mb-6 border-t-4 border-t-indigo-400 shadow-md">
+            <CardHeader className="bg-gradient-to-r from-indigo-100 to-transparent">
+              <CardTitle className="flex items-center">
+                <Star className="h-5 w-5 mr-2 text-indigo-500" />
+                Model Answer
+              </CardTitle>
+              <CardDescription>
+                Here's an example of how you might respond to the conversation topic
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-muted p-4 rounded-md">
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.modelAnswer}} />
+              </div>
+            </CardContent>
+          </Card>
+        )}
         
         {feedback.practiceSuggestion && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Practice Suggestions</CardTitle>
+          <Card className="mb-6 border-t-4 border-t-amber-400 shadow-md">
+            <CardHeader className="bg-gradient-to-r from-amber-100 to-transparent">
+              <CardTitle className="flex items-center">
+                <Lightbulb className="h-5 w-5 mr-2 text-amber-500" />
+                Practice Suggestions
+              </CardTitle>
               <CardDescription>
                 Tips for improving your English speaking skills
               </CardDescription>
             </CardHeader>
             <CardContent>
               {typeof feedback.practiceSuggestion === 'string' ? (
-                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: feedback.practiceSuggestion}} />
+                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: feedback.practiceSuggestion}} />
               ) : (
                 <div className="space-y-4">
                   {/* Handle case where practiceSuggestion is an object */}
                   {Object.entries(feedback.practiceSuggestion as Record<string, string>).map(([key, value]) => (
-                    <div key={key}>
-                      <h4 className="font-medium capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}</h4>
-                      <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{__html: value}} />
+                    <div key={key} className="border rounded-md p-3 bg-amber-50">
+                      <h4 className="font-medium capitalize flex items-center text-amber-700">
+                        <ChevronRight className="h-4 w-4 mr-1" />
+                        {key.replace(/([A-Z])/g, ' $1').trim()}
+                      </h4>
+                      <div className="whitespace-pre-wrap ml-5 mt-1 prose max-w-none" dangerouslySetInnerHTML={{__html: value}} />
                     </div>
                   ))}
                 </div>
@@ -624,9 +710,12 @@ export default function SimpleConversation2Page() {
         )}
         
         {transcript && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Your Transcript</CardTitle>
+          <Card className="mb-6 border-t-4 border-t-slate-400 shadow-md">
+            <CardHeader className="bg-gradient-to-r from-slate-100 to-transparent">
+              <CardTitle className="flex items-center">
+                <FileText className="h-5 w-5 mr-2 text-slate-500" />
+                Your Transcript
+              </CardTitle>
               <CardDescription>
                 What you said during the conversation
               </CardDescription>
@@ -639,7 +728,17 @@ export default function SimpleConversation2Page() {
           </Card>
         )}
         
-        <div className="flex justify-center">
+        <div className="flex justify-center gap-4">
+          {shouldPromptRetry() && (
+            <Button 
+              onClick={handleRetry} 
+              variant="secondary"
+              className="px-8 flex items-center"
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Try Again
+            </Button>
+          )}
           <Button onClick={startNewConversation} className="px-8">
             Start a New Conversation
           </Button>
