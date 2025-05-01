@@ -9,11 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Loader2, User, LogOut, BookOpen, Mic, TestTube } from "lucide-react";
+import { Loader2, User, LogOut, BookOpen, Mic, Scroll, MessageSquare } from "lucide-react";
 
 export function Navbar() {
   const { user, isLoading, logoutMutation } = useAuth();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
 
   const handleLogout = () => {
     logoutMutation.mutate(undefined, {
@@ -33,11 +33,24 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-4">
-          <Link href="/">
-            <Button variant="outline" size="sm" className="mr-2">
-              <Mic className="mr-2 h-4 w-4" /> Conversation
-            </Button>
-          </Link>
+          <div className="hidden md:flex md:gap-2">
+            <Link href="/">
+              <Button 
+                variant={location === "/" ? "default" : "outline"} 
+                size="sm"
+              >
+                <Mic className="mr-2 h-4 w-4" /> Conversation
+              </Button>
+            </Link>
+            <Link href="/literary-extracts">
+              <Button 
+                variant={location === "/literary-extracts" || location.startsWith("/prepared-speech") ? "default" : "outline"} 
+                size="sm"
+              >
+                <Scroll className="mr-2 h-4 w-4" /> Prepared Speech
+              </Button>
+            </Link>
+          </div>
           
           {isLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -59,6 +72,24 @@ export function Navbar() {
                   </div>
                 </div>
                 <DropdownMenuSeparator />
+                
+                {/* Mobile-only navigation items */}
+                <div className="md:hidden">
+                  <DropdownMenuItem asChild>
+                    <Link href="/" className="cursor-pointer w-full flex items-center">
+                      <Mic className="mr-2 h-4 w-4" />
+                      Conversation Practice
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/literary-extracts" className="cursor-pointer w-full flex items-center">
+                      <Scroll className="mr-2 h-4 w-4" />
+                      Prepared Speech
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </div>
+                
                 <DropdownMenuItem asChild>
                   <Link href="/profile" className="cursor-pointer w-full flex items-center">
                     <User className="mr-2 h-4 w-4" />

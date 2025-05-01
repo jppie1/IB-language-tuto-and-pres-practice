@@ -1,0 +1,882 @@
+import { useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { useLocation, useRoute, Link } from "wouter";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clock,
+  MicIcon,
+  StopCircle,
+  Loader2,
+  MessageSquare,
+  CheckCircle,
+  Award,
+  Save,
+  Bookmark,
+  BookOpen,
+} from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+
+// Define types
+interface DiscussionSession {
+  id: number;
+  preparedSpeechId: number;
+  startTime: string;
+  endTime: string | null;
+  duration: number | null;
+}
+
+interface PreparedSpeechSession {
+  id: number;
+  userId: number | null;
+  extractId: number;
+  transcript: string | null;
+  planningNotes: string | null;
+  startTime: string;
+  endTime: string | null;
+  duration: number | null;
+}
+
+interface LiteraryExtract {
+  id: number;
+  title: string;
+  author: string;
+  content: string;
+  bookTitle: string;
+}
+
+interface DiscussionExchange {
+  id: number;
+  sessionId: number;
+  question: string;
+  response: string | null;
+  transcript: string | null;
+  timestamp: string;
+}
+
+interface DiscussionFeedback {
+  id: number;
+  sessionId: number;
+  interactiveFeedback: string | null;
+  interactiveScore: number | null;
+  naturalFlow: string | null;
+  criticalThinking: string | null;
+  vocabularyUsage: string | null;
+  overallFeedback: string | null;
+  improvementSuggestions: string[] | null;
+  timestamp: string;
+}
+
+interface DiscussionResponse {
+  session: DiscussionSession;
+  exchanges: DiscussionExchange[];
+  preparedSpeech: PreparedSpeechSession;
+  extract: LiteraryExtract;
+  feedback: DiscussionFeedback | null;
+}
+
+export default function DiscussionPage() {
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
+  const [, params] = useRoute<{ id: string }>("/discussion/:id");
+  const sessionId = params?.id ? parseInt(params.id, 10) : null;
+  
+  const [currentExchangeIndex, setCurrentExchangeIndex] = useState(0);
+  const [response, setResponse] = useState("");
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [isSavingResponse, setIsSavingResponse] = useState(false);
+  const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
+  const [isEndingSession, setIsEndingSession] = useState(false);
+  
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingIntervalRef = useRef<number | null>(null);
+  
+  // Fetch discussion session data
+  const {
+    data: discussionData,
+    isLoading,
+    isError,
+    error,
+  } = useQuery<DiscussionResponse>({
+    queryKey: ["/api/discussion-sessions", sessionId],
+    enabled: sessionId !== null,
+    retry: 1,
+  });
+  
+  // Update response state when navigating to a new exchange
+  useEffect(() => {
+    if (discussionData?.exchanges && discussionData.exchanges.length > 0) {
+      const currentExchange = discussionData.exchanges[currentExchangeIndex];
+      if (currentExchange && currentExchange.response) {
+        setResponse(currentExchange.response);
+      } else {
+        setResponse("");
+      }
+    }
+  }, [discussionData, currentExchangeIndex]);
+  
+  // Start recording response
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+      
+      mediaRecorderRef.current.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        setAudioBlob(audioBlob);
+        
+        // After recording stops, automatically process the audio
+        await processAudio(audioBlob);
+      };
+      
+      mediaRecorderRef.current.start();
+      setIsRecording(true);
+      setRecordingTime(0);
+      
+      // Start timer
+      recordingIntervalRef.current = window.setInterval(() => {
+        setRecordingTime((prev) => prev + 1);
+      }, 1000);
+      
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Failed to access microphone. Please check your permissions.",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  // Stop recording response
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+      
+      // Stop all audio tracks
+      mediaRecorderRef.current.stream.getTracks().forEach((track) => track.stop());
+      
+      // Clear interval
+      if (recordingIntervalRef.current) {
+        clearInterval(recordingIntervalRef.current);
+        recordingIntervalRef.current = null;
+      }
+      
+      setIsRecording(false);
+    }
+  };
+  
+  // Process recorded audio
+  const processAudio = async (blob: Blob) => {
+    try {
+      const formData = new FormData();
+      formData.append("audio", blob, "response.webm");
+      
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to transcribe audio");
+      }
+      
+      const data = await response.json();
+      setResponse(data.text);
+      
+      // Automatically save the response
+      await saveResponse(data.text);
+      
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to process audio",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  // Save response to the server
+  const saveResponse = async (text: string = response) => {
+    if (!sessionId || !discussionData?.exchanges || discussionData.exchanges.length === 0) return;
+    
+    setIsSavingResponse(true);
+    
+    try {
+      const exchangeId = discussionData.exchanges[currentExchangeIndex].id;
+      
+      const response = await fetch(`/api/discussion-exchanges/${exchangeId}/response`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ 
+          response: text,
+          transcript: text 
+        }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to save response");
+      }
+      
+      toast({
+        title: "Response saved",
+        description: "Your response has been saved successfully",
+      });
+      
+      // Refresh the session data
+      queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] });
+      
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to save response",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingResponse(false);
+    }
+  };
+  
+  // Navigate to the next exchange
+  const goToNextExchange = () => {
+    if (!discussionData?.exchanges) return;
+    
+    if (currentExchangeIndex < discussionData.exchanges.length - 1) {
+      setCurrentExchangeIndex(currentExchangeIndex + 1);
+      setAudioBlob(null);
+    } else {
+      // If this is the last exchange, show the end session dialog
+      setShowEndSessionDialog(true);
+    }
+  };
+  
+  // Navigate to the previous exchange
+  const goToPreviousExchange = () => {
+    if (currentExchangeIndex > 0) {
+      setCurrentExchangeIndex(currentExchangeIndex - 1);
+      setAudioBlob(null);
+    }
+  };
+  
+  // End the discussion session and generate feedback
+  const endSession = async () => {
+    if (!sessionId) return;
+    
+    setIsEndingSession(true);
+    
+    try {
+      const response = await fetch(`/api/discussion-sessions/${sessionId}/end`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ 
+          duration: recordingTime || null 
+        }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to end session");
+      }
+      
+      toast({
+        title: "Session completed",
+        description: "Your discussion session has ended and feedback has been generated",
+      });
+      
+      // Close the dialog
+      setShowEndSessionDialog(false);
+      
+      // Refresh the session data to get the feedback
+      queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] });
+      
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to end session",
+        variant: "destructive",
+      });
+    } finally {
+      setIsEndingSession(false);
+    }
+  };
+  
+  // Format time display (MM:SS)
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+  
+  if (!sessionId) {
+    return (
+      <div className="container py-10">
+        <div className="flex flex-col items-center justify-center text-center">
+          <h2 className="text-2xl font-bold">Session Not Found</h2>
+          <p className="text-muted-foreground mt-2">
+            The discussion session ID is missing
+          </p>
+          <Button 
+            variant="outline" 
+            className="mt-4"
+            onClick={() => navigate("/literary-extracts")}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Literary Extracts
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  
+  if (isLoading) {
+    return (
+      <div className="container py-10">
+        <div className="flex flex-col items-center justify-center">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <p className="mt-4 text-muted-foreground">Loading discussion data...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  if (isError || !discussionData) {
+    return (
+      <div className="container py-10">
+        <div className="flex flex-col items-center justify-center text-center">
+          <h2 className="text-2xl font-bold">Error Loading Discussion</h2>
+          <p className="text-muted-foreground mt-2">
+            {error instanceof Error ? error.message : "Failed to load discussion data"}
+          </p>
+          <div className="flex gap-4 mt-4">
+            <Button 
+              variant="outline"
+              onClick={() => navigate("/literary-extracts")}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Literary Extracts
+            </Button>
+            <Button
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
+            >
+              Try Again
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  const { session, exchanges, preparedSpeech, extract, feedback } = discussionData;
+  const hasFeedback = feedback !== null;
+  const currentExchange = exchanges[currentExchangeIndex];
+  const hasCompletedCurrentExchange = currentExchange && currentExchange.response !== null;
+  const showSessionComplete = session.endTime !== null && hasFeedback;
+  
+  return (
+    <div className="container py-6">
+      <div className="flex flex-col gap-6">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center">
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={() => navigate(`/prepared-speech/${preparedSpeech.id}`)}
+              className="mr-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <h1 className="text-2xl font-bold tracking-tight">Discussion Session</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">
+              Question {currentExchangeIndex + 1} of {exchanges.length}
+            </Badge>
+            {!showSessionComplete && (
+              <Button 
+                variant="outline"
+                onClick={() => setShowEndSessionDialog(true)}
+              >
+                End Session
+              </Button>
+            )}
+          </div>
+        </div>
+        
+        {showSessionComplete ? (
+          <DiscussionFeedbackDisplay feedback={feedback} />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <div className="flex items-center justify-between">
+                      <span>Question {currentExchangeIndex + 1}</span>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={goToPreviousExchange}
+                          disabled={currentExchangeIndex === 0}
+                        >
+                          Previous
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={goToNextExchange}
+                          disabled={currentExchangeIndex === exchanges.length - 1 && !hasCompletedCurrentExchange}
+                        >
+                          {currentExchangeIndex === exchanges.length - 1 ? "Finish" : "Next"}
+                        </Button>
+                      </div>
+                    </div>
+                  </CardTitle>
+                  <CardDescription>
+                    Based on your prepared speech about "{extract.title}" by {extract.author}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="prose prose-sm max-w-none dark:prose-invert">
+                    <p className="text-lg font-medium mb-4">{currentExchange?.question}</p>
+                    
+                    <div className="bg-muted/50 p-4 rounded-md mb-4">
+                      <h4 className="text-sm font-semibold mb-1">Your Prepared Speech (Excerpt)</h4>
+                      <p className="text-sm italic">
+                        {preparedSpeech.transcript
+                          ? preparedSpeech.transcript.length > 200
+                            ? preparedSpeech.transcript.substring(0, 200) + "..."
+                            : preparedSpeech.transcript
+                          : "No transcript available"}
+                      </p>
+                    </div>
+                    
+                    <div className="bg-muted/30 p-4 rounded-md">
+                      <h4 className="text-sm font-semibold mb-1">Extract Context</h4>
+                      <p className="text-sm italic">
+                        {extract.content.length > 200
+                          ? extract.content.substring(0, 200) + "..."
+                          : extract.content}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle>Your Response</CardTitle>
+                  <CardDescription>
+                    Respond to the question with a 1-2 minute answer
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center">
+                        <Clock className="mr-2 h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm font-medium">
+                          {isRecording ? 'Recording:' : 'Duration:'} {formatTime(recordingTime)}
+                        </span>
+                      </div>
+                      {isRecording ? (
+                        <div className="flex items-center">
+                          <span className="relative flex h-3 w-3 mr-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                          </span>
+                          <span className="text-sm text-red-500 font-medium">Recording</span>
+                        </div>
+                      ) : null}
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      {!isRecording ? (
+                        <Button 
+                          className="flex-1"
+                          onClick={startRecording}
+                          disabled={hasCompletedCurrentExchange}
+                        >
+                          <MicIcon className="mr-2 h-4 w-4" />
+                          Record Response
+                        </Button>
+                      ) : (
+                        <Button 
+                          variant="destructive"
+                          className="flex-1"
+                          onClick={stopRecording}
+                        >
+                          <StopCircle className="mr-2 h-4 w-4" />
+                          Stop Recording
+                        </Button>
+                      )}
+                    </div>
+                    
+                    {audioBlob && (
+                      <div className="mt-4">
+                        <p className="text-sm font-medium mb-2">Recording Playback:</p>
+                        <audio 
+                          src={URL.createObjectURL(audioBlob)} 
+                          controls 
+                          className="w-full"
+                        />
+                      </div>
+                    )}
+                    
+                    <div className="mt-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <p className="text-sm font-medium">Response Text:</p>
+                        {response && (
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => saveResponse()}
+                            disabled={isSavingResponse || hasCompletedCurrentExchange}
+                          >
+                            {isSavingResponse ? (
+                              <>
+                                <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                                Saving...
+                              </>
+                            ) : (
+                              <>
+                                <Save className="mr-2 h-3 w-3" />
+                                Save
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                      <Textarea
+                        placeholder="Your response will appear here after recording..."
+                        className="min-h-[150px] text-sm"
+                        value={response}
+                        onChange={(e) => setResponse(e.target.value)}
+                        disabled={hasCompletedCurrentExchange}
+                      />
+                    </div>
+                    
+                    {hasCompletedCurrentExchange && (
+                      <div className="flex justify-end mt-4">
+                        <Button 
+                          onClick={goToNextExchange}
+                          disabled={currentExchangeIndex === exchanges.length - 1 && !hasCompletedCurrentExchange}
+                        >
+                          {currentExchangeIndex === exchanges.length - 1 ? (
+                            <>
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              Finish Discussion
+                            </>
+                          ) : (
+                            <>
+                              <ArrowRight className="mr-2 h-4 w-4" />
+                              Next Question
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Discussion Progress</CardTitle>
+                  <CardDescription>
+                    {exchanges.length} question{exchanges.length !== 1 ? 's' : ''} total
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {exchanges.map((exchange, index) => (
+                      <div 
+                        key={exchange.id}
+                        className={`p-3 rounded-md flex items-center justify-between ${
+                          index === currentExchangeIndex 
+                            ? 'bg-primary/10 border border-primary/30' 
+                            : 'bg-muted/30'
+                        }`}
+                      >
+                        <div className="flex items-center">
+                          <span className="font-medium mr-2">Q{index + 1}.</span>
+                          <span className="text-sm truncate max-w-[180px]">
+                            {exchange.question.length > 50
+                              ? exchange.question.substring(0, 50) + "..."
+                              : exchange.question}
+                          </span>
+                        </div>
+                        <div>
+                          {exchange.response ? (
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                          ) : (
+                            <Badge variant="outline" className="text-xs">Pending</Badge>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+                <CardFooter className="flex-col items-start gap-2">
+                  <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <MessageSquare className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <p>Answer all questions to complete the discussion session and receive feedback on your interactive skills.</p>
+                  </div>
+                </CardFooter>
+              </Card>
+              
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle>Literary Extract</CardTitle>
+                  <CardDescription>{extract.title} by {extract.author}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="prose prose-sm max-w-none dark:prose-invert">
+                    <p className="line-clamp-6 text-sm">
+                      {extract.content}
+                    </p>
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => navigate(`/prepared-speech/${preparedSpeech.id}`)}
+                  >
+                    <BookOpen className="mr-2 h-4 w-4" />
+                    View Full Extract
+                  </Button>
+                </CardFooter>
+              </Card>
+            </div>
+          </div>
+        )}
+      </div>
+      
+      {/* End Session Dialog */}
+      <Dialog open={showEndSessionDialog} onOpenChange={setShowEndSessionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>End Discussion Session</DialogTitle>
+            <DialogDescription>
+              This will complete your discussion session and generate feedback
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-2">
+            <p className="text-sm mb-4">
+              Are you sure you want to end this discussion session? This will:
+            </p>
+            <ul className="list-disc list-inside space-y-1 text-sm">
+              <li>Complete your discussion session</li>
+              <li>Generate feedback on your interactive skills</li>
+              <li>Evaluate your responses using IB assessment criteria</li>
+              <li>Provide suggestions for improvement</li>
+            </ul>
+            
+            <div className="mt-4 bg-muted/50 p-3 rounded-md">
+              <p className="text-sm">
+                <span className="font-medium">Note:</span> You have answered {exchanges.filter(e => e.response !== null).length} out of {exchanges.length} questions.
+                {exchanges.filter(e => e.response === null).length > 0 && 
+                  ` Consider answering all questions before ending the session for more comprehensive feedback.`
+                }
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowEndSessionDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              disabled={isEndingSession}
+              onClick={endSession}
+            >
+              {isEndingSession ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Generating Feedback...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  End Session
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+interface DiscussionFeedbackDisplayProps {
+  feedback: DiscussionFeedback;
+}
+
+function DiscussionFeedbackDisplay({ feedback }: DiscussionFeedbackDisplayProps) {
+  const [, navigate] = useLocation();
+  
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Discussion Feedback</CardTitle>
+            <CardDescription>
+              Based on IB English B Individual Oral criterion C: Interactive Skills
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <div className="font-medium">Interactive Skills</div>
+                  <Badge variant="outline" className="bg-primary/10">
+                    {feedback.interactiveScore}/10
+                  </Badge>
+                </div>
+                <Progress 
+                  value={feedback.interactiveScore ? (feedback.interactiveScore / 10) * 100 : 0} 
+                  className="h-2 mb-2" 
+                />
+                <p className="text-sm">{feedback.interactiveFeedback}</p>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                <div className="bg-muted/30 p-4 rounded-md">
+                  <h3 className="font-medium mb-2">Natural Flow</h3>
+                  <p className="text-sm">{feedback.naturalFlow}</p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-md">
+                  <h3 className="font-medium mb-2">Critical Thinking</h3>
+                  <p className="text-sm">{feedback.criticalThinking}</p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-md">
+                  <h3 className="font-medium mb-2">Vocabulary Usage</h3>
+                  <p className="text-sm">{feedback.vocabularyUsage}</p>
+                </div>
+              </div>
+              
+              {feedback.overallFeedback && (
+                <div className="mt-4">
+                  <h3 className="font-medium mb-2">Overall Assessment</h3>
+                  <p className="text-sm">{feedback.overallFeedback}</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        
+        {feedback.improvementSuggestions && feedback.improvementSuggestions.length > 0 && (
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>Improvement Suggestions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="list-disc list-inside space-y-2">
+                {feedback.improvementSuggestions.map((suggestion, index) => (
+                  <li key={index} className="text-sm">{suggestion}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+      
+      <div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Session Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Interactive Score:</span>
+                <Badge variant="outline" className="bg-primary/10">
+                  {feedback.interactiveScore}/10
+                </Badge>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Questions Answered:</span>
+                <span className="font-medium">{feedback.interactiveScore ? feedback.interactiveScore : 0}/10</span>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Session Date:</span>
+                <span className="text-sm">{new Date(feedback.timestamp).toLocaleDateString()}</span>
+              </div>
+              
+              <Separator className="my-4" />
+              
+              <div className="flex flex-col gap-4">
+                <Button 
+                  variant="outline"
+                  onClick={() => navigate("/literary-extracts")}
+                  className="w-full"
+                >
+                  <Bookmark className="mr-2 h-4 w-4" />
+                  Try Another Extract
+                </Button>
+                
+                <Button 
+                  onClick={() => navigate("/")}
+                  className="w-full"
+                >
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  Practice Conversation
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
