@@ -6,7 +6,6 @@ import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
 import TopicsPage from "@/pages/TopicsPage";
-import Home from "@/pages/Home";
 import ConversationPage from "@/pages/ConversationPage";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -19,8 +18,7 @@ function Router() {
       <main className="flex-1">
         <Switch>
           <Route path="/auth" component={AuthPage} />
-          <ProtectedRoute path="/" component={Home} />
-          <ProtectedRoute path="/conversation" component={ConversationPage} />
+          <ProtectedRoute path="/" component={ConversationPage} />
           <ProtectedRoute path="/profile" component={ProfilePage} />
           <ProtectedRoute path="/topics" component={TopicsPage} />
           <Route component={NotFound} />

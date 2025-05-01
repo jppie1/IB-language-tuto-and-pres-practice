@@ -23,6 +23,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
+import { ibCategories, ibTopics } from '@/lib/ibTopics';
 
 interface Message {
   id: number;
@@ -882,33 +883,57 @@ export default function SimpleConversation2Page() {
   if (!session) {
     return (
       <div className="container py-8 max-w-4xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">IB English Conversation</h1>
+        <h1 className="text-2xl font-bold mb-6">IB English B Speaking Practice</h1>
         
         <Card>
           <CardHeader>
-            <CardTitle>Start a New Conversation</CardTitle>
+            <CardTitle>Select a Topic from IB Categories</CardTitle>
             <CardDescription>
-              Choose a topic and difficulty level to start practicing.
+              Choose from the 5 IB categories and their subtopics for your practice session.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Topic</label>
+              <label className="block text-sm font-medium mb-1">IB Topic Categories</label>
               <select 
                 className="w-full p-2 border rounded-md"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
               >
-                <option value="Daily Life">Daily Life</option>
-                <option value="Environment">Environment</option>
-                <option value="Technology">Technology</option>
-                <option value="Education">Education</option>
-                <option value="Health">Health</option>
-                <option value="Culture">Culture</option>
-                <option value="Travel">Travel</option>
-                <option value="Social Issues">Social Issues</option>
-                <option value="Entertainment">Entertainment</option>
-                <option value="Sports">Sports</option>
+                <optgroup label="Identities">
+                  <option value="Identities: Lifestyles">Lifestyles</option>
+                  <option value="Identities: Health">Health</option>
+                  <option value="Identities: Values and Beliefs">Values and Beliefs</option>
+                  <option value="Identities: Language and Identity">Language and Identity</option>
+                </optgroup>
+                
+                <optgroup label="Experiences">
+                  <option value="Experiences: Leisure">Leisure</option>
+                  <option value="Experiences: Holidays">Holidays</option>
+                  <option value="Experiences: Life Stories">Life Stories</option>
+                  <option value="Experiences: Rites of Passage">Rites of Passage</option>
+                </optgroup>
+                
+                <optgroup label="Human Ingenuity">
+                  <option value="Human Ingenuity: Technology">Technology</option>
+                  <option value="Human Ingenuity: Entertainment">Entertainment</option>
+                  <option value="Human Ingenuity: Artistic Expression">Artistic Expression</option>
+                  <option value="Human Ingenuity: Communication">Communication</option>
+                </optgroup>
+                
+                <optgroup label="Social Organization">
+                  <option value="Social Organization: Education">Education</option>
+                  <option value="Social Organization: Social Relationships">Social Relationships</option>
+                  <option value="Social Organization: Law and Order">Law and Order</option>
+                  <option value="Social Organization: The Workplace">The Workplace</option>
+                </optgroup>
+                
+                <optgroup label="Sharing the Planet">
+                  <option value="Sharing the Planet: Environment">Environment</option>
+                  <option value="Sharing the Planet: Human Rights">Human Rights</option>
+                  <option value="Sharing the Planet: Equality">Equality</option>
+                  <option value="Sharing the Planet: Peace and Conflict">Peace and Conflict</option>
+                </optgroup>
               </select>
             </div>
             
