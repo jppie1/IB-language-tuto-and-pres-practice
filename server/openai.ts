@@ -215,7 +215,8 @@ class OpenAIService {
   async generateResponse(
     message: string, 
     conversationHistory: { role: "user" | "assistant"; content: string }[],
-    difficultyLevel: string = "intermediate"
+    difficultyLevel: string = "intermediate",
+    customInstructions?: string
   ): Promise<string> {
     if (!this.client) {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
@@ -423,8 +424,30 @@ class OpenAIService {
         `;
     }
     
-    if (customDescription && customQuestions && customQuestions.length > 0) {
-      // For custom topics with specific questions
+    // Check if this is a custom topic with AI behavior instructions
+    if (topic.startsWith('Custom:') && customDescription) {
+      // This is a custom topic with AI behavior instructions
+      systemPrompt = `
+      IMPORTANT INSTRUCTIONS FOR AI BEHAVIOR:
+      ${customDescription}
+      
+      You are engaging with an English B student for speaking practice.
+      
+      GENERAL GUIDELINES:
+      - Keep responses brief but engaging
+      - Let the student do most of the talking
+      - Ask open-ended questions that encourage the student to speak
+      - Be patient and supportive, providing gentle corrections when appropriate
+      - Try to assess the student's English proficiency
+      - Adapt your language complexity to match the student level
+      
+      DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
+      ${difficultyGuidelines}
+      
+      Begin the conversation with a brief, friendly opening and an engaging question based on the custom instructions above.
+      `;
+    } else if (customDescription && customQuestions && customQuestions.length > 0) {
+      // For custom topics with specific questions from the database
       systemPrompt = `
       You are an IB English B teacher starting a conversation with a student on the custom topic: "${topic}".
       
@@ -454,7 +477,7 @@ class OpenAIService {
       Create a very brief, friendly opening (1-2 sentences) that introduces this topic and asks the FIRST question from the list.
       `;
     } else {
-      // For standard topics
+      // For standard IB topics
       systemPrompt = `
       You are an IB English B teacher starting a conversation with a student on the topic: "${topic}".
       

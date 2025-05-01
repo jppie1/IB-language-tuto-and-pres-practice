@@ -163,12 +163,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customTopicId, 
         customTopicDescription, 
         customTopicQuestions,
-        difficultyLevel 
+        difficultyLevel,
+        customInstructions 
       } = req.body;
       
       if (!topic || typeof topic !== "string") {
         return res.status(400).json({ error: "Topic is required" });
       }
+      
+      // Check if this is a custom topic with instructions
+      const isCustomTopic = topic.startsWith('Custom:') && customInstructions;
       
       // Use the logged in user if available, otherwise create/use an anonymous user
       let userId: number;
@@ -202,11 +206,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       (global as any)._sessionDifficultyLevels = (global as any)._sessionDifficultyLevels || {};
       (global as any)._sessionDifficultyLevels[session.id] = sessionDifficultyLevel;
       
+      // Store custom instructions in global memory if provided
+      if (isCustomTopic && customInstructions) {
+        (global as any)._sessionCustomInstructions = (global as any)._sessionCustomInstructions || {};
+        (global as any)._sessionCustomInstructions[session.id] = customInstructions;
+        console.log(`Stored custom instructions for session ${session.id}`);
+      }
+      
       // Generate initial prompt based on topic type (standard or custom)
       let initialPrompt;
       
-      if (customTopic) {
-        // For custom topics, use the provided description and questions
+      if (isCustomTopic) {
+        // For topics with custom AI instructions
+        console.log("Using custom AI instructions for session");
+        initialPrompt = await openaiService.generateInitialPrompt(
+          topic,
+          customInstructions, // Use the custom instructions as the description
+          null,
+          sessionDifficultyLevel
+        );
+      } else if (customTopic) {
+        // For database-stored custom topics, use the provided description and questions
         initialPrompt = await openaiService.generateInitialPrompt(
           topic,
           customTopicDescription,
@@ -214,7 +234,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           sessionDifficultyLevel
         );
       } else {
-        // For standard topics
+        // For standard IB topics
         initialPrompt = await openaiService.generateInitialPrompt(
           topic,
           null,
@@ -338,6 +358,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get difficulty level from global store or use intermediate as default
       const sessionDifficultyLevel = ((global as any)._sessionDifficultyLevels || {})[currentSessionId] || DifficultyLevel.INTERMEDIATE;
       
+      // Check if we have custom instructions for this session
+      const customInstructions = ((global as any)._sessionCustomInstructions || {})[currentSessionId];
+      
       // Special handling for recovery requests
       let aiResponseContent;
       
@@ -386,11 +409,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       } else {
         // Normal message processing
-        aiResponseContent = await openaiService.generateResponse(
-          messageContent,
-          conversationHistory,
-          sessionDifficultyLevel
-        );
+        if (customInstructions) {
+          // If we have custom instructions, use them and the topic is custom
+          console.log("Using custom instructions for response generation");
+          // Pass custom instructions as additional parameter
+          aiResponseContent = await openaiService.generateResponse(
+            messageContent,
+            conversationHistory,
+            sessionDifficultyLevel,
+            customInstructions
+          );
+        } else {
+          // Standard response for regular topics
+          aiResponseContent = await openaiService.generateResponse(
+            messageContent,
+            conversationHistory,
+            sessionDifficultyLevel
+          );
+        }
       }
       
       // Save AI response
