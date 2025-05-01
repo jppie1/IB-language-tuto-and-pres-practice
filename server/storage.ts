@@ -396,22 +396,21 @@ export class DatabaseStorage implements IStorage {
 
   // Prepared Speech Feedback methods
   async createPreparedSpeechFeedback(insertFeedback: InsertPreparedSpeechFeedback): Promise<PreparedSpeechFeedback> {
-    // Extract individual fields to avoid type issues
-    const feedbackData: Record<string, unknown> = {
-      sessionId: insertFeedback.sessionId,
-      languageFeedback: insertFeedback.languageFeedback || null,
-      languageScore: insertFeedback.languageScore || null,
-      messageFeedback: insertFeedback.messageFeedback || null,
-      messageScore: insertFeedback.messageScore || null,
-      overallFeedback: insertFeedback.overallFeedback || null,
-      strengthsAndWeaknesses: insertFeedback.strengthsAndWeaknesses || null,
-      improvementSuggestions: insertFeedback.improvementSuggestions || null,
-      modelAnswer: insertFeedback.modelAnswer || null,
-    };
-    
     const [feedback] = await db
       .insert(preparedSpeechFeedback)
-      .values(feedbackData)
+      .values({
+        sessionId: insertFeedback.sessionId,
+        languageFeedback: insertFeedback.languageFeedback || null,
+        languageScore: insertFeedback.languageScore || null,
+        messageFeedback: insertFeedback.messageFeedback || null,
+        messageScore: insertFeedback.messageScore || null,
+        overallFeedback: insertFeedback.overallFeedback || null,
+        strengthsAndWeaknesses: insertFeedback.strengthsAndWeaknesses || null,
+        improvementSuggestions: Array.isArray(insertFeedback.improvementSuggestions) 
+          ? insertFeedback.improvementSuggestions 
+          : null,
+        modelAnswer: insertFeedback.modelAnswer || null,
+      })
       .returning();
     
     return feedback;
