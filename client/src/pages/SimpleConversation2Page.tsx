@@ -1062,7 +1062,7 @@ export default function SimpleConversation2Page() {
 
   return (
     <div className="container py-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">IB English Conversation</h1>
+      <h1 className="text-2xl font-bold mb-6">IB English B Speaking Practice</h1>
       
       {/* Feedback Mode Selection Dialog */}
       <FeedbackModeDialog />
