@@ -67,6 +67,7 @@ export default function SimpleConversation2Page() {
   const [customQuestions, setCustomQuestions] = useState('');
   const [savedCustomTopics, setSavedCustomTopics] = useState<CustomTopic[]>([]);
   const [showSavedTopics, setShowSavedTopics] = useState(false);
+  const [currentEditingTopicId, setCurrentEditingTopicId] = useState<string | null>(null);
 
   // Custom topic interface
   interface CustomTopic {
@@ -161,7 +162,7 @@ export default function SimpleConversation2Page() {
     }
   };
   
-  // Save custom topic to localStorage
+  // Save custom topic to localStorage (new or edit existing)
   const saveCustomTopic = () => {
     try {
       // Validate inputs
@@ -174,28 +175,67 @@ export default function SimpleConversation2Page() {
         return;
       }
       
-      const newTopic: CustomTopic = {
-        id: Date.now().toString(),
-        name: customTopicName.trim(),
-        instructions: customInstructions.trim(),
-        questions: customQuestions.trim(),
-        createdAt: new Date().toISOString()
-      };
+      let updatedTopics: CustomTopic[];
       
-      // Add to state
-      const updatedTopics = [...savedCustomTopics, newTopic];
+      // Check if we're editing an existing topic
+      if (currentEditingTopicId) {
+        // Update existing topic
+        updatedTopics = savedCustomTopics.map(topic => {
+          if (topic.id === currentEditingTopicId) {
+            return {
+              ...topic,
+              name: customTopicName.trim(),
+              instructions: customInstructions.trim(),
+              questions: customQuestions.trim(),
+            };
+          }
+          return topic;
+        });
+        setErrorMessage('Custom topic updated successfully!');
+        setCurrentEditingTopicId(null); // Reset editing state
+      } else {
+        // Create new topic
+        const newTopic: CustomTopic = {
+          id: Date.now().toString(),
+          name: customTopicName.trim(),
+          instructions: customInstructions.trim(),
+          questions: customQuestions.trim(),
+          createdAt: new Date().toISOString()
+        };
+        
+        // Add to existing topics
+        updatedTopics = [...savedCustomTopics, newTopic];
+        setErrorMessage('Custom topic saved successfully!');
+      }
+      
+      // Update state and localStorage
       setSavedCustomTopics(updatedTopics);
-      
-      // Save to localStorage
       localStorage.setItem('savedCustomTopics', JSON.stringify(updatedTopics));
       
-      // Show success message
-      setErrorMessage('Custom topic saved successfully!');
+      // Clear message after delay
       setTimeout(() => setErrorMessage(null), 3000);
     } catch (error) {
       console.error('Error saving custom topic:', error);
       setErrorMessage('Failed to save custom topic');
     }
+  };
+  
+  // Function to edit a custom topic
+  const editCustomTopic = (topic: CustomTopic) => {
+    // Load the topic data into the form
+    setCustomTopicName(topic.name);
+    setCustomInstructions(topic.instructions);
+    setCustomQuestions(topic.questions);
+    
+    // Set the current editing ID to track that we're in edit mode
+    setCurrentEditingTopicId(topic.id);
+    
+    // Close the saved topics panel
+    setShowSavedTopics(false);
+    
+    // Show a temporary message
+    setErrorMessage('Editing topic: ' + topic.name);
+    setTimeout(() => setErrorMessage(null), 3000);
   };
   
   // Load saved custom topic
@@ -211,6 +251,7 @@ export default function SimpleConversation2Page() {
     setCustomTopicName('');
     setCustomInstructions('');
     setCustomQuestions('');
+    setCurrentEditingTopicId(null); // Clear editing state
     setErrorMessage('Form cleared');
     setTimeout(() => setErrorMessage(null), 2000);
   };
@@ -1162,10 +1203,10 @@ The AI will focus on these questions during the conversation."
                         variant="outline" 
                         size="sm"
                         onClick={saveCustomTopic}
-                        className="flex items-center gap-1"
+                        className={`flex items-center gap-1 ${currentEditingTopicId ? 'bg-blue-50 text-blue-600 hover:bg-blue-100' : ''}`}
                       >
                         <CheckCircle className="h-4 w-4" />
-                        Save Topic
+                        {currentEditingTopicId ? 'Update Topic' : 'Save Topic'}
                       </Button>
                     </div>
                   </div>
