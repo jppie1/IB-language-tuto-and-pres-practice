@@ -53,7 +53,7 @@ interface Feedback {
 export default function SimpleConversation2Page() {
   // State
   const [apiKey, setApiKey] = useState<string>('');
-  const [topic, setTopic] = useState<string>('Daily Life');
+  const [topic, setTopic] = useState<string>('Identities: Lifestyles');
   const [difficultyLevel, setDifficultyLevel] = useState<string>('intermediate');
   const [isSpeechEnabled, setIsSpeechEnabled] = useState(true);
   
