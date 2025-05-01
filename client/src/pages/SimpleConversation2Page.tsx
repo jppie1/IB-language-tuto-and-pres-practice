@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Fragment } from 'react';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -511,6 +511,47 @@ export default function SimpleConversation2Page() {
     } finally {
       setIsProcessing(false);
     }
+  };
+  
+  // Group voices by accent/region
+  const groupVoicesByAccent = (voices: SpeechSynthesisVoice[]) => {
+    const accents: Record<string, SpeechSynthesisVoice[]> = {};
+    
+    // Only include English voices
+    const englishVoices = voices.filter(voice => voice.lang.includes('en'));
+    
+    englishVoices.forEach(voice => {
+      let accent = "Other English";
+      
+      // Determine accent based on language code
+      if (voice.lang.includes('en-US')) {
+        accent = "American English";
+      } else if (voice.lang.includes('en-GB')) {
+        accent = "British English";
+      } else if (voice.lang.includes('en-AU')) {
+        accent = "Australian English";
+      } else if (voice.lang.includes('en-IN')) {
+        accent = "Indian English";
+      } else if (voice.lang.includes('en-ZA')) {
+        accent = "South African English";
+      } else if (voice.lang.includes('en-CA')) {
+        accent = "Canadian English";
+      } else if (voice.lang.includes('en-IE')) {
+        accent = "Irish English";
+      } else if (voice.lang.includes('en-NZ')) {
+        accent = "New Zealand English";
+      }
+      
+      // Initialize the array if it doesn't exist
+      if (!accents[accent]) {
+        accents[accent] = [];
+      }
+      
+      // Add voice to the appropriate accent group
+      accents[accent].push(voice);
+    });
+    
+    return accents;
   };
   
   // Get a random voice that matches the given language filter
@@ -1437,30 +1478,36 @@ The AI will focus on these questions during the conversation."
                           <div className="text-xs text-slate-500">Mimics a classroom with different speakers</div>
                         </button>
                         
-                        {availableVoices
-                          .filter(voice => voice.lang.includes('en'))
-                          .map(voice => (
-                            <button
-                              key={voice.voiceURI}
-                              onClick={() => {
-                                setSelectedVoiceId(voice.voiceURI);
-                                localStorage.setItem('selected-voice-id', voice.voiceURI);
-                                setErrorMessage(`Voice set to ${voice.name}`);
-                                setTimeout(() => setErrorMessage(null), 2000);
-                                
-                                // Speak a sample
-                                const utterance = new SpeechSynthesisUtterance('This is a sample of my voice for your IB English practice.');
-                                utterance.voice = voice;
-                                utterance.rate = 0.9;
-                                window.speechSynthesis.speak(utterance);
-                              }}
-                              className={`text-left p-2 rounded border ${selectedVoiceId === voice.voiceURI ? 'bg-primary/10 border-primary' : 'hover:bg-slate-100'}`}
-                            >
-                              <div className="font-medium truncate">{voice.name}</div>
-                              <div className="text-xs text-slate-500 truncate">{voice.lang} {voice.localService ? '(Local)' : '(Network)'}</div>
-                            </button>
-                          ))
-                        }
+                        {/* Display voices grouped by accent categories */}
+                        {Object.entries(groupVoicesByAccent(availableVoices)).map(([accent, voices]) => (
+                          <Fragment key={accent}>
+                            <div className="col-span-2 mb-1 mt-2">
+                              <h4 className="text-sm font-semibold text-slate-600 border-b pb-1">{accent}</h4>
+                            </div>
+                            
+                            {voices.map(voice => (
+                              <button
+                                key={voice.voiceURI}
+                                onClick={() => {
+                                  setSelectedVoiceId(voice.voiceURI);
+                                  localStorage.setItem('selected-voice-id', voice.voiceURI);
+                                  setErrorMessage(`Voice set to ${voice.name}`);
+                                  setTimeout(() => setErrorMessage(null), 2000);
+                                  
+                                  // Speak a sample
+                                  const utterance = new SpeechSynthesisUtterance('This is a sample of my voice for your IB English practice.');
+                                  utterance.voice = voice;
+                                  utterance.rate = 0.9;
+                                  window.speechSynthesis.speak(utterance);
+                                }}
+                                className={`text-left p-2 rounded border ${selectedVoiceId === voice.voiceURI ? 'bg-primary/10 border-primary' : 'hover:bg-slate-100'}`}
+                              >
+                                <div className="font-medium truncate">{voice.name}</div>
+                                <div className="text-xs text-slate-500 truncate">{voice.lang} {voice.localService ? '(Local)' : '(Network)'}</div>
+                              </button>
+                            ))}
+                          </Fragment>
+                        ))}
                       </div>
                     </div>
                   )}
