@@ -57,6 +57,9 @@ export default function SimpleConversation2Page() {
   const [topic, setTopic] = useState<string>('Identities: Lifestyles');
   const [difficultyLevel, setDifficultyLevel] = useState<string>('intermediate');
   const [isSpeechEnabled, setIsSpeechEnabled] = useState(true);
+  const [isCustomTopic, setIsCustomTopic] = useState(false);
+  const [customTopicName, setCustomTopicName] = useState('');
+  const [customInstructions, setCustomInstructions] = useState('');
   
   const [session, setSession] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -160,15 +163,36 @@ export default function SimpleConversation2Page() {
   };
   
   // Start session 
-  const startSession = async (customTopic?: string) => {
+  const startSession = async () => {
     try {
-      // Create a new session with either the custom topic or the selected topic
-      const sessionTopic = customTopic || topic;
+      // If using custom topic, validate inputs
+      if (isCustomTopic) {
+        if (!customTopicName.trim()) {
+          setErrorMessage('Please provide a name for your custom topic');
+          return;
+        }
+        if (!customInstructions.trim()) {
+          setErrorMessage('Please provide instructions for the AI');
+          return;
+        }
+      }
       
-      const response = await apiRequest('POST', '/api/sessions', { 
+      // Create a new session with either the custom topic or the selected topic
+      const sessionTopic = isCustomTopic 
+        ? `Custom: ${customTopicName}` 
+        : topic;
+      
+      const payload: any = { 
         topic: sessionTopic,
         difficultyLevel
-      });
+      };
+      
+      // Add custom instructions if provided
+      if (isCustomTopic && customInstructions) {
+        payload.customInstructions = customInstructions;
+      }
+      
+      const response = await apiRequest('POST', '/api/sessions', payload);
       
       const data = await response.json();
       setSession(data.session);
@@ -660,9 +684,17 @@ export default function SimpleConversation2Page() {
     setFeedback(null);
     // Mark as retrying to later compare feedback
     setIsRetrying(true);
-    // Start a new session with the same topic
+    // First, set the topic if needed
+    if (isCustomTopic && currentTopic.startsWith('Custom')) {
+      setCustomTopicName(currentTopic.replace('Custom: ', ''));
+    } else {
+      setTopic(currentTopic);
+      setIsCustomTopic(false);
+    }
+    
+    // Start a new session after brief delay
     setTimeout(() => {
-      startSession(currentTopic);
+      startSession();
     }, 100);
   };
 
@@ -893,48 +925,95 @@ export default function SimpleConversation2Page() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">IB Topic Categories</label>
-              <select 
-                className="w-full p-2 border rounded-md"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-              >
-                <optgroup label="Identities">
-                  <option value="Identities: Lifestyles">Lifestyles</option>
-                  <option value="Identities: Health">Health</option>
-                  <option value="Identities: Values and Beliefs">Values and Beliefs</option>
-                  <option value="Identities: Language and Identity">Language and Identity</option>
-                </optgroup>
-                
-                <optgroup label="Experiences">
-                  <option value="Experiences: Leisure">Leisure</option>
-                  <option value="Experiences: Holidays">Holidays</option>
-                  <option value="Experiences: Life Stories">Life Stories</option>
-                  <option value="Experiences: Rites of Passage">Rites of Passage</option>
-                </optgroup>
-                
-                <optgroup label="Human Ingenuity">
-                  <option value="Human Ingenuity: Technology">Technology</option>
-                  <option value="Human Ingenuity: Entertainment">Entertainment</option>
-                  <option value="Human Ingenuity: Artistic Expression">Artistic Expression</option>
-                  <option value="Human Ingenuity: Communication">Communication</option>
-                </optgroup>
-                
-                <optgroup label="Social Organization">
-                  <option value="Social Organization: Education">Education</option>
-                  <option value="Social Organization: Social Relationships">Social Relationships</option>
-                  <option value="Social Organization: Law and Order">Law and Order</option>
-                  <option value="Social Organization: The Workplace">The Workplace</option>
-                </optgroup>
-                
-                <optgroup label="Sharing the Planet">
-                  <option value="Sharing the Planet: Environment">Environment</option>
-                  <option value="Sharing the Planet: Human Rights">Human Rights</option>
-                  <option value="Sharing the Planet: Equality">Equality</option>
-                  <option value="Sharing the Planet: Peace and Conflict">Peace and Conflict</option>
-                </optgroup>
-              </select>
+            <div className="mb-4">
+              <div className="flex items-center space-x-2 mb-2">
+                <button 
+                  type="button"
+                  onClick={() => setIsCustomTopic(false)}
+                  className={`px-4 py-2 rounded-md ${!isCustomTopic ? 'bg-primary text-white' : 'bg-gray-100'}`}
+                >
+                  Standard IB Topics
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => setIsCustomTopic(true)}
+                  className={`px-4 py-2 rounded-md ${isCustomTopic ? 'bg-primary text-white' : 'bg-gray-100'}`}
+                >
+                  Custom Topic
+                </button>
+              </div>
+              
+              {!isCustomTopic ? (
+                <div>
+                  <label className="block text-sm font-medium mb-1">IB Topic Categories</label>
+                  <select 
+                    className="w-full p-2 border rounded-md"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                  >
+                    <optgroup label="Identities">
+                      <option value="Identities: Lifestyles">Lifestyles</option>
+                      <option value="Identities: Health">Health</option>
+                      <option value="Identities: Values and Beliefs">Values and Beliefs</option>
+                      <option value="Identities: Language and Identity">Language and Identity</option>
+                    </optgroup>
+                    
+                    <optgroup label="Experiences">
+                      <option value="Experiences: Leisure">Leisure</option>
+                      <option value="Experiences: Holidays">Holidays</option>
+                      <option value="Experiences: Life Stories">Life Stories</option>
+                      <option value="Experiences: Rites of Passage">Rites of Passage</option>
+                    </optgroup>
+                    
+                    <optgroup label="Human Ingenuity">
+                      <option value="Human Ingenuity: Technology">Technology</option>
+                      <option value="Human Ingenuity: Entertainment">Entertainment</option>
+                      <option value="Human Ingenuity: Artistic Expression">Artistic Expression</option>
+                      <option value="Human Ingenuity: Communication">Communication</option>
+                    </optgroup>
+                    
+                    <optgroup label="Social Organization">
+                      <option value="Social Organization: Education">Education</option>
+                      <option value="Social Organization: Social Relationships">Social Relationships</option>
+                      <option value="Social Organization: Law and Order">Law and Order</option>
+                      <option value="Social Organization: The Workplace">The Workplace</option>
+                    </optgroup>
+                    
+                    <optgroup label="Sharing the Planet">
+                      <option value="Sharing the Planet: Environment">Environment</option>
+                      <option value="Sharing the Planet: Human Rights">Human Rights</option>
+                      <option value="Sharing the Planet: Equality">Equality</option>
+                      <option value="Sharing the Planet: Peace and Conflict">Peace and Conflict</option>
+                    </optgroup>
+                  </select>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Custom Topic Name</label>
+                    <input
+                      type="text"
+                      className="w-full p-2 border rounded-md"
+                      placeholder="e.g., Career Interview Practice"
+                      value={customTopicName}
+                      onChange={(e) => setCustomTopicName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">AI Behavior Instructions</label>
+                    <textarea
+                      className="w-full p-2 border rounded-md min-h-[120px]"
+                      placeholder="Describe how the AI should behave. For example: 'Act as a job interviewer for a marketing position. Ask challenging questions about the student's experience and skills. Evaluate their responses based on clarity, relevance, and persuasiveness.'"
+                      value={customInstructions}
+                      onChange={(e) => setCustomInstructions(e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Your instructions will guide how the AI interacts with the student during the conversation.
+                      Be specific about the role, questions to ask, and criteria for evaluation.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
             
             <div>
@@ -985,7 +1064,7 @@ export default function SimpleConversation2Page() {
           </CardContent>
           <CardFooter>
             <Button 
-              onClick={() => startSession()} 
+              onClick={startSession} 
               className="px-8 flex items-center"
             >
               <Mic className="mr-2 h-4 w-4" />
