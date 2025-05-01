@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from "@/components/ui/badge";
 import { 
   Loader2, 
   Mic, 
@@ -22,7 +23,8 @@ import {
   ChevronRight,
   RefreshCw,
   FolderOpen,
-  ArrowRight
+  ArrowRight,
+  Trash2
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { ibCategories, ibTopics } from '@/lib/ibTopics';
@@ -202,6 +204,34 @@ export default function SimpleConversation2Page() {
     setCustomInstructions(topic.instructions);
     setCustomQuestions(topic.questions);
     setShowSavedTopics(false);
+  };
+  
+  // Clear custom topic form
+  const clearCustomTopicForm = () => {
+    setCustomTopicName('');
+    setCustomInstructions('');
+    setCustomQuestions('');
+    setErrorMessage('Form cleared');
+    setTimeout(() => setErrorMessage(null), 2000);
+  };
+  
+  // Delete a custom topic
+  const deleteCustomTopic = (topicId: string) => {
+    try {
+      // Remove from state
+      const updatedTopics = savedCustomTopics.filter(topic => topic.id !== topicId);
+      setSavedCustomTopics(updatedTopics);
+      
+      // Update localStorage
+      localStorage.setItem('savedCustomTopics', JSON.stringify(updatedTopics));
+      
+      // Show success message
+      setErrorMessage('Custom topic deleted successfully');
+      setTimeout(() => setErrorMessage(null), 3000);
+    } catch (error) {
+      console.error('Error deleting custom topic:', error);
+      setErrorMessage('Failed to delete custom topic');
+    }
   };
   
   // Check environment API key
@@ -1108,7 +1138,7 @@ The AI will focus on these questions during the conversation."
                       Enter each question on a new line. The AI will prioritize these questions during the conversation.
                     </p>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <Button 
                       variant="outline" 
                       size="sm"
@@ -1118,15 +1148,26 @@ The AI will focus on these questions during the conversation."
                       <FolderOpen className="h-4 w-4" />
                       {showSavedTopics ? 'Hide Saved Topics' : 'Show Saved Topics'}
                     </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={saveCustomTopic}
-                      className="flex items-center gap-1"
-                    >
-                      <CheckCircle className="h-4 w-4" />
-                      Save Topic for Later
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={clearCustomTopicForm}
+                        className="flex items-center gap-1 text-red-500 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                        Clear Form
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={saveCustomTopic}
+                        className="flex items-center gap-1"
+                      >
+                        <CheckCircle className="h-4 w-4" />
+                        Save Topic
+                      </Button>
+                    </div>
                   </div>
                   
                   {/* Saved Topics List */}
@@ -1160,17 +1201,31 @@ The AI will focus on these questions during the conversation."
                                   </p>
                                 )}
                               </div>
-                              <Button 
-                                variant="ghost" 
-                                size="icon"
-                                className="ml-2 flex-shrink-0"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  loadCustomTopic(topic);
-                                }}
-                              >
-                                <ArrowRight className="h-4 w-4" />
-                              </Button>
+                              <div className="flex gap-1 ml-2 flex-shrink-0">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
+                                  className="text-red-500 hover:text-red-700 hover:bg-red-100"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (confirm('Are you sure you want to delete this topic?')) {
+                                      deleteCustomTopic(topic.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    loadCustomTopic(topic);
+                                  }}
+                                >
+                                  <ArrowRight className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           ))}
                         </div>
