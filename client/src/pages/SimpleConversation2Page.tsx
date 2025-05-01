@@ -442,6 +442,66 @@ export default function SimpleConversation2Page() {
   const [showFeedbackModeDialog, setShowFeedbackModeDialog] = useState(false);
   const [selectedFeedbackMode, setSelectedFeedbackMode] = useState<"full" | "speed">("full");
   
+  // Function to render model answer with blanks
+  const renderModelAnswerWithBlanks = (modelAnswer: string): JSX.Element => {
+    // Clean up the model answer text
+    let text = modelAnswer;
+    if (typeof text === 'string') {
+      text = text.replace(/[{}"]/g, '');
+    }
+    
+    // Create blanks for every 5th word approximately
+    const words = text.split(' ');
+    
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-700 mb-4">Fill in the missing words to test your understanding:</p>
+        <div className="bg-white p-3 rounded-md border">
+          {words.map((word, index) => {
+            // Show a blank for approximately every 5th word, but not for very short words
+            const showBlank = index % 5 === 4 && word.length > 3;
+            
+            return (
+              <span key={index}>
+                {showBlank ? (
+                  <span className="inline-block mx-1">
+                    <span className="border-b-2 border-blue-500 px-2 py-0.5 min-w-[60px] text-center italic text-gray-400">
+                      {word.length > 5 ? `(${word.length} letters)` : '(_______)'}
+                    </span>
+                  </span>
+                ) : (
+                  <span>{word} </span>
+                )}
+                {' '}
+              </span>
+            );
+          })}
+        </div>
+        <div className="mt-4">
+          <details>
+            <summary className="cursor-pointer text-blue-600 font-medium">Show all answers</summary>
+            <div className="mt-2 p-3 bg-blue-50 rounded-md">
+              <h4 className="font-medium mb-1">Missing words:</h4>
+              <div className="flex flex-wrap gap-2">
+                {words.map((word, index) => {
+                  const showBlank = index % 5 === 4 && word.length > 3;
+                  if (showBlank) {
+                    return (
+                      <span key={index} className="bg-white px-2 py-1 rounded-md text-sm border">
+                        {word}
+                      </span>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    );
+  };
+  
   // End conversation - now shows the mode selection dialog
   const endConversation = async () => {
     if (!session) return;
