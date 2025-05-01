@@ -717,10 +717,32 @@ export default function SimpleConversation2Page() {
               <CardDescription>
                 Here's an example of how you might respond to the conversation topic
               </CardDescription>
+              <div className="mt-2">
+                <select 
+                  className="w-full p-2 border rounded-md"
+                  onChange={(e) => {
+                    const selectedContent = document.getElementById('model-answer-content');
+                    if (selectedContent) {
+                      selectedContent.style.display = e.target.value === 'fill-blanks' ? 'none' : 'block';
+                    }
+                    
+                    const blankContent = document.getElementById('model-answer-blanks');
+                    if (blankContent) {
+                      blankContent.style.display = e.target.value === 'fill-blanks' ? 'block' : 'none';
+                    }
+                  }}
+                >
+                  <option value="full">Complete Answer</option>
+                  <option value="fill-blanks">Fill in the Blanks</option>
+                </select>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="bg-muted p-4 rounded-md">
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.modelAnswer === 'string' ? feedback.modelAnswer.replace(/[{}"]/g, '') : JSON.stringify(feedback.modelAnswer)}} />
+                <div id="model-answer-content" className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.modelAnswer === 'string' ? feedback.modelAnswer.replace(/[{}"]/g, '') : JSON.stringify(feedback.modelAnswer)}} />
+                <div id="model-answer-blanks" className="whitespace-pre-wrap prose max-w-none hidden">
+                  {renderModelAnswerWithBlanks(typeof feedback.modelAnswer === 'string' ? feedback.modelAnswer : JSON.stringify(feedback.modelAnswer))}
+                </div>
               </div>
             </CardContent>
           </Card>
