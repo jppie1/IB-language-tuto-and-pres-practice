@@ -1218,6 +1218,17 @@ The AI will focus on these questions during the conversation."
                                 <Button 
                                   variant="ghost" 
                                   size="icon"
+                                  className="text-blue-500 hover:text-blue-700 hover:bg-blue-100"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    editCustomTopic(topic);
+                                  }}
+                                >
+                                  <PenTool className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     loadCustomTopic(topic);
