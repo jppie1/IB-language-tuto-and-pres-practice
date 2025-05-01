@@ -72,11 +72,19 @@ export default function SetupSection({
     });
   }, [envApiKey.isLoading, envApiKey.isValid, envApiKey.error]);
   
+  // Helper function to get a random topic from the IB categories
+  const getRandomTopic = () => {
+    const categories = Object.keys(ibCategories) as Array<keyof typeof ibCategories>;
+    const randomCategory = categories[Math.floor(Math.random() * categories.length)];
+    const subtopics = ibCategories[randomCategory];
+    const randomSubtopic = subtopics[Math.floor(Math.random() * subtopics.length)];
+    return `${randomCategory}: ${randomSubtopic}`;
+  };
+
   // Set a random topic on component mount
   useEffect(() => {
     if (topicSelectionMethod === "random") {
-      const randomIndex = Math.floor(Math.random() * ibTopics.length);
-      const randomTopic = ibTopics[randomIndex];
+      const randomTopic = getRandomTopic();
       console.log("Initial random topic selected:", randomTopic);
       setSelectedTopic(randomTopic);
     }
@@ -89,8 +97,7 @@ export default function SetupSection({
   const handleTopicMethodSelection = (method: "random" | "choose" | "custom") => {
     setTopicSelectionMethod(method);
     if (method === "random") {
-      const randomIndex = Math.floor(Math.random() * ibTopics.length);
-      const randomTopic = ibTopics[randomIndex];
+      const randomTopic = getRandomTopic();
       console.log("Selected random topic:", randomTopic);
       setSelectedTopic(randomTopic);
       setSelectedCustomTopicId(null);
@@ -122,8 +129,7 @@ export default function SetupSection({
     let customTopicInfo = null;
     
     if (topicSelectionMethod === "random" || !selectedTopic) {
-      const randomIndex = Math.floor(Math.random() * ibTopics.length);
-      finalTopic = ibTopics[randomIndex];
+      finalTopic = getRandomTopic();
       console.log("Using random topic for session:", finalTopic);
     } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
       // If a custom topic is selected, find the topic data
