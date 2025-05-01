@@ -101,6 +101,8 @@ export default function SimpleConversation2Page() {
   // State to track if voices are loaded
   const [voicesLoaded, setVoicesLoaded] = useState(false);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
+  const [showVoiceSelector, setShowVoiceSelector] = useState(false);
   
   // Effect to initialize speech synthesis voices on mount
   useEffect(() => {
@@ -150,6 +152,12 @@ export default function SimpleConversation2Page() {
     
     // Load saved custom topics
     loadSavedCustomTopics();
+    
+    // Load saved voice preference
+    const savedVoiceId = localStorage.getItem('selected-voice-id');
+    if (savedVoiceId) {
+      setSelectedVoiceId(savedVoiceId);
+    }
   }, []);
   
   // Load saved custom topics from localStorage
@@ -505,6 +513,17 @@ export default function SimpleConversation2Page() {
     }
   };
   
+  // Get a random voice that matches the given language filter
+  const getRandomVoice = (voices: SpeechSynthesisVoice[], langFilter: string = 'en'): SpeechSynthesisVoice | null => {
+    // Filter voices by language
+    const filteredVoices = voices.filter(voice => voice.lang.includes(langFilter));
+    if (filteredVoices.length === 0) return null;
+    
+    // Choose a random voice
+    const randomIndex = Math.floor(Math.random() * filteredVoices.length);
+    return filteredVoices[randomIndex];
+  };
+  
   // Text-to-speech function
   const speakText = useCallback((text: string) => {
     if (!isSpeechEnabled || !('speechSynthesis' in window)) return;
@@ -522,36 +541,36 @@ export default function SimpleConversation2Page() {
     utterance.pitch = 1.0; // Normal pitch
     utterance.volume = 1.0; // Full volume
     
-    // Preferred voices - these tend to sound more natural
-    const preferredVoiceNames = [
-      "Daniel", "Samantha", "Karen", "Moira", "Tessa", "Fiona", "Alex",
-      "Allison", "Ava", "Joana", "Siri", "Olivia"
-    ];
-    
     // Use the voices we've loaded in state, or fall back to getting them directly
     const voices = availableVoices.length > 0 
       ? availableVoices 
       : window.speechSynthesis.getVoices();
     
-    if (voices.length > 0) {
-      // Only log this in development for debugging
-      console.log("Voice selection from", voices.length, "voices");
+    if (voices.length === 0) {
+      console.log("No voices available");
+      setIsSpeaking(false);
+      return;
     }
     
-    // First try to find preferred English voices
-    let selectedVoice = voices.find(voice => 
-      voice.lang.includes('en') && 
-      preferredVoiceNames.some(name => voice.name.includes(name))
-    );
+    // If we have a selected voice ID, try to use it
+    let voiceToUse: SpeechSynthesisVoice | null = null;
     
-    // If no preferred voice found, try any English voice
-    if (!selectedVoice) {
-      selectedVoice = voices.find(voice => voice.lang.includes('en'));
+    if (selectedVoiceId) {
+      // Find the selected voice
+      voiceToUse = voices.find(voice => voice.voiceURI === selectedVoiceId) || null;
+    } else {
+      // Use a random English voice if no specific voice is selected
+      voiceToUse = getRandomVoice(voices, 'en');
+      
+      // If no random voice found, try to find any English voice
+      if (!voiceToUse) {
+        voiceToUse = voices.find(voice => voice.lang.includes('en')) || null;
+      }
     }
     
-    if (selectedVoice) {
-      console.log("Selected voice:", selectedVoice.name);
-      utterance.voice = selectedVoice;
+    if (voiceToUse) {
+      console.log("Selected voice:", voiceToUse.name);
+      utterance.voice = voiceToUse;
     } else {
       console.log("No suitable voice found, using default voice");
     }
@@ -573,7 +592,7 @@ export default function SimpleConversation2Page() {
     setTimeout(() => {
       window.speechSynthesis.speak(utterance);
     }, 100);
-  }, [isSpeechEnabled, availableVoices]);
+  }, [isSpeechEnabled, availableVoices, selectedVoiceId]);
   
   // Toggle speech on/off
   const toggleSpeech = () => {
@@ -1346,30 +1365,107 @@ The AI will focus on these questions during the conversation."
               </select>
             </div>
             
-            <div className="mt-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <Switch 
-                  checked={isSpeechEnabled}
-                  onCheckedChange={setIsSpeechEnabled}
-                  id="speech-toggle"
-                />
-                <span className="font-medium">
-                  {isSpeechEnabled ? (
-                    <span className="flex items-center">
-                      <Volume2 className="mr-2 h-4 w-4" /> AI Voice Enabled
-                    </span>
-                  ) : (
-                    <span className="flex items-center">
-                      <VolumeX className="mr-2 h-4 w-4" /> AI Voice Disabled
-                    </span>
+            <div className="mt-4 space-y-4">
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch 
+                    checked={isSpeechEnabled}
+                    onCheckedChange={setIsSpeechEnabled}
+                    id="speech-toggle"
+                  />
+                  <span className="font-medium">
+                    {isSpeechEnabled ? (
+                      <span className="flex items-center">
+                        <Volume2 className="mr-2 h-4 w-4" /> AI Voice Enabled
+                      </span>
+                    ) : (
+                      <span className="flex items-center">
+                        <VolumeX className="mr-2 h-4 w-4" /> AI Voice Disabled
+                      </span>
+                    )}
+                  </span>
+                </label>
+                <p className="text-sm text-muted-foreground mt-1 ml-12">
+                  {isSpeechEnabled 
+                    ? "The AI teacher will speak its responses aloud"
+                    : "The AI teacher will only display text responses"}
+                </p>
+              </div>
+              
+              {isSpeechEnabled && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowVoiceSelector(!showVoiceSelector)}
+                      className="flex items-center"
+                    >
+                      <Volume2 className="mr-2 h-4 w-4" />
+                      {showVoiceSelector ? 'Hide Voice Options' : 'Change AI Voice'}
+                    </Button>
+                    
+                    {selectedVoiceId ? (
+                      <span className="text-xs text-muted-foreground">
+                        Using fixed voice
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        Using random voices
+                      </span>
+                    )}
+                  </div>
+                  
+                  {showVoiceSelector && availableVoices.length > 0 && (
+                    <div className="p-3 bg-slate-50 rounded-md mt-2">
+                      <h3 className="text-sm font-medium mb-2">Select AI Voice</h3>
+                      <p className="text-xs text-slate-600 mb-3">
+                        Choose different voices for varied accents and speaking styles
+                      </p>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[200px] overflow-y-auto p-1">
+                        <button
+                          onClick={() => {
+                            setSelectedVoiceId('');
+                            localStorage.removeItem('selected-voice-id');
+                            setErrorMessage('Random voice selection enabled');
+                            setTimeout(() => setErrorMessage(null), 2000);
+                          }}
+                          className={`text-left p-2 rounded border ${selectedVoiceId === '' ? 'bg-primary/10 border-primary' : 'hover:bg-slate-100'}`}
+                        >
+                          <div className="font-medium">Random Voice (Changes Every Time)</div>
+                          <div className="text-xs text-slate-500">Mimics a classroom with different speakers</div>
+                        </button>
+                        
+                        {availableVoices
+                          .filter(voice => voice.lang.includes('en'))
+                          .map(voice => (
+                            <button
+                              key={voice.voiceURI}
+                              onClick={() => {
+                                setSelectedVoiceId(voice.voiceURI);
+                                localStorage.setItem('selected-voice-id', voice.voiceURI);
+                                setErrorMessage(`Voice set to ${voice.name}`);
+                                setTimeout(() => setErrorMessage(null), 2000);
+                                
+                                // Speak a sample
+                                const utterance = new SpeechSynthesisUtterance('This is a sample of my voice for your IB English practice.');
+                                utterance.voice = voice;
+                                utterance.rate = 0.9;
+                                window.speechSynthesis.speak(utterance);
+                              }}
+                              className={`text-left p-2 rounded border ${selectedVoiceId === voice.voiceURI ? 'bg-primary/10 border-primary' : 'hover:bg-slate-100'}`}
+                            >
+                              <div className="font-medium truncate">{voice.name}</div>
+                              <div className="text-xs text-slate-500 truncate">{voice.lang} {voice.localService ? '(Local)' : '(Network)'}</div>
+                            </button>
+                          ))
+                        }
+                      </div>
+                    </div>
                   )}
-                </span>
-              </label>
-              <p className="text-sm text-muted-foreground mt-1 ml-12">
-                {isSpeechEnabled 
-                  ? "The AI teacher will speak its responses aloud"
-                  : "The AI teacher will only display text responses"}
-              </p>
+                </div>
+              )}
             </div>
             
             {errorMessage && (
