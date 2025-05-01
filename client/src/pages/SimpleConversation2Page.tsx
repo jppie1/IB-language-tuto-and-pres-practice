@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from "@/components/ui/badge";
 import { 
+  AlertTriangle,
   Loader2, 
   Mic, 
   Square, 
@@ -24,7 +25,8 @@ import {
   RefreshCw,
   FolderOpen,
   ArrowRight,
-  Trash2
+  Trash2,
+  PlusCircle
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { ibCategories, ibTopics } from '@/lib/ibTopics';
@@ -61,7 +63,7 @@ export default function SimpleConversation2Page() {
   const [topic, setTopic] = useState<string>('Identities: Lifestyles');
   const [difficultyLevel, setDifficultyLevel] = useState<string>('intermediate');
   const [isSpeechEnabled, setIsSpeechEnabled] = useState(true);
-  const [isCustomTopic, setIsCustomTopic] = useState(false);
+  const [topicMode, setTopicMode] = useState<'standard' | 'browse' | 'create'>('standard');
   const [customTopicName, setCustomTopicName] = useState('');
   const [customInstructions, setCustomInstructions] = useState('');
   const [customQuestions, setCustomQuestions] = useState('');
@@ -311,7 +313,9 @@ export default function SimpleConversation2Page() {
   const startSession = async () => {
     try {
       // If using custom topic, validate inputs
-      if (isCustomTopic) {
+      const isUsingCustomTopic = topicMode === 'create' || topicMode === 'browse';
+      
+      if (isUsingCustomTopic) {
         if (!customTopicName.trim()) {
           setErrorMessage('Please provide a name for your custom topic');
           return;
@@ -323,7 +327,7 @@ export default function SimpleConversation2Page() {
       }
       
       // Create a new session with either the custom topic or the selected topic
-      const sessionTopic = isCustomTopic 
+      const sessionTopic = isUsingCustomTopic 
         ? `Custom: ${customTopicName}` 
         : topic;
       
@@ -333,7 +337,7 @@ export default function SimpleConversation2Page() {
       };
       
       // Add custom instructions and questions if provided
-      if (isCustomTopic) {
+      if (isUsingCustomTopic) {
         if (customInstructions) {
           payload.customInstructions = customInstructions;
         }
@@ -835,11 +839,12 @@ export default function SimpleConversation2Page() {
     // Mark as retrying to later compare feedback
     setIsRetrying(true);
     // First, set the topic if needed
-    if (isCustomTopic && currentTopic.startsWith('Custom')) {
+    if (currentTopic.startsWith('Custom')) {
       setCustomTopicName(currentTopic.replace('Custom: ', ''));
+      setTopicMode('create');
     } else {
       setTopic(currentTopic);
-      setIsCustomTopic(false);
+      setTopicMode('standard');
     }
     
     // Start a new session after brief delay
@@ -1076,24 +1081,31 @@ export default function SimpleConversation2Page() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="mb-4">
-              <div className="flex items-center space-x-2 mb-2">
+              <div className="flex items-center space-x-2 mb-4">
                 <button 
                   type="button"
-                  onClick={() => setIsCustomTopic(false)}
-                  className={`px-4 py-2 rounded-md ${!isCustomTopic ? 'bg-primary text-white' : 'bg-gray-100'}`}
+                  onClick={() => setTopicMode('standard')}
+                  className={`px-4 py-2 rounded-md ${topicMode === 'standard' ? 'bg-primary text-white' : 'bg-gray-100'}`}
                 >
                   Standard IB Topics
                 </button>
                 <button 
                   type="button"
-                  onClick={() => setIsCustomTopic(true)}
-                  className={`px-4 py-2 rounded-md ${isCustomTopic ? 'bg-primary text-white' : 'bg-gray-100'}`}
+                  onClick={() => setTopicMode('browse')}
+                  className={`px-4 py-2 rounded-md ${topicMode === 'browse' ? 'bg-primary text-white' : 'bg-gray-100'}`}
                 >
-                  Custom Topic
+                  Browse Custom Topics
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => setTopicMode('create')}
+                  className={`px-4 py-2 rounded-md ${topicMode === 'create' ? 'bg-primary text-white' : 'bg-gray-100'}`}
+                >
+                  Create Custom Topic
                 </button>
               </div>
               
-              {!isCustomTopic ? (
+              {topicMode === 'standard' && (
                 <div>
                   <label className="block text-sm font-medium mb-1">IB Topic Categories</label>
                   <select 
@@ -1137,7 +1149,114 @@ export default function SimpleConversation2Page() {
                     </optgroup>
                   </select>
                 </div>
-              ) : (
+              )}
+              
+              {topicMode === 'browse' && (
+                <div className="space-y-4">
+                  {savedCustomTopics.length === 0 ? (
+                    <div className="bg-amber-50 border border-amber-200 rounded-md p-4">
+                      <h3 className="text-amber-800 font-medium flex items-center gap-2">
+                        <AlertTriangle className="h-5 w-5" />
+                        No Custom Topics Found
+                      </h3>
+                      <p className="text-amber-700 mt-1">
+                        You haven't created any custom topics yet. Click "Create Custom Topic" to make your first one.
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-3 text-amber-700 border-amber-300 hover:bg-amber-100"
+                        onClick={() => setTopicMode('create')}
+                      >
+                        <PlusCircle className="h-4 w-4 mr-2" />
+                        Create Your First Topic
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <h3 className="font-medium">Select a Custom Topic</h3>
+                        <Badge variant="outline" className="ml-2">
+                          {savedCustomTopics.length} saved
+                        </Badge>
+                      </div>
+                      <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
+                        {savedCustomTopics.map((savedTopic) => (
+                          <div 
+                            key={savedTopic.id}
+                            className="flex justify-between items-center border rounded-md p-3 bg-card hover:bg-accent/10 cursor-pointer"
+                            onClick={() => {
+                              loadCustomTopic(savedTopic);
+                              // When a topic is selected from browse mode, we stay in browse mode
+                            }}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">{savedTopic.name}</p>
+                              <p className="text-xs text-muted-foreground truncate">
+                                {savedTopic.instructions.substring(0, 50)}...
+                              </p>
+                              {savedTopic.questions && (
+                                <p className="text-xs text-blue-500 mt-1">
+                                  {savedTopic.questions.split('\n').filter(q => q.trim()).length} questions
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex gap-1 ml-2 flex-shrink-0">
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="text-red-500 hover:text-red-700 hover:bg-red-100"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (confirm('Are you sure you want to delete this topic?')) {
+                                    deleteCustomTopic(savedTopic.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="text-blue-500 hover:text-blue-700 hover:bg-blue-100"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  editCustomTopic(savedTopic);
+                                  setTopicMode('create'); // Switch to create mode for editing
+                                }}
+                              >
+                                <PenTool className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  loadCustomTopic(savedTopic);
+                                }}
+                              >
+                                <ArrowRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex justify-end mt-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setTopicMode('create')}
+                          className="flex items-center gap-1"
+                        >
+                          <PlusCircle className="h-4 w-4" />
+                          Create New Topic
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {topicMode === 'create' && (
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">Custom Topic Name</label>
@@ -1183,11 +1302,11 @@ The AI will focus on these questions during the conversation."
                     <Button 
                       variant="outline" 
                       size="sm"
-                      onClick={() => setShowSavedTopics(!showSavedTopics)}
+                      onClick={() => setTopicMode('browse')}
                       className="flex items-center gap-1"
                     >
                       <FolderOpen className="h-4 w-4" />
-                      {showSavedTopics ? 'Hide Saved Topics' : 'Show Saved Topics'}
+                      Browse Saved Topics
                     </Button>
                     <div className="flex gap-2">
                       <Button 
@@ -1210,80 +1329,6 @@ The AI will focus on these questions during the conversation."
                       </Button>
                     </div>
                   </div>
-                  
-                  {/* Saved Topics List */}
-                  {showSavedTopics && (
-                    <div className="mt-4 border rounded-md p-3 bg-muted/50">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="font-medium">Saved Custom Topics</h3>
-                        <Badge variant="outline" className="ml-2">
-                          {savedCustomTopics.length} saved
-                        </Badge>
-                      </div>
-                      
-                      {savedCustomTopics.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No saved topics yet. Create and save a topic to see it here.</p>
-                      ) : (
-                        <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
-                          {savedCustomTopics.map((topic) => (
-                            <div 
-                              key={topic.id}
-                              className="flex justify-between items-center border rounded-md p-2 bg-card hover:bg-accent/10 cursor-pointer"
-                              onClick={() => loadCustomTopic(topic)}
-                            >
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium truncate">{topic.name}</p>
-                                <p className="text-xs text-muted-foreground truncate">
-                                  {topic.instructions.substring(0, 50)}...
-                                </p>
-                                {topic.questions && (
-                                  <p className="text-xs text-blue-500 mt-1">
-                                    {topic.questions.split('\n').filter(q => q.trim()).length} questions
-                                  </p>
-                                )}
-                              </div>
-                              <div className="flex gap-1 ml-2 flex-shrink-0">
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon"
-                                  className="text-red-500 hover:text-red-700 hover:bg-red-100"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (confirm('Are you sure you want to delete this topic?')) {
-                                      deleteCustomTopic(topic.id);
-                                    }
-                                  }}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon"
-                                  className="text-blue-500 hover:text-blue-700 hover:bg-blue-100"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    editCustomTopic(topic);
-                                  }}
-                                >
-                                  <PenTool className="h-4 w-4" />
-                                </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    loadCustomTopic(topic);
-                                  }}
-                                >
-                                  <ArrowRight className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
