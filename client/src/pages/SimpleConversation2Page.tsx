@@ -20,7 +20,9 @@ import {
   Star,
   Lightbulb, 
   ChevronRight,
-  RefreshCw
+  RefreshCw,
+  FolderOpen,
+  ArrowRight
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { ibCategories, ibTopics } from '@/lib/ibTopics';
@@ -60,6 +62,18 @@ export default function SimpleConversation2Page() {
   const [isCustomTopic, setIsCustomTopic] = useState(false);
   const [customTopicName, setCustomTopicName] = useState('');
   const [customInstructions, setCustomInstructions] = useState('');
+  const [customQuestions, setCustomQuestions] = useState('');
+  const [savedCustomTopics, setSavedCustomTopics] = useState<CustomTopic[]>([]);
+  const [showSavedTopics, setShowSavedTopics] = useState(false);
+
+  // Custom topic interface
+  interface CustomTopic {
+    id: string;
+    name: string;
+    instructions: string;
+    questions: string;
+    createdAt: string;
+  }
   
   const [session, setSession] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -113,7 +127,7 @@ export default function SimpleConversation2Page() {
     }
   }, []);
   
-  // Effect to check for OpenAI API key on mount
+  // Effect to check for OpenAI API key and load saved topics on mount
   useEffect(() => {
     const storedApiKey = sessionStorage.getItem('openai-api-key');
     if (storedApiKey) {
@@ -128,7 +142,67 @@ export default function SimpleConversation2Page() {
     if (!isSpeechSupported) {
       setIsSpeechEnabled(false);
     }
+    
+    // Load saved custom topics
+    loadSavedCustomTopics();
   }, []);
+  
+  // Load saved custom topics from localStorage
+  const loadSavedCustomTopics = () => {
+    try {
+      const savedTopics = localStorage.getItem('savedCustomTopics');
+      if (savedTopics) {
+        setSavedCustomTopics(JSON.parse(savedTopics));
+      }
+    } catch (error) {
+      console.error('Error loading saved custom topics:', error);
+    }
+  };
+  
+  // Save custom topic to localStorage
+  const saveCustomTopic = () => {
+    try {
+      // Validate inputs
+      if (!customTopicName.trim()) {
+        setErrorMessage('Please provide a name for your custom topic');
+        return;
+      }
+      if (!customInstructions.trim()) {
+        setErrorMessage('Please provide instructions for the AI');
+        return;
+      }
+      
+      const newTopic: CustomTopic = {
+        id: Date.now().toString(),
+        name: customTopicName.trim(),
+        instructions: customInstructions.trim(),
+        questions: customQuestions.trim(),
+        createdAt: new Date().toISOString()
+      };
+      
+      // Add to state
+      const updatedTopics = [...savedCustomTopics, newTopic];
+      setSavedCustomTopics(updatedTopics);
+      
+      // Save to localStorage
+      localStorage.setItem('savedCustomTopics', JSON.stringify(updatedTopics));
+      
+      // Show success message
+      setErrorMessage('Custom topic saved successfully!');
+      setTimeout(() => setErrorMessage(null), 3000);
+    } catch (error) {
+      console.error('Error saving custom topic:', error);
+      setErrorMessage('Failed to save custom topic');
+    }
+  };
+  
+  // Load saved custom topic
+  const loadCustomTopic = (topic: CustomTopic) => {
+    setCustomTopicName(topic.name);
+    setCustomInstructions(topic.instructions);
+    setCustomQuestions(topic.questions);
+    setShowSavedTopics(false);
+  };
   
   // Check environment API key
   const checkEnvironmentApiKey = async () => {
@@ -187,9 +261,14 @@ export default function SimpleConversation2Page() {
         difficultyLevel
       };
       
-      // Add custom instructions if provided
-      if (isCustomTopic && customInstructions) {
-        payload.customInstructions = customInstructions;
+      // Add custom instructions and questions if provided
+      if (isCustomTopic) {
+        if (customInstructions) {
+          payload.customInstructions = customInstructions;
+        }
+        if (customQuestions) {
+          payload.customQuestions = customQuestions.split('\n').filter(q => q.trim() !== '');
+        }
       }
       
       const response = await apiRequest('POST', '/api/sessions', payload);
@@ -1012,6 +1091,80 @@ export default function SimpleConversation2Page() {
                       Be specific about the role, questions to ask, and criteria for evaluation.
                     </p>
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Specific Questions (Optional)</label>
+                    <textarea
+                      className="w-full p-2 border rounded-md min-h-[100px]"
+                      placeholder="Enter specific questions for the AI to ask, one per line. For example: 
+1. Tell me about a challenge you faced in your previous role.
+2. How do you approach collaborative projects?
+3. What are your strengths and weaknesses?
+
+The AI will focus on these questions during the conversation."
+                      value={customQuestions}
+                      onChange={(e) => setCustomQuestions(e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Enter each question on a new line. The AI will prioritize these questions during the conversation.
+                    </p>
+                  </div>
+                  <div className="flex justify-between">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setShowSavedTopics(!showSavedTopics)}
+                      className="flex items-center gap-1"
+                    >
+                      <FolderOpen className="h-4 w-4" />
+                      {showSavedTopics ? 'Hide Saved Topics' : 'Show Saved Topics'}
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={saveCustomTopic}
+                      className="flex items-center gap-1"
+                    >
+                      <CheckCircle className="h-4 w-4" />
+                      Save Topic for Later
+                    </Button>
+                  </div>
+                  
+                  {/* Saved Topics List */}
+                  {showSavedTopics && (
+                    <div className="mt-4 border rounded-md p-3 bg-muted/50">
+                      <h3 className="font-medium mb-2">Saved Custom Topics</h3>
+                      {savedCustomTopics.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No saved topics yet. Create and save a topic to see it here.</p>
+                      ) : (
+                        <div className="space-y-2 max-h-[200px] overflow-y-auto">
+                          {savedCustomTopics.map((topic) => (
+                            <div 
+                              key={topic.id}
+                              className="flex justify-between items-center border rounded-md p-2 bg-card hover:bg-accent/10 cursor-pointer"
+                              onClick={() => loadCustomTopic(topic)}
+                            >
+                              <div>
+                                <p className="font-medium">{topic.name}</p>
+                                <p className="text-xs text-muted-foreground truncate max-w-[300px]">
+                                  {topic.instructions.substring(0, 50)}...
+                                </p>
+                              </div>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  loadCustomTopic(topic);
+                                }}
+                              >
+                                <ArrowRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
