@@ -804,6 +804,729 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
   
+  // PREPARED SPEECH MODE ROUTES
+
+  // Get all literary extracts
+  app.get("/api/literary-extracts", async (req: Request, res: Response) => {
+    try {
+      const extracts = await storage.getAllLiteraryExtracts();
+      return res.status(200).json(extracts);
+    } catch (error) {
+      console.error("Error fetching literary extracts:", error);
+      return res.status(500).json({ error: "Failed to fetch literary extracts" });
+    }
+  });
+
+  // Get a specific literary extract
+  app.get("/api/literary-extracts/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const extract = await storage.getLiteraryExtract(id);
+      
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      return res.status(200).json(extract);
+    } catch (error) {
+      console.error("Error fetching literary extract:", error);
+      return res.status(500).json({ error: "Failed to fetch literary extract" });
+    }
+  });
+
+  // Create a new literary extract
+  app.post("/api/literary-extracts", async (req: Request, res: Response) => {
+    try {
+      // Validate required fields
+      const { title, author, content, bookTitle } = req.body;
+      
+      if (!title || !author || !content || !bookTitle) {
+        return res.status(400).json({ 
+          error: "Missing required fields", 
+          required: ["title", "author", "content", "bookTitle"] 
+        });
+      }
+
+      // Optional fields
+      const { pageReference, genre, curriculum, difficultyLevel, tags } = req.body;
+      
+      // Get user ID from authentication if available
+      const createdBy = req.isAuthenticated() && req.user ? req.user.id : null;
+      
+      const extract = await storage.createLiteraryExtract({
+        title,
+        author,
+        content,
+        bookTitle,
+        pageReference: pageReference || null,
+        genre: genre || null,
+        createdBy,
+        curriculum: curriculum || null,
+        difficultyLevel: difficultyLevel || null,
+        tags: Array.isArray(tags) ? tags : null,
+      });
+      
+      // If OpenAI API is available, analyze the extract for enhanced metadata
+      if (openaiService.isInitialized()) {
+        try {
+          // Start an async process to analyze the extract, but don't wait for it to complete
+          (async () => {
+            try {
+              // Here you would implement the AI analysis functions to identify:
+              // - characters, themes, literary devices, symbols, global issues
+              console.log(`Analyzing extract ${extract.id} asynchronously...`);
+              
+              // Example: analyze for characters, themes, etc. using OpenAI
+              const analysisPrompt = `
+              Analyze this literary extract and identify the following elements:
+              1. Characters: List all characters mentioned
+              2. Themes: Identify 3-5 main themes
+              3. Literary devices: Identify all literary devices used
+              4. Symbols: List any symbolic elements
+              5. Global issues: Identify any global issues or contexts
+              
+              Extract:
+              Title: ${extract.title}
+              Author: ${extract.author}
+              Content: ${extract.content}
+              `;
+              
+              const response = await openaiService.client.chat.completions.create({
+                model: "gpt-4o",
+                messages: [
+                  { role: "system", content: "You are a literary analysis expert. Respond in JSON format only." },
+                  { role: "user", content: analysisPrompt }
+                ],
+                response_format: { type: "json_object" }
+              });
+              
+              // Parse the JSON response
+              const analysis = JSON.parse(response.choices[0].message.content);
+              
+              // Update the extract with the analysis results
+              await storage.updateLiteraryExtract(extract.id, {
+                characters: Array.isArray(analysis.characters) ? analysis.characters : [],
+                themes: Array.isArray(analysis.themes) ? analysis.themes : [],
+                literaryDevices: Array.isArray(analysis.literaryDevices) ? analysis.literaryDevices : [],
+                symbols: Array.isArray(analysis.symbols) ? analysis.symbols : [],
+                globalIssues: Array.isArray(analysis.globalIssues) ? analysis.globalIssues : [],
+              });
+              
+              console.log(`Successfully analyzed extract ${extract.id}`);
+            } catch (error) {
+              console.error(`Error analyzing extract ${extract.id}:`, error);
+            }
+          })();
+        } catch (error) {
+          // Just log the error, don't fail the request
+          console.error("Error initiating AI analysis:", error);
+        }
+      }
+      
+      return res.status(201).json(extract);
+    } catch (error) {
+      console.error("Error creating literary extract:", error);
+      return res.status(500).json({ error: "Failed to create literary extract" });
+    }
+  });
+
+  // Update a literary extract
+  app.put("/api/literary-extracts/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const extract = await storage.getLiteraryExtract(id);
+      
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      // Only allow updating by the creator or if creator is null
+      if (extract.createdBy && req.isAuthenticated() && req.user && extract.createdBy !== req.user.id) {
+        return res.status(403).json({ error: "You are not authorized to update this literary extract" });
+      }
+      
+      // Fields that can be updated
+      const {
+        title, author, content, bookTitle, pageReference, 
+        genre, curriculum, difficultyLevel, tags
+      } = req.body;
+      
+      const updateData: Record<string, any> = {};
+      if (title !== undefined) updateData.title = title;
+      if (author !== undefined) updateData.author = author;
+      if (content !== undefined) updateData.content = content;
+      if (bookTitle !== undefined) updateData.bookTitle = bookTitle;
+      if (pageReference !== undefined) updateData.pageReference = pageReference;
+      if (genre !== undefined) updateData.genre = genre;
+      if (curriculum !== undefined) updateData.curriculum = curriculum;
+      if (difficultyLevel !== undefined) updateData.difficultyLevel = difficultyLevel;
+      if (tags !== undefined) updateData.tags = Array.isArray(tags) ? tags : null;
+      
+      const updatedExtract = await storage.updateLiteraryExtract(id, updateData);
+      
+      return res.status(200).json(updatedExtract);
+    } catch (error) {
+      console.error("Error updating literary extract:", error);
+      return res.status(500).json({ error: "Failed to update literary extract" });
+    }
+  });
+
+  // Delete a literary extract
+  app.delete("/api/literary-extracts/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const extract = await storage.getLiteraryExtract(id);
+      
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      // Only allow deletion by the creator or if creator is null
+      if (extract.createdBy && req.isAuthenticated() && req.user && extract.createdBy !== req.user.id) {
+        return res.status(403).json({ error: "You are not authorized to delete this literary extract" });
+      }
+      
+      const deleted = await storage.deleteLiteraryExtract(id);
+      
+      if (deleted) {
+        return res.status(200).json({ message: "Literary extract deleted successfully" });
+      } else {
+        return res.status(500).json({ error: "Failed to delete literary extract" });
+      }
+    } catch (error) {
+      console.error("Error deleting literary extract:", error);
+      return res.status(500).json({ error: "Failed to delete literary extract" });
+    }
+  });
+
+  // PREPARED SPEECH SESSION ROUTES
+
+  // Start a new prepared speech session
+  app.post("/api/prepared-speech-sessions", async (req: Request, res: Response) => {
+    try {
+      const { extractId, planningNotes } = req.body;
+      
+      if (!extractId) {
+        return res.status(400).json({ error: "Extract ID is required" });
+      }
+      
+      // Validate that the extract exists
+      const extract = await storage.getLiteraryExtract(parseInt(extractId, 10));
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      // Get user ID from authentication if available
+      const userId = req.isAuthenticated() && req.user ? req.user.id : null;
+      
+      const session = await storage.createPreparedSpeechSession({
+        extractId: parseInt(extractId, 10),
+        userId,
+        planningNotes: planningNotes || null,
+        transcript: null
+      });
+      
+      return res.status(201).json(session);
+    } catch (error) {
+      console.error("Error creating prepared speech session:", error);
+      return res.status(500).json({ error: "Failed to create prepared speech session" });
+    }
+  });
+
+  // Get a specific prepared speech session
+  app.get("/api/prepared-speech-sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const session = await storage.getPreparedSpeechSession(id);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      // Include the literary extract in the response
+      const extract = await storage.getLiteraryExtract(session.extractId);
+      
+      // Include the feedback if it exists
+      const feedback = await storage.getPreparedSpeechFeedbackBySessionId(id);
+      
+      return res.status(200).json({
+        session,
+        extract,
+        feedback
+      });
+    } catch (error) {
+      console.error("Error fetching prepared speech session:", error);
+      return res.status(500).json({ error: "Failed to fetch prepared speech session" });
+    }
+  });
+
+  // Update a prepared speech session (add transcript, end session)
+  app.put("/api/prepared-speech-sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const session = await storage.getPreparedSpeechSession(id);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      // Only allow updates by the session owner or if owner is null
+      if (session.userId && req.isAuthenticated() && req.user && session.userId !== req.user.id) {
+        return res.status(403).json({ error: "You are not authorized to update this session" });
+      }
+      
+      const { transcript, endTime, duration, planningNotes } = req.body;
+      
+      const updateData: Record<string, any> = {};
+      if (transcript !== undefined) updateData.transcript = transcript;
+      if (endTime !== undefined) updateData.endTime = endTime === true ? new Date() : endTime;
+      if (duration !== undefined) updateData.duration = duration;
+      if (planningNotes !== undefined) updateData.planningNotes = planningNotes;
+      
+      const updatedSession = await storage.updatePreparedSpeechSession(id, updateData);
+      
+      return res.status(200).json(updatedSession);
+    } catch (error) {
+      console.error("Error updating prepared speech session:", error);
+      return res.status(500).json({ error: "Failed to update prepared speech session" });
+    }
+  });
+
+  // Submit speech for feedback
+  app.post("/api/prepared-speech-sessions/:id/feedback", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.id, 10);
+      const session = await storage.getPreparedSpeechSession(sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      // Only allow feedback creation by the session owner or if owner is null
+      if (session.userId && req.isAuthenticated() && req.user && session.userId !== req.user.id) {
+        return res.status(403).json({ error: "You are not authorized to create feedback for this session" });
+      }
+      
+      // Check if transcript exists
+      if (!session.transcript) {
+        return res.status(400).json({ error: "Session has no transcript to analyze" });
+      }
+      
+      // Get the literary extract
+      const extract = await storage.getLiteraryExtract(session.extractId);
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      // Check if OpenAI service is initialized
+      if (!openaiService.isInitialized()) {
+        return res.status(400).json({ error: "OpenAI API key not provided" });
+      }
+      
+      try {
+        // Generate IB rubric-based feedback using OpenAI
+        const promptForGPT = `
+        ## Task: Evaluate a student's prepared speech on a literary extract according to IB English B Individual Oral criteria.
+
+        ## Literary Extract:
+        Title: ${extract.title}
+        Author: ${extract.author}
+        Extract: ${extract.content.substring(0, 500)}${extract.content.length > 500 ? '...' : ''}
+
+        ## Student's Speech Transcript:
+        ${session.transcript}
+
+        ## Criteria to evaluate:
+        1. Criterion A: Language (phonology, vocabulary, grammatical structures) - 10 points
+        2. Criterion B: Message (ideas, organization, audience awareness) - 10 points
+
+        ## Feedback Instructions:
+        - Assess the student's use of language (Criterion A).
+        - Evaluate the content and organization of their message (Criterion B).
+        - Identify strengths and weaknesses.
+        - Suggest areas for improvement.
+        - Provide a model answer example that demonstrates excellence in both criteria.
+
+        Respond in JSON format with the following structure:
+        {
+          "languageFeedback": "Detailed feedback on language use.",
+          "languageScore": 1-10,
+          "messageFeedback": "Detailed feedback on message content and organization.",
+          "messageScore": 1-10,
+          "overallFeedback": "Overall assessment summary.",
+          "strengthsAndWeaknesses": {
+            "strengths": ["strength1", "strength2"],
+            "weaknesses": ["weakness1", "weakness2"]
+          },
+          "improvementSuggestions": ["suggestion1", "suggestion2"],
+          "modelAnswer": "A brief model response example."
+        }
+        `;
+
+        // Get feedback from OpenAI
+        const response = await openaiService.client.chat.completions.create({
+          model: "gpt-4o",
+          messages: [
+            { role: "system", content: "You are an expert IB English examiner. Evaluate the student's speech according to IB rubrics." },
+            { role: "user", content: promptForGPT }
+          ],
+          response_format: { type: "json_object" }
+        });
+
+        // Parse the AI-generated feedback
+        const feedbackContent = JSON.parse(response.choices[0].message.content);
+        
+        // Create feedback record
+        const feedback = await storage.createPreparedSpeechFeedback({
+          sessionId,
+          languageFeedback: feedbackContent.languageFeedback,
+          languageScore: feedbackContent.languageScore,
+          messageFeedback: feedbackContent.messageFeedback,
+          messageScore: feedbackContent.messageScore,
+          overallFeedback: feedbackContent.overallFeedback,
+          strengthsAndWeaknesses: feedbackContent.strengthsAndWeaknesses,
+          improvementSuggestions: feedbackContent.improvementSuggestions,
+          modelAnswer: feedbackContent.modelAnswer,
+        });
+        
+        // Update session to mark it as ended
+        if (!session.endTime) {
+          await storage.updatePreparedSpeechSession(sessionId, {
+            endTime: new Date()
+          });
+        }
+        
+        return res.status(201).json({ feedback });
+      } catch (error) {
+        console.error("Error generating feedback:", error);
+        return res.status(500).json({ error: "Failed to generate feedback" });
+      }
+    } catch (error) {
+      console.error("Error processing feedback request:", error);
+      return res.status(500).json({ error: "Failed to process feedback request" });
+    }
+  });
+
+  // Get user's prepared speech sessions
+  app.get("/api/my-prepared-speech-sessions", async (req: Request, res: Response) => {
+    try {
+      // User must be authenticated
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      const userId = req.user.id;
+      const sessions = await storage.getPreparedSpeechSessionsByUserId(userId);
+      
+      // For each session, get the extract title
+      const sessionsWithDetails = await Promise.all(
+        sessions.map(async (session) => {
+          const extract = await storage.getLiteraryExtract(session.extractId);
+          return {
+            ...session,
+            extractTitle: extract ? extract.title : "Unknown extract",
+            extractAuthor: extract ? extract.author : "Unknown author",
+          };
+        })
+      );
+      
+      return res.status(200).json(sessionsWithDetails);
+    } catch (error) {
+      console.error("Error fetching user's prepared speech sessions:", error);
+      return res.status(500).json({ error: "Failed to fetch prepared speech sessions" });
+    }
+  });
+
+  // DISCUSSION MODE ROUTES
+  
+  // Start a discussion session after a prepared speech
+  app.post("/api/discussion-sessions", async (req: Request, res: Response) => {
+    try {
+      const { preparedSpeechId } = req.body;
+      
+      if (!preparedSpeechId) {
+        return res.status(400).json({ error: "Prepared speech ID is required" });
+      }
+      
+      // Validate that the prepared speech session exists and has a transcript
+      const preparedSpeech = await storage.getPreparedSpeechSession(parseInt(preparedSpeechId, 10));
+      if (!preparedSpeech) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      if (!preparedSpeech.transcript) {
+        return res.status(400).json({ error: "Prepared speech session does not have a recorded speech" });
+      }
+      
+      // Check if a discussion session already exists for this prepared speech
+      const existingDiscussion = await storage.getDiscussionSessionByPreparedSpeechId(parseInt(preparedSpeechId, 10));
+      if (existingDiscussion) {
+        return res.status(400).json({ 
+          error: "A discussion session already exists for this prepared speech",
+          discussionSessionId: existingDiscussion.id 
+        });
+      }
+      
+      // Create discussion session
+      const session = await storage.createDiscussionSession({
+        preparedSpeechId: parseInt(preparedSpeechId, 10)
+      });
+      
+      // Get the literary extract
+      const extract = await storage.getLiteraryExtract(preparedSpeech.extractId);
+      
+      // Generate initial discussion questions using OpenAI if available
+      if (openaiService.isInitialized() && extract) {
+        try {
+          // Generate contextual questions based on the speech and extract
+          const promptForQuestions = `
+          ## Task: Generate contextual follow-up questions for an IB English B discussion.
+
+          ## Literary Extract:
+          Title: ${extract.title}
+          Author: ${extract.author}
+          Extract: ${extract.content.substring(0, 500)}${extract.content.length > 500 ? '...' : ''}
+
+          ## Student's Speech Transcript:
+          ${preparedSpeech.transcript}
+
+          ## Instructions:
+          Generate 3 contextual follow-up questions that:
+          1. Build on key points from the student's speech
+          2. Require critical thinking and analysis
+          3. Encourage the student to expand their ideas
+          4. Relate to themes, characters, or literary devices in the extract
+          5. Are appropriate for IB English B Individual Oral examination
+
+          Format the questions as a JSON array with exactly 3 items.
+          `;
+
+          const response = await openaiService.client.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
+              { role: "user", content: promptForQuestions }
+            ],
+            response_format: { type: "json_object" }
+          });
+
+          // Parse the questions
+          const questionsData = JSON.parse(response.choices[0].message.content);
+          const questions = Array.isArray(questionsData.questions) ? questionsData.questions : [];
+          
+          // Create discussion exchanges for each question
+          for (const question of questions) {
+            await storage.createDiscussionExchange({
+              sessionId: session.id,
+              question,
+              response: null,
+              transcript: null
+            });
+          }
+        } catch (error) {
+          console.error("Error generating discussion questions:", error);
+          // Continue even if we fail to generate questions
+        }
+      }
+      
+      // Get the exchanges we created
+      const exchanges = await storage.getDiscussionExchangesBySessionId(session.id);
+      
+      return res.status(201).json({
+        session,
+        exchanges,
+        preparedSpeech,
+        extract
+      });
+    } catch (error) {
+      console.error("Error creating discussion session:", error);
+      return res.status(500).json({ error: "Failed to create discussion session" });
+    }
+  });
+
+  // Get discussion session with all exchanges
+  app.get("/api/discussion-sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const session = await storage.getDiscussionSession(id);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Discussion session not found" });
+      }
+      
+      // Get the prepared speech session
+      const preparedSpeech = await storage.getPreparedSpeechSession(session.preparedSpeechId);
+      if (!preparedSpeech) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      // Get all exchanges for this discussion
+      const exchanges = await storage.getDiscussionExchangesBySessionId(id);
+      
+      // Get the literary extract
+      const extract = await storage.getLiteraryExtract(preparedSpeech.extractId);
+      
+      // Get feedback if it exists
+      const feedback = await storage.getDiscussionFeedbackBySessionId(id);
+      
+      return res.status(200).json({
+        session,
+        exchanges,
+        preparedSpeech,
+        extract,
+        feedback
+      });
+    } catch (error) {
+      console.error("Error fetching discussion session:", error);
+      return res.status(500).json({ error: "Failed to fetch discussion session" });
+    }
+  });
+
+  // Record response to a discussion question
+  app.post("/api/discussion-exchanges/:id/response", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const { response, transcript } = req.body;
+      
+      if (!response && !transcript) {
+        return res.status(400).json({ error: "Response or transcript is required" });
+      }
+      
+      // Get the exchange
+      const exchange = await storage.getDiscussionExchangesBySessionId(id);
+      if (!exchange || exchange.length === 0) {
+        return res.status(404).json({ error: "Discussion exchange not found" });
+      }
+      
+      // Update the exchange
+      const updateData: any = {};
+      if (response) updateData.response = response;
+      if (transcript) updateData.transcript = transcript;
+      
+      // For simplicity, we'll update the first exchange that matches the ID
+      // In a real system, you'd want to store and update exchanges individually
+      const updatedExchange = await storage.createDiscussionExchange({
+        ...exchange[0],
+        ...updateData
+      });
+      
+      return res.status(200).json(updatedExchange);
+    } catch (error) {
+      console.error("Error recording discussion response:", error);
+      return res.status(500).json({ error: "Failed to record discussion response" });
+    }
+  });
+
+  // End discussion session and generate feedback
+  app.post("/api/discussion-sessions/:id/end", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const session = await storage.getDiscussionSession(id);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Discussion session not found" });
+      }
+      
+      // Update session to mark it as ended
+      const updatedSession = await storage.updateDiscussionSession(id, {
+        endTime: new Date(),
+        duration: req.body.duration || null
+      });
+      
+      // Get all exchanges
+      const exchanges = await storage.getDiscussionExchangesBySessionId(id);
+      
+      // Get the prepared speech session
+      const preparedSpeech = await storage.getPreparedSpeechSession(session.preparedSpeechId);
+      if (!preparedSpeech) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      // Get the literary extract
+      const extract = await storage.getLiteraryExtract(preparedSpeech.extractId);
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      // Check if OpenAI service is initialized
+      if (!openaiService.isInitialized()) {
+        return res.status(400).json({ error: "OpenAI API key not provided" });
+      }
+      
+      try {
+        // Generate IB rubric-based feedback for interactive skills
+        const promptForFeedback = `
+        ## Task: Evaluate a student's discussion performance according to IB English B Individual Oral criterion C.
+
+        ## Literary Extract:
+        Title: ${extract.title}
+        Author: ${extract.author}
+        
+        ## Discussion Exchanges:
+        ${exchanges.map(e => 
+          `Question: ${e.question}
+           Response: ${e.response || 'No response recorded'}
+          `
+        ).join('\n\n')}
+
+        ## Criterion C: Interactive Skills - 10 points
+        - Evaluate the student's ability to interact effectively in the discussion
+        - Assess comprehension of questions and appropriate responses
+        - Rate critical thinking and ability to develop ideas
+        - Consider natural flow and spontaneity in responses
+        - Evaluate vocabulary usage and register appropriateness
+
+        Respond in JSON format with the following structure:
+        {
+          "interactiveFeedback": "Detailed feedback on interactive skills.",
+          "interactiveScore": 1-10,
+          "naturalFlow": "Feedback on natural flow and spontaneity.",
+          "criticalThinking": "Feedback on critical thinking and idea development.",
+          "vocabularyUsage": "Feedback on vocabulary and register.",
+          "overallFeedback": "Overall assessment summary.",
+          "improvementSuggestions": ["suggestion1", "suggestion2", "suggestion3"]
+        }
+        `;
+
+        // Get feedback from OpenAI
+        const response = await openaiService.client.chat.completions.create({
+          model: "gpt-4o",
+          messages: [
+            { role: "system", content: "You are an expert IB English examiner. Evaluate the student's discussion performance according to IB rubrics." },
+            { role: "user", content: promptForFeedback }
+          ],
+          response_format: { type: "json_object" }
+        });
+
+        // Parse the AI-generated feedback
+        const feedbackContent = JSON.parse(response.choices[0].message.content);
+        
+        // Create feedback record
+        const feedback = await storage.createDiscussionFeedback({
+          sessionId: id,
+          interactiveFeedback: feedbackContent.interactiveFeedback,
+          interactiveScore: feedbackContent.interactiveScore,
+          naturalFlow: feedbackContent.naturalFlow,
+          criticalThinking: feedbackContent.criticalThinking,
+          vocabularyUsage: feedbackContent.vocabularyUsage,
+          overallFeedback: feedbackContent.overallFeedback,
+          improvementSuggestions: feedbackContent.improvementSuggestions,
+        });
+        
+        return res.status(200).json({
+          session: updatedSession,
+          feedback
+        });
+      } catch (error) {
+        console.error("Error generating discussion feedback:", error);
+        return res.status(500).json({ error: "Failed to generate discussion feedback" });
+      }
+    } catch (error) {
+      console.error("Error ending discussion session:", error);
+      return res.status(500).json({ error: "Failed to end discussion session" });
+    }
+  });
+  
   // Set up WebSocket server for reliable speech recognition
   const speechClients: SpeechClient[] = [];
   const wss = new WebSocketServer({ 

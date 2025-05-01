@@ -499,21 +499,21 @@ export class DatabaseStorage implements IStorage {
 
   // Discussion Feedback methods
   async createDiscussionFeedback(insertFeedback: InsertDiscussionFeedback): Promise<DiscussionFeedback> {
-    // Extract individual fields to avoid type issues
-    const feedbackData: Record<string, unknown> = {
-      sessionId: insertFeedback.sessionId,
-      interactiveFeedback: insertFeedback.interactiveFeedback || null,
-      interactiveScore: insertFeedback.interactiveScore || null,
-      naturalFlow: insertFeedback.naturalFlow || null,
-      criticalThinking: insertFeedback.criticalThinking || null,
-      vocabularyUsage: insertFeedback.vocabularyUsage || null,
-      overallFeedback: insertFeedback.overallFeedback || null,
-      improvementSuggestions: insertFeedback.improvementSuggestions || null,
-    };
-    
+    // Create a properly typed object with all fields explicitly defined
     const [feedback] = await db
       .insert(discussionFeedback)
-      .values(feedbackData)
+      .values({
+        sessionId: insertFeedback.sessionId,
+        interactiveFeedback: insertFeedback.interactiveFeedback || null,
+        interactiveScore: insertFeedback.interactiveScore || null,
+        naturalFlow: insertFeedback.naturalFlow || null,
+        criticalThinking: insertFeedback.criticalThinking || null,
+        vocabularyUsage: insertFeedback.vocabularyUsage || null,
+        overallFeedback: insertFeedback.overallFeedback || null,
+        improvementSuggestions: Array.isArray(insertFeedback.improvementSuggestions) 
+          ? insertFeedback.improvementSuggestions 
+          : null,
+      })
       .returning();
     
     return feedback;
