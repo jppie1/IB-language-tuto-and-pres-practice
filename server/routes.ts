@@ -164,7 +164,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customTopicDescription, 
         customTopicQuestions,
         difficultyLevel,
-        customInstructions 
+        customInstructions,
+        customQuestions
       } = req.body;
       
       if (!topic || typeof topic !== "string") {
@@ -213,16 +214,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Stored custom instructions for session ${session.id}`);
       }
       
+      // Store custom questions in global memory if provided
+      if (isCustomTopic && customQuestions && Array.isArray(customQuestions) && customQuestions.length > 0) {
+        (global as any)._sessionCustomQuestions = (global as any)._sessionCustomQuestions || {};
+        (global as any)._sessionCustomQuestions[session.id] = customQuestions;
+        console.log(`Stored ${customQuestions.length} custom questions for session ${session.id}`);
+      }
+      
       // Generate initial prompt based on topic type (standard or custom)
       let initialPrompt;
       
       if (isCustomTopic) {
         // For topics with custom AI instructions
         console.log("Using custom AI instructions for session");
+        // Get the custom questions if they exist
+        const questions = ((global as any)._sessionCustomQuestions || {})[session.id];
         initialPrompt = await openaiService.generateInitialPrompt(
           topic,
           customInstructions, // Use the custom instructions as the description
-          null,
+          questions, // Pass the custom questions if they exist
           sessionDifficultyLevel
         );
       } else if (customTopic) {
@@ -358,8 +368,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get difficulty level from global store or use intermediate as default
       const sessionDifficultyLevel = ((global as any)._sessionDifficultyLevels || {})[currentSessionId] || DifficultyLevel.INTERMEDIATE;
       
-      // Check if we have custom instructions for this session
+      // Check if we have custom instructions and questions for this session
       const customInstructions = ((global as any)._sessionCustomInstructions || {})[currentSessionId];
+      const customQuestions = ((global as any)._sessionCustomQuestions || {})[currentSessionId];
       
       // Special handling for recovery requests
       let aiResponseContent;
@@ -412,12 +423,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (customInstructions) {
           // If we have custom instructions, use them and the topic is custom
           console.log("Using custom instructions for response generation");
-          // Pass custom instructions as additional parameter
+          
+          // Create enhanced instructions that incorporate custom questions if available
+          let enhancedInstructions = customInstructions;
+          
+          if (customQuestions && Array.isArray(customQuestions) && customQuestions.length > 0) {
+            // Add the custom questions to the instructions
+            enhancedInstructions += "\n\nPrioritize asking these specific questions during the conversation (choose the most appropriate one based on the current context):\n";
+            customQuestions.forEach((question, index) => {
+              enhancedInstructions += `${index + 1}. ${question}\n`;
+            });
+          }
+          
+          // Pass enhanced instructions as additional parameter
           aiResponseContent = await openaiService.generateResponse(
             messageContent,
             conversationHistory,
             sessionDifficultyLevel,
-            customInstructions
+            enhancedInstructions
           );
         } else {
           // Standard response for regular topics

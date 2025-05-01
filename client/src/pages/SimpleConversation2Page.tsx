@@ -1132,26 +1132,38 @@ The AI will focus on these questions during the conversation."
                   {/* Saved Topics List */}
                   {showSavedTopics && (
                     <div className="mt-4 border rounded-md p-3 bg-muted/50">
-                      <h3 className="font-medium mb-2">Saved Custom Topics</h3>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="font-medium">Saved Custom Topics</h3>
+                        <Badge variant="outline" className="ml-2">
+                          {savedCustomTopics.length} saved
+                        </Badge>
+                      </div>
+                      
                       {savedCustomTopics.length === 0 ? (
                         <p className="text-sm text-muted-foreground">No saved topics yet. Create and save a topic to see it here.</p>
                       ) : (
-                        <div className="space-y-2 max-h-[200px] overflow-y-auto">
+                        <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
                           {savedCustomTopics.map((topic) => (
                             <div 
                               key={topic.id}
                               className="flex justify-between items-center border rounded-md p-2 bg-card hover:bg-accent/10 cursor-pointer"
                               onClick={() => loadCustomTopic(topic)}
                             >
-                              <div>
-                                <p className="font-medium">{topic.name}</p>
-                                <p className="text-xs text-muted-foreground truncate max-w-[300px]">
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium truncate">{topic.name}</p>
+                                <p className="text-xs text-muted-foreground truncate">
                                   {topic.instructions.substring(0, 50)}...
                                 </p>
+                                {topic.questions && (
+                                  <p className="text-xs text-blue-500 mt-1">
+                                    {topic.questions.split('\n').filter(q => q.trim()).length} questions
+                                  </p>
+                                )}
                               </div>
                               <Button 
                                 variant="ghost" 
                                 size="icon"
+                                className="ml-2 flex-shrink-0"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   loadCustomTopic(topic);
