@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ibTopics } from "@/lib/ibTopics";
+import { ibTopics, ibCategories } from "@/lib/ibTopics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -250,21 +250,31 @@ export default function SetupSection({
             )}
             
             {topicSelectionMethod === "choose" && (
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {ibTopics.map((topic) => (
-                  <label 
-                    key={topic} 
-                    className={`flex items-center p-3 border ${selectedTopic === topic ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'} rounded-md cursor-pointer hover:bg-secondary-50`}
-                  >
-                    <input 
-                      type="radio" 
-                      name="topic" 
-                      className="h-4 w-4 text-primary-600 border-secondary-300 focus:ring-primary-500"
-                      checked={selectedTopic === topic}
-                      onChange={() => handleTopicSelection(topic)}
-                    />
-                    <span className="ml-2 text-sm text-secondary-800">{topic}</span>
-                  </label>
+              <div className="mt-4 space-y-6">
+                {Object.entries(ibCategories).map(([category, subtopics]) => (
+                  <div key={category} className="space-y-2">
+                    <h3 className="text-lg font-semibold text-primary-700">{category}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {subtopics.map((subtopic) => {
+                        const fullTopic = `${category}: ${subtopic}`;
+                        return (
+                          <label 
+                            key={fullTopic} 
+                            className={`flex items-center p-3 border ${selectedTopic === fullTopic ? 'border-primary-500 bg-primary-50' : 'border-secondary-200'} rounded-md cursor-pointer hover:bg-secondary-50`}
+                          >
+                            <input 
+                              type="radio" 
+                              name="topic" 
+                              className="h-4 w-4 text-primary-600 border-secondary-300 focus:ring-primary-500"
+                              checked={selectedTopic === fullTopic}
+                              onChange={() => handleTopicSelection(fullTopic)}
+                            />
+                            <span className="ml-2 text-sm text-secondary-800">{subtopic}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
