@@ -428,11 +428,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           let enhancedInstructions = customInstructions;
           
           if (customQuestions && Array.isArray(customQuestions) && customQuestions.length > 0) {
-            // Add the custom questions to the instructions
-            enhancedInstructions += "\n\nPrioritize asking these specific questions during the conversation (choose the most appropriate one based on the current context):\n";
+            // Add the custom questions to the instructions with stronger emphasis
+            enhancedInstructions += `\n\n!!!CRITICAL - CUSTOM QUESTIONS TO ASK!!!\nYou MUST prioritize asking these specific questions during the conversation. Choose the most appropriate one for the current context. DO NOT deviate from these questions unless specifically requested by the user:\n\n`;
+            
             customQuestions.forEach((question, index) => {
               enhancedInstructions += `${index + 1}. ${question}\n`;
             });
+            
+            enhancedInstructions += `\nThe above questions MUST be your first priority - do not invent your own questions when these are available.`;
           }
           
           // Pass enhanced instructions as additional parameter

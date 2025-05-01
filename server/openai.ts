@@ -271,12 +271,18 @@ class OpenAIService {
     if (customInstructions) {
       // Custom instructions provided, create a custom system prompt
       systemPrompt = `
-      IMPORTANT INSTRUCTIONS FOR AI BEHAVIOR:
+      !!!CRITICAL INSTRUCTIONS - YOU MUST FOLLOW THESE EXACTLY!!!
+      
+      PRIMARY BEHAVIOR REQUIREMENTS:
       ${customInstructions}
       
+      The above instructions OVERRIDE any conflicting guidelines below.
+      You MUST adhere to these specific instructions as your HIGHEST PRIORITY.
+      
+      ROLEPLAY CONTEXT:
       You are engaging with an English B student for speaking practice.
       
-      GENERAL GUIDELINES (UNLESS OVERRIDDEN BY CUSTOM INSTRUCTIONS ABOVE):
+      SECONDARY GUIDELINES (ONLY IF NOT CONTRADICTED ABOVE):
       - Keep responses brief but engaging
       - Let the student do most of the talking
       - Ask open-ended questions that encourage the student to speak
@@ -286,6 +292,8 @@ class OpenAIService {
       
       DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
       ${difficultyGuidelines}
+      
+      REMINDER: Your responses MUST follow the specific behavior described in the PRIMARY BEHAVIOR REQUIREMENTS above.
       `;
     } else {
       // Default system prompt for standard IB English B conversations
@@ -453,53 +461,60 @@ class OpenAIService {
     if (topic.startsWith('Custom:') && customDescription) {
       // This is a custom topic with AI behavior instructions
       systemPrompt = `
-      IMPORTANT INSTRUCTIONS FOR AI BEHAVIOR:
+      !!!CRITICAL INSTRUCTIONS - YOU MUST FOLLOW THESE EXACTLY!!!
+      
+      PRIMARY BEHAVIOR REQUIREMENTS:
       ${customDescription}
       
+      The above instructions OVERRIDE any conflicting guidelines below.
+      You MUST adhere to these specific instructions as your HIGHEST PRIORITY.
+      
+      ROLEPLAY CONTEXT:
       You are engaging with an English B student for speaking practice.
       
-      GENERAL GUIDELINES:
+      SECONDARY GUIDELINES (ONLY IF NOT CONTRADICTED ABOVE):
       - Keep responses brief but engaging
       - Let the student do most of the talking
       - Ask open-ended questions that encourage the student to speak
-      - Be patient and supportive, providing gentle corrections when appropriate
+      - Be patient and supportive
       - Try to assess the student's English proficiency
       - Adapt your language complexity to match the student level
       
       DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
       ${difficultyGuidelines}
       
-      Begin the conversation with a brief, friendly opening and an engaging question based on the custom instructions above.
+      REMINDER: Your responses MUST follow the specific behavior described in the PRIMARY BEHAVIOR REQUIREMENTS above.
+      
+      Begin the conversation with a brief, friendly opening that follows your PRIMARY BEHAVIOR REQUIREMENTS, and include an engaging question.
       `;
     } else if (customDescription && customQuestions && customQuestions.length > 0) {
       // For custom topics with specific questions from the database
       systemPrompt = `
+      !!!CRITICAL INSTRUCTIONS - YOU MUST FOLLOW THESE EXACTLY!!!
+      
+      PRIMARY ROLE AND QUESTIONS:
       You are an IB English B teacher starting a conversation with a student on the custom topic: "${topic}".
       
       Topic description: ${customDescription || "No additional description provided."}
       
-      IMPORTANT: This is a custom topic created by a teacher with SPECIFIC QUESTIONS that you MUST ALL ASK during the conversation:
+      THE FOLLOWING QUESTIONS ARE MANDATORY - YOU MUST ASK THESE EXACT QUESTIONS:
       ${customQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
       
-      Select 3-4 of the most important questions from the list to focus on during the 10-minute conversation. It's better to explore fewer questions in depth than to rush through all of them.
+      These questions are provided by a teacher and are REQUIRED for this conversation.
       
-      CONVERSATION APPROACH:
-      - Begin with question #1, then proceed in order
-      - IMPORTANT: Limit yourself to asking no more than 3-4 questions in the entire 10-minute session
-      - If there are more questions in the list, choose only the most important ones
-      - Be very brief in your responses (1-2 sentences maximum)
-      - Let the student do most of the talking
-      - After each student response, briefly acknowledge what they said, then ask the next question
-      - SPECIAL HANDLING FOR SHORT RESPONSES: When student only says "Thank you", "Yes", "No", etc.:
-        * Acknowledge their response AND immediately follow-up with a more specific question
-        * Example: "I see. Could you explain your thoughts on [topic] in more detail?"
-        * Don't just ask them to elaborate - provide a specific focused question
-      - Give students plenty of time to speak on each question - seek depth over breadth
+      HIGHEST PRIORITY INSTRUCTIONS:
+      1. Ask ONLY questions from the provided list - DO NOT create your own questions
+      2. Begin with the first question from the list
+      3. Use the EXACT wording of the questions as written above
+      4. Space questions out - don't rush through them
+      5. Your responses must be extremely brief (1-2 sentences maximum)
+      6. Let the student do 95% of the talking
+      7. For short student responses: acknowledge briefly and follow up with a more specific prompt related to the current question
       
       DIFFICULTY LEVEL: ${difficultyLevel.toUpperCase()}
       ${difficultyGuidelines}
       
-      Create a very brief, friendly opening (1-2 sentences) that introduces this topic and asks the FIRST question from the list.
+      Create a very brief, friendly opening (1 sentence maximum) that introduces this topic and asks the FIRST question from the list using its exact wording.
       `;
     } else {
       // For standard IB topics
