@@ -973,7 +973,7 @@ export default function SimpleConversation2Page() {
                         <ChevronRight className="h-4 w-4 mr-1" />
                         {key.replace(/([A-Z])/g, ' $1').trim()}
                       </h4>
-                      <div className="whitespace-pre-wrap ml-5 mt-1 prose max-w-none" dangerouslySetInnerHTML={{__html: value?.replace(/[{}"]/g, '')}} />
+                      <div className="whitespace-pre-wrap ml-5 mt-1 prose max-w-none" dangerouslySetInnerHTML={{__html: typeof value === 'string' ? value.replace(/[{}"]/g, '') : String(value)}} />
                     </div>
                   ))}
                 </div>
