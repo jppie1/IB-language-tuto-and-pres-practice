@@ -43,7 +43,7 @@ export default function SetupSection({
   onValidateApiKey
 }: SetupSectionProps) {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
-  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"random" | "choose" | "custom">("random");
+  const [topicSelectionMethod, setTopicSelectionMethod] = useState<"choose" | "custom">("choose");
   const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<number | null>(null);
   const [apiKey, setApiKey] = useState<string>("");
   const [spokenFeedback, setSpokenFeedback] = useState<boolean>(true);
@@ -71,22 +71,21 @@ export default function SetupSection({
       error: envApiKey.error
     });
   }, [envApiKey.isLoading, envApiKey.isValid, envApiKey.error]);
-  
-  // Helper function to get a random topic from the IB categories
-  const getRandomTopic = () => {
-    const categories = Object.keys(ibCategories) as Array<keyof typeof ibCategories>;
-    const randomCategory = categories[Math.floor(Math.random() * categories.length)];
-    const subtopics = ibCategories[randomCategory];
-    const randomSubtopic = subtopics[Math.floor(Math.random() * subtopics.length)];
-    return `${randomCategory}: ${randomSubtopic}`;
-  };
 
-  // Set a random topic on component mount
+  // Set first category topic as default on mount
   useEffect(() => {
-    if (topicSelectionMethod === "random") {
-      const randomTopic = getRandomTopic();
-      console.log("Initial random topic selected:", randomTopic);
-      setSelectedTopic(randomTopic);
+    if (topicSelectionMethod === "choose") {
+      // Get first category and subtopic
+      const categories = Object.keys(ibCategories);
+      if (categories.length > 0) {
+        const firstCategory = categories[0];
+        const subtopics = ibCategories[firstCategory as keyof typeof ibCategories];
+        if (subtopics.length > 0) {
+          const firstTopic = `${firstCategory}: ${subtopics[0]}`;
+          console.log("Default topic selected:", firstTopic);
+          setSelectedTopic(firstTopic);
+        }
+      }
     }
   }, []);
 
@@ -94,14 +93,9 @@ export default function SetupSection({
     setSelectedTopic(topic);
   };
 
-  const handleTopicMethodSelection = (method: "random" | "choose" | "custom") => {
+  const handleTopicMethodSelection = (method: "choose" | "custom") => {
     setTopicSelectionMethod(method);
-    if (method === "random") {
-      const randomTopic = getRandomTopic();
-      console.log("Selected random topic:", randomTopic);
-      setSelectedTopic(randomTopic);
-      setSelectedCustomTopicId(null);
-    } else if (method === "choose") {
+    if (method === "choose") {
       setSelectedTopic("");
       setSelectedCustomTopicId(null);
     } else if (method === "custom") {
@@ -128,9 +122,17 @@ export default function SetupSection({
     let finalTopic = selectedTopic;
     let customTopicInfo = null;
     
-    if (topicSelectionMethod === "random" || !selectedTopic) {
-      finalTopic = getRandomTopic();
-      console.log("Using random topic for session:", finalTopic);
+    if (!selectedTopic) {
+      // If no topic is selected, choose the first one from the first category
+      const categories = Object.keys(ibCategories);
+      if (categories.length > 0) {
+        const firstCategory = categories[0];
+        const subtopics = ibCategories[firstCategory as keyof typeof ibCategories];
+        if (subtopics.length > 0) {
+          finalTopic = `${firstCategory}: ${subtopics[0]}`;
+          console.log("Using default topic for session:", finalTopic);
+        }
+      }
     } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
       // If a custom topic is selected, find the topic data
       const customTopic = customTopics?.topics?.find(t => t.id === selectedCustomTopicId);
@@ -185,19 +187,11 @@ export default function SetupSection({
             <div className="flex flex-wrap gap-3">
               <Button
                 type="button"
-                variant={topicSelectionMethod === "random" ? "default" : "outline"}
-                className={topicSelectionMethod === "random" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
-                onClick={() => handleTopicMethodSelection("random")}
-              >
-                Random Topic
-              </Button>
-              <Button
-                type="button"
                 variant={topicSelectionMethod === "choose" ? "default" : "outline"}
                 className={topicSelectionMethod === "choose" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
                 onClick={() => handleTopicMethodSelection("choose")}
               >
-                Standard Topics
+                IB Categories
               </Button>
               <div className="relative inline-block">
                 <Button
@@ -246,14 +240,6 @@ export default function SetupSection({
                 </Link>
               )}
             </div>
-            
-            {topicSelectionMethod === "random" && selectedTopic && (
-              <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
-                <p className="text-lg font-medium text-blue-800">
-                  Selected Random Topic: <span className="font-bold">{selectedTopic}</span>
-                </p>
-              </div>
-            )}
             
             {topicSelectionMethod === "choose" && (
               <div className="mt-4 space-y-6">
