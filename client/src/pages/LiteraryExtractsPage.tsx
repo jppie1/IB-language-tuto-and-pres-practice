@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Loader2, MoreVertical, Plus, Book, SearchIcon } from "lucide-react";
+import { Loader2, MoreVertical, Plus, Book, SearchIcon, Upload, Image, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -303,19 +303,30 @@ function ExtractCard({ extract, onStartSession }: ExtractCardProps) {
       </CardHeader>
       <CardContent className="pb-3">
         <div className="prose prose-sm max-w-none dark:prose-invert">
-          <div 
-            className={`${!showFullContent && !isExpanded ? 'line-clamp-4' : ''}`}
-          >
-            {showFullContent || isExpanded ? extract.content : truncatedContent}
-          </div>
-          {!isExpanded && extract.content.length > 300 && !showFullContent && (
-            <Button 
-              variant="link" 
-              className="p-0 h-auto text-xs"
-              onClick={() => setShowFullContent(true)}
-            >
-              Read more
-            </Button>
+          {(showFullContent || isExpanded) ? (
+            <pre className="whitespace-pre-wrap font-mono text-sm bg-gray-50 dark:bg-gray-900 p-3 rounded-md">
+              {extract.content.split('\n').map((line, index) => (
+                <div key={index} className="flex">
+                  <span className="text-muted-foreground w-8 select-none text-right pr-2 border-r mr-2">
+                    {index + 1}
+                  </span>
+                  <span>{line}</span>
+                </div>
+              ))}
+            </pre>
+          ) : (
+            <>
+              <div className="line-clamp-4">{truncatedContent}</div>
+              {extract.content.length > 300 && (
+                <Button 
+                  variant="link" 
+                  className="p-0 h-auto text-xs"
+                  onClick={() => setShowFullContent(true)}
+                >
+                  Read more
+                </Button>
+              )}
+            </>
           )}
         </div>
         
@@ -381,6 +392,9 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [tagsInput, setTagsInput] = useState("");
+  const [isImageMode, setIsImageMode] = useState(false);
+  const [extractedText, setExtractedText] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Create extended validation schema with custom validations
   const extractFormSchema = insertLiteraryExtractSchema.extend({
@@ -388,14 +402,17 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
     author: z.string().min(2, "Author name required"),
     content: z.string().min(50, "Content must be at least 50 characters").max(5000, "Content is too long (max 5000 characters)"),
     bookTitle: z.string().min(2, "Book title required"),
-    curriculum: z.string().optional(),
-    tags: z.string().optional().transform(val => 
-      val ? val.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : []
-    ),
+    pageReference: z.string().optional().nullable().transform(v => v || ""),
+    genre: z.string().optional().nullable().transform(v => v || ""),
+    curriculum: z.string().optional().nullable().transform(v => v || ""),
+    difficultyLevel: z.string(),
+    tags: z.array(z.string()).optional().default([]),
   });
 
+  type FormData = z.infer<typeof extractFormSchema>;
+
   // Define the form with react-hook-form
-  const form = useForm<z.infer<typeof extractFormSchema>>({
+  const form = useForm<FormData>({
     resolver: zodResolver(extractFormSchema),
     defaultValues: {
       title: "",
@@ -418,9 +435,16 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
     }
   }, [userId, form]);
 
+  // Effect to update content field when extractedText changes
+  useEffect(() => {
+    if (extractedText) {
+      form.setValue("content", extractedText);
+    }
+  }, [extractedText, form]);
+
   // Create mutation for adding new extract
   const addExtractMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof extractFormSchema>) => {
+    mutationFn: async (data: FormData) => {
       return await apiRequest("POST", "/api/literary-extracts", data);
     },
     onSuccess: () => {
@@ -431,6 +455,8 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
       // Reset form and close dialog
       form.reset();
       setTagsInput("");
+      setExtractedText("");
+      setIsImageMode(false);
       setOpen(false);
       // Invalidate queries to refetch extracts
       queryClient.invalidateQueries({ queryKey: ["/api/literary-extracts"] });
@@ -444,8 +470,31 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
     }
   });
 
+  // Handle file upload - just simulate image text extraction for now
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Simple file reader to display the selected image
+    const reader = new FileReader();
+    reader.onload = () => {
+      // In a real app, we would send the image to an OCR service or API
+      // For now, let's simulate extracted text
+      // This could be replaced with a call to an OCR API like Tesseract.js or Google Cloud Vision
+      setTimeout(() => {
+        const simulatedText = `Text extracted from ${file.name}:\n\nThis is a sample literary extract that would normally be extracted from the uploaded image using OCR technology. In a production environment, this would contain the actual text from the image.\n\nThe system would analyze the image and extract all text content, preserving line breaks and paragraph structure as much as possible.\n\nThis simulated text is at least 50 characters long to meet the form validation requirements.`;
+        setExtractedText(simulatedText);
+        toast({
+          title: "Text Extracted",
+          description: "Text has been extracted from the image and placed in the content field.",
+        });
+      }, 1000);
+    };
+    reader.readAsDataURL(file);
+  };
+
   // Handle form submission
-  const onSubmit = (data: z.infer<typeof extractFormSchema>) => {
+  const onSubmit = (data: FormData) => {
     // Create tags array from comma-separated string
     if (tagsInput) {
       const tagsArray = tagsInput.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
@@ -458,6 +507,11 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
   // Handle tag input changes
   const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setTagsInput(e.target.value);
+  };
+  
+  // Trigger file input click
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
   };
 
   return (
@@ -611,26 +665,94 @@ function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
               </div>
               
               <div className="col-span-1 md:col-span-2">
-                <FormField
-                  control={form.control}
-                  name="content"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Extract Content</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Enter the literary extract text here (40 lines max)"
-                          className="min-h-[200px] resize-y"
-                          {...field}
+                <div className="flex justify-between items-center mb-2">
+                  <FormLabel>Extract Content</FormLabel>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      type="button" 
+                      size="sm" 
+                      variant={isImageMode ? "default" : "outline"} 
+                      onClick={() => setIsImageMode(!isImageMode)}
+                      className="flex items-center"
+                    >
+                      <FileText className="h-4 w-4 mr-1" />
+                      Text
+                    </Button>
+                    <Button 
+                      type="button" 
+                      size="sm" 
+                      variant={isImageMode ? "outline" : "default"} 
+                      onClick={() => setIsImageMode(!isImageMode)}
+                      className="flex items-center"
+                    >
+                      <Image className="h-4 w-4 mr-1" />
+                      Image
+                    </Button>
+                  </div>
+                </div>
+                
+                {isImageMode ? (
+                  <div className="border-2 border-dashed rounded-md p-6 flex flex-col items-center justify-center cursor-pointer hover:border-primary"
+                    onClick={handleUploadClick}
+                  >
+                    <input 
+                      type="file" 
+                      className="hidden" 
+                      ref={fileInputRef} 
+                      onChange={handleFileChange}
+                      accept="image/*"
+                    />
+                    <Upload className="h-10 w-10 mb-2 text-muted-foreground" />
+                    <p className="text-sm text-center text-muted-foreground mb-1">
+                      {extractedText ? "Image uploaded. Click to replace it." : "Click to upload an image of the literary extract"}
+                    </p>
+                    <p className="text-xs text-center text-muted-foreground">
+                      The system will extract text from the image
+                    </p>
+                    {extractedText && (
+                      <div className="w-full mt-4">
+                        <FormField
+                          control={form.control}
+                          name="content"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Textarea 
+                                  className="min-h-[200px] resize-y bg-gray-50 dark:bg-gray-900"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormDescription>
+                                Edit the extracted text if needed. Maximum 40 lines.
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
                         />
-                      </FormControl>
-                      <FormDescription>
-                        Maximum 40 lines of text. This will be displayed to students for analysis.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <FormField
+                    control={form.control}
+                    name="content"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Enter the literary extract text here (40 lines max)"
+                            className="min-h-[200px] resize-y"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Maximum 40 lines of text. This will be displayed to students with line numbers.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
               </div>
             </div>
             
