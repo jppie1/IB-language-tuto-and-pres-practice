@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -23,10 +23,16 @@ import { Loader2, MoreVertical, Plus, Book, SearchIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertLiteraryExtractSchema, DifficultyLevel } from "@shared/schema";
+import { z } from "zod";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { DifficultyLevel } from "@shared/schema";
 
 // Define the LiteraryExtract interface
 interface LiteraryExtract {
@@ -143,26 +149,7 @@ export default function LiteraryExtractsPage() {
             </p>
           </div>
           
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button className="mt-4 sm:mt-0">
-                <Plus className="mr-2 h-4 w-4" />
-                Add New Extract
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-xl">
-              <DialogHeader>
-                <DialogTitle>Add New Literary Extract</DialogTitle>
-                <DialogDescription>
-                  This feature will be implemented in a future update.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline">Cancel</Button>
-                <Button disabled>Save Extract</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <AddNewExtractDialog userId={user?.id} />
         </div>
 
         <div className="flex gap-4 items-center">
@@ -383,5 +370,294 @@ function ExtractCard({ extract, onStartSession }: ExtractCardProps) {
         </Button>
       </CardFooter>
     </Card>
+  );
+}
+
+interface AddNewExtractDialogProps {
+  userId: number | undefined;
+}
+
+function AddNewExtractDialog({ userId }: AddNewExtractDialogProps) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [tagsInput, setTagsInput] = useState("");
+  
+  // Create extended validation schema with custom validations
+  const extractFormSchema = insertLiteraryExtractSchema.extend({
+    title: z.string().min(3, "Title must be at least 3 characters"),
+    author: z.string().min(2, "Author name required"),
+    content: z.string().min(50, "Content must be at least 50 characters").max(5000, "Content is too long (max 5000 characters)"),
+    bookTitle: z.string().min(2, "Book title required"),
+    curriculum: z.string().optional(),
+    tags: z.string().optional().transform(val => 
+      val ? val.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : []
+    ),
+  });
+
+  // Define the form with react-hook-form
+  const form = useForm<z.infer<typeof extractFormSchema>>({
+    resolver: zodResolver(extractFormSchema),
+    defaultValues: {
+      title: "",
+      author: "",
+      content: "",
+      bookTitle: "",
+      pageReference: "",
+      genre: "",
+      difficultyLevel: "standard",
+      curriculum: "IB English B",
+      createdBy: userId,
+      tags: []
+    }
+  });
+
+  // Set userId when it becomes available
+  useEffect(() => {
+    if (userId) {
+      form.setValue("createdBy", userId);
+    }
+  }, [userId, form]);
+
+  // Create mutation for adding new extract
+  const addExtractMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof extractFormSchema>) => {
+      return await apiRequest("POST", "/api/literary-extracts", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Literary extract added successfully",
+      });
+      // Reset form and close dialog
+      form.reset();
+      setTagsInput("");
+      setOpen(false);
+      // Invalidate queries to refetch extracts
+      queryClient.invalidateQueries({ queryKey: ["/api/literary-extracts"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add literary extract",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Handle form submission
+  const onSubmit = (data: z.infer<typeof extractFormSchema>) => {
+    // Create tags array from comma-separated string
+    if (tagsInput) {
+      const tagsArray = tagsInput.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+      data.tags = tagsArray;
+    }
+    
+    addExtractMutation.mutate(data);
+  };
+
+  // Handle tag input changes
+  const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTagsInput(e.target.value);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="mt-4 sm:mt-0">
+          <Plus className="mr-2 h-4 w-4" />
+          Add New Extract
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Add New Literary Extract</DialogTitle>
+          <DialogDescription>
+            Add a literary extract for students to practice prepared speech with.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Extract Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Title of the extract" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="author"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Author</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Author's name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="bookTitle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Book Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Title of the book" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="pageReference"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Page Reference</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., pp. 45-46" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="genre"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Genre</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., Novel, Poetry, Drama" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="difficultyLevel"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Difficulty Level</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select difficulty level" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="standard">Standard Level</SelectItem>
+                        <SelectItem value="higher">Higher Level</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="curriculum"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Curriculum</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select curriculum" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="IB English B">IB English B</SelectItem>
+                        <SelectItem value="IB English A">IB English A</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="col-span-1 md:col-span-2">
+                <FormItem>
+                  <FormLabel>Tags</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter comma-separated tags (e.g., identity, human ingenuity)"
+                      value={tagsInput}
+                      onChange={handleTagsChange}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Enter tags separated by commas. The 5 IB topics are: Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet.
+                  </FormDescription>
+                </FormItem>
+              </div>
+              
+              <div className="col-span-1 md:col-span-2">
+                <FormField
+                  control={form.control}
+                  name="content"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Extract Content</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter the literary extract text here (40 lines max)"
+                          className="min-h-[200px] resize-y"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Maximum 40 lines of text. This will be displayed to students for analysis.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+            
+            <DialogFooter>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setOpen(false)}
+                disabled={addExtractMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={addExtractMutation.isPending}
+              >
+                {addExtractMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : "Save Extract"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }
