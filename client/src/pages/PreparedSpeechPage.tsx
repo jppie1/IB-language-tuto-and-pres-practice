@@ -112,6 +112,7 @@ export default function PreparedSpeechPage() {
   const [isSavingTranscript, setIsSavingTranscript] = useState(false);
   const [isSubmittingForFeedback, setIsSubmittingForFeedback] = useState(false);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -195,27 +196,40 @@ export default function PreparedSpeechPage() {
   
   // Start recording speech
   const startRecording = async () => {
+    console.log("Starting recording...");
     try {
+      console.log("Requesting microphone access...");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      console.log("Microphone access granted!");
       
-      mediaRecorderRef.current = new MediaRecorder(stream);
+      const mimeType = "audio/webm";
+      console.log("Using MIME type:", mimeType);
+      
+      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType });
       audioChunksRef.current = [];
       
       mediaRecorderRef.current.ondataavailable = (event) => {
+        console.log("Data available event:", event.data.size, "bytes");
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
       
       mediaRecorderRef.current.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        console.log("Recording stopped, processing audio...");
+        console.log("Collected", audioChunksRef.current.length, "audio chunks");
+        
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+        console.log("Created audio blob of size:", audioBlob.size, "bytes");
         setAudioBlob(audioBlob);
         
         // After recording stops, automatically process the audio
         await processAudio(audioBlob);
       };
       
-      mediaRecorderRef.current.start();
+      // Request data every second
+      mediaRecorderRef.current.start(1000);
+      console.log("MediaRecorder started!");
       setIsRecording(true);
       setRecordingTime(0);
       
@@ -225,9 +239,10 @@ export default function PreparedSpeechPage() {
       }, 1000);
       
     } catch (err) {
+      console.error("Recording error:", err);
       toast({
         title: "Error",
-        description: "Failed to access microphone. Please check your permissions.",
+        description: err instanceof Error ? err.message : "Failed to access microphone. Please check your permissions.",
         variant: "destructive",
       });
     }
@@ -255,32 +270,57 @@ export default function PreparedSpeechPage() {
   const processAudio = async (blob: Blob) => {
     if (!sessionId) return;
     
+    setIsProcessing(true);
     try {
+      console.log("Processing audio blob of size:", blob.size, "bytes");
+      
+      // Create form data
       const formData = new FormData();
       formData.append("audio", blob, "speech.webm");
+      formData.append("sessionId", sessionId.toString());
       
+      console.log("Sending audio to server for transcription...");
       const response = await fetch("/api/transcribe", {
         method: "POST",
         body: formData,
       });
       
+      console.log("Transcription response status:", response.status);
+      
+      // If response is not ok, try to get error details
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to transcribe audio");
+        const contentType = response.headers.get("content-type");
+        let errorMessage;
+        
+        if (contentType && contentType.includes("application/json")) {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.details || "Failed to transcribe audio";
+        } else {
+          errorMessage = await response.text();
+        }
+        
+        console.error("Transcription error:", errorMessage);
+        throw new Error(errorMessage);
       }
       
+      // Parse the successful response
       const data = await response.json();
+      console.log("Transcription successful, received:", data);
+      
       setTranscript(data.text);
       
       // Automatically save the transcript to the session
       await saveTranscript(data.text);
       
     } catch (err) {
+      console.error("Process audio error:", err);
       toast({
         title: "Error",
         description: err instanceof Error ? err.message : "Failed to process audio",
         variant: "destructive",
       });
+    } finally {
+      setIsProcessing(false);
     }
   };
   
