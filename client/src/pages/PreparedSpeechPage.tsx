@@ -816,7 +816,7 @@ export default function PreparedSpeechPage() {
                       <Button 
                         className="flex-1"
                         onClick={startRecording}
-                        disabled={hasFeedback}
+                        disabled={hasFeedback || isProcessing}
                       >
                         <MicIcon className="mr-2 h-4 w-4" />
                         Start Recording
@@ -826,10 +826,18 @@ export default function PreparedSpeechPage() {
                         variant="destructive"
                         className="flex-1"
                         onClick={stopRecording}
+                        disabled={isProcessing}
                       >
                         <StopCircle className="mr-2 h-4 w-4" />
                         Stop Recording
                       </Button>
+                    )}
+                    
+                    {isProcessing && (
+                      <div className="flex items-center ml-2">
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        <span className="text-sm">Processing audio...</span>
+                      </div>
                     )}
                   </div>
                   
