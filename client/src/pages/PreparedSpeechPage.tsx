@@ -642,34 +642,34 @@ export default function PreparedSpeechPage() {
                             <div className="flex justify-between items-center mb-2">
                               <div className="font-medium">Criterion A: Language</div>
                               <Badge variant="outline" className="bg-primary/10">
-                                {feedback.languageScore}/10
+                                {feedback?.languageScore ?? 0}/10
                               </Badge>
                             </div>
                             <Progress 
-                              value={feedback.languageScore ? (feedback.languageScore / 10) * 100 : 0} 
+                              value={feedback?.languageScore ? (feedback?.languageScore / 10) * 100 : 0} 
                               className="h-2 mb-2" 
                             />
-                            <p className="text-sm text-muted-foreground">{feedback.languageFeedback}</p>
+                            <p className="text-sm text-muted-foreground">{feedback?.languageFeedback}</p>
                           </div>
                           
                           <div>
                             <div className="flex justify-between items-center mb-2">
                               <div className="font-medium">Criterion B: Message</div>
                               <Badge variant="outline" className="bg-primary/10">
-                                {feedback.messageScore}/10
+                                {feedback?.messageScore}/10
                               </Badge>
                             </div>
                             <Progress 
-                              value={feedback.messageScore ? (feedback.messageScore / 10) * 100 : 0} 
+                              value={feedback?.messageScore ? (feedback?.messageScore / 10) * 100 : 0} 
                               className="h-2 mb-2" 
                             />
-                            <p className="text-sm text-muted-foreground">{feedback.messageFeedback}</p>
+                            <p className="text-sm text-muted-foreground">{feedback?.messageFeedback}</p>
                           </div>
                           
-                          {feedback.overallFeedback && (
+                          {feedback?.overallFeedback && (
                             <div>
                               <h3 className="font-medium mb-2">Overall Assessment</h3>
-                              <p className="text-sm">{feedback.overallFeedback}</p>
+                              <p className="text-sm">{feedback?.overallFeedback}</p>
                             </div>
                           )}
                         </div>
@@ -677,7 +677,7 @@ export default function PreparedSpeechPage() {
                     </Card>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {feedback.strengthsAndWeaknesses && (
+                      {feedback?.strengthsAndWeaknesses && (
                         <Card>
                           <CardHeader>
                             <CardTitle>Strengths & Weaknesses</CardTitle>
@@ -687,7 +687,7 @@ export default function PreparedSpeechPage() {
                               <div>
                                 <h3 className="font-medium text-green-600 dark:text-green-400 mb-2">Strengths</h3>
                                 <ul className="list-disc list-inside space-y-1">
-                                  {feedback.strengthsAndWeaknesses.strengths.map((strength, index) => (
+                                  {feedback?.strengthsAndWeaknesses.strengths.map((strength, index) => (
                                     <li key={index} className="text-sm">{strength}</li>
                                   ))}
                                 </ul>
@@ -696,7 +696,7 @@ export default function PreparedSpeechPage() {
                               <div>
                                 <h3 className="font-medium text-red-600 dark:text-red-400 mb-2">Areas for Improvement</h3>
                                 <ul className="list-disc list-inside space-y-1">
-                                  {feedback.strengthsAndWeaknesses.weaknesses.map((weakness, index) => (
+                                  {feedback?.strengthsAndWeaknesses.weaknesses.map((weakness, index) => (
                                     <li key={index} className="text-sm">{weakness}</li>
                                   ))}
                                 </ul>
@@ -706,14 +706,14 @@ export default function PreparedSpeechPage() {
                         </Card>
                       )}
                       
-                      {feedback.improvementSuggestions && feedback.improvementSuggestions.length > 0 && (
+                      {feedback?.improvementSuggestions && feedback?.improvementSuggestions.length > 0 && (
                         <Card>
                           <CardHeader>
                             <CardTitle>Improvement Suggestions</CardTitle>
                           </CardHeader>
                           <CardContent>
                             <ul className="list-disc list-inside space-y-2">
-                              {feedback.improvementSuggestions.map((suggestion, index) => (
+                              {feedback?.improvementSuggestions.map((suggestion, index) => (
                                 <li key={index} className="text-sm">{suggestion}</li>
                               ))}
                             </ul>
@@ -722,7 +722,7 @@ export default function PreparedSpeechPage() {
                       )}
                     </div>
                     
-                    {feedback.modelAnswer && (
+                    {feedback?.modelAnswer && (
                       <Card className="mt-6">
                         <CardHeader>
                           <CardTitle>Model Answer Example</CardTitle>
@@ -732,7 +732,7 @@ export default function PreparedSpeechPage() {
                         </CardHeader>
                         <CardContent>
                           <div className="prose prose-sm max-w-none dark:prose-invert">
-                            {feedback.modelAnswer}
+                            {feedback?.modelAnswer}
                           </div>
                         </CardContent>
                       </Card>
