@@ -124,9 +124,21 @@ export default function PreparedSpeechPage() {
     isError,
     error,
   } = useQuery<SessionResponse>({
-    queryKey: ["/api/prepared-speech-sessions", sessionId],
+    queryKey: [`/api/prepared-speech-sessions/${sessionId}`],
     enabled: sessionId !== null,
     retry: 1,
+    queryFn: async ({ queryKey }) => {
+      console.log("Making request to:", queryKey[0]);
+      const res = await fetch(queryKey[0] as string, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const errorText = await res.text();
+        console.error("Error response:", errorText);
+        throw new Error(`${res.status}: ${errorText}`);
+      }
+      return res.json();
+    }
   });
   
   // Set initial state from session data
@@ -171,7 +183,7 @@ export default function PreparedSpeechPage() {
       });
       
       // Refresh the session data
-      queryClient.invalidateQueries({ queryKey: ["/api/prepared-speech-sessions", sessionId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] });
     } catch (err) {
       toast({
         title: "Error",
@@ -302,7 +314,7 @@ export default function PreparedSpeechPage() {
       });
       
       // Refresh the session data
-      queryClient.invalidateQueries({ queryKey: ["/api/prepared-speech-sessions", sessionId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] });
       
     } catch (err) {
       toast({
@@ -346,7 +358,7 @@ export default function PreparedSpeechPage() {
       setActiveTab("feedback");
       
       // Refresh the session data to get the feedback
-      queryClient.invalidateQueries({ queryKey: ["/api/prepared-speech-sessions", sessionId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] });
       
     } catch (err) {
       toast({
@@ -452,7 +464,7 @@ export default function PreparedSpeechPage() {
               Back to Literary Extracts
             </Button>
             <Button
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/prepared-speech-sessions", sessionId] })}
+              onClick={() => queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] })}
             >
               Try Again
             </Button>
