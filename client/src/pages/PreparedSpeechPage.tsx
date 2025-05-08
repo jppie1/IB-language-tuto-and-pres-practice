@@ -39,6 +39,7 @@ import {
   Lightbulb,
   Award,
   MessageSquare,
+  Info,
 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
@@ -113,6 +114,7 @@ export default function PreparedSpeechPage() {
   const [isSubmittingForFeedback, setIsSubmittingForFeedback] = useState(false);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showPermissionDialog, setShowPermissionDialog] = useState(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -199,13 +201,48 @@ export default function PreparedSpeechPage() {
     console.log("Starting recording...");
     try {
       console.log("Requesting microphone access...");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Check for browser compatibility first
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Your browser doesn't support audio recording. Please try a different browser like Chrome or Firefox.");
+      }
+      
+      // Try with specific audio constraints to help with compatibility
+      const constraints = {
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
       console.log("Microphone access granted!");
       
-      const mimeType = "audio/webm";
-      console.log("Using MIME type:", mimeType);
+      // Check for MediaRecorder support
+      if (!window.MediaRecorder) {
+        throw new Error("Your browser doesn't support MediaRecorder API. Please try a different browser.");
+      }
       
-      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType });
+      // Try different MIME types
+      let mimeType = "";
+      
+      // Check support for various mime types
+      if (MediaRecorder.isTypeSupported('audio/webm')) {
+        mimeType = 'audio/webm';
+      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+        mimeType = 'audio/mp4';
+      } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
+        mimeType = 'audio/ogg';
+      }
+      
+      console.log("Using MIME type:", mimeType || "browser default");
+      
+      // Create the media recorder with or without mime type
+      mediaRecorderRef.current = mimeType 
+        ? new MediaRecorder(stream, { mimeType }) 
+        : new MediaRecorder(stream);
+        
       audioChunksRef.current = [];
       
       mediaRecorderRef.current.ondataavailable = (event) => {
@@ -219,7 +256,7 @@ export default function PreparedSpeechPage() {
         console.log("Recording stopped, processing audio...");
         console.log("Collected", audioChunksRef.current.length, "audio chunks");
         
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
         console.log("Created audio blob of size:", audioBlob.size, "bytes");
         setAudioBlob(audioBlob);
         
@@ -241,8 +278,10 @@ export default function PreparedSpeechPage() {
     } catch (err) {
       console.error("Recording error:", err);
       toast({
-        title: "Error",
-        description: err instanceof Error ? err.message : "Failed to access microphone. Please check your permissions.",
+        title: "Microphone Access Error",
+        description: err instanceof Error 
+          ? err.message 
+          : "Failed to access microphone. Please make sure your microphone is connected and you've granted permission in your browser settings. Look for the camera icon in your address bar to check permissions.",
         variant: "destructive",
       });
     }
@@ -815,7 +854,7 @@ export default function PreparedSpeechPage() {
                     {!isRecording ? (
                       <Button 
                         className="flex-1"
-                        onClick={startRecording}
+                        onClick={() => setShowPermissionDialog(true)} // Show the permissions dialog
                         disabled={hasFeedback || isProcessing}
                       >
                         <MicIcon className="mr-2 h-4 w-4" />
@@ -941,6 +980,61 @@ export default function PreparedSpeechPage() {
                   Submit for Feedback
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Microphone Permission Dialog */}
+      <Dialog open={showPermissionDialog} onOpenChange={setShowPermissionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Microphone Access Needed</DialogTitle>
+            <DialogDescription>
+              To record your speech, please allow microphone access when prompted
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-2">
+            <div className="flex flex-col space-y-2">
+              <h3 className="text-sm font-medium">How to enable microphone access:</h3>
+              <ol className="list-decimal list-inside space-y-1 text-sm pl-2">
+                <li>Look for the camera/microphone icon in your browser's address bar</li>
+                <li>Click it and select "Allow" for microphone access</li>
+                <li>If you don't see the prompt, check your browser settings</li>
+                <li>Make sure your microphone is properly connected to your device</li>
+              </ol>
+            </div>
+            
+            <div className="rounded-md bg-blue-50 p-4 dark:bg-blue-900/20">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <Info className="h-5 w-5 text-blue-400" />
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm text-blue-700 dark:text-blue-200">
+                    Your audio will be processed securely and only used for transcription purposes.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowPermissionDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                startRecording();
+                setShowPermissionDialog(false);
+              }}
+            >
+              <MicIcon className="mr-2 h-4 w-4" />
+              Start Recording
             </Button>
           </DialogFooter>
         </DialogContent>
