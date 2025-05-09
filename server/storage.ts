@@ -71,6 +71,7 @@ export interface IStorage {
   // Discussion Exchange methods
   createDiscussionExchange(exchange: InsertDiscussionExchange): Promise<DiscussionExchange>;
   getDiscussionExchangesBySessionId(sessionId: number): Promise<DiscussionExchange[]>;
+  updateDiscussionExchange(id: number, data: Partial<DiscussionExchange>): Promise<DiscussionExchange | undefined>;
   
   // Discussion Feedback methods
   createDiscussionFeedback(feedback: InsertDiscussionFeedback): Promise<DiscussionFeedback>;
@@ -950,6 +951,19 @@ class MemStorage implements IStorage {
     return Array.from(this.discussionExchanges.values())
       .filter(exchange => exchange.sessionId === sessionId)
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  }
+  
+  async updateDiscussionExchange(id: number, data: Partial<DiscussionExchange>): Promise<DiscussionExchange | undefined> {
+    const exchange = this.discussionExchanges.get(id);
+    if (!exchange) return undefined;
+    
+    const updatedExchange: DiscussionExchange = {
+      ...exchange,
+      ...data
+    };
+    
+    this.discussionExchanges.set(id, updatedExchange);
+    return updatedExchange;
   }
 
   // Discussion Feedback methods

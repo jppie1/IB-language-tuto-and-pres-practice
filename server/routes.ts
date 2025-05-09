@@ -1409,23 +1409,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Response or transcript is required" });
       }
       
-      // Get the exchange
-      const exchange = await storage.getDiscussionExchangesBySessionId(id);
-      if (!exchange || exchange.length === 0) {
-        return res.status(404).json({ error: "Discussion exchange not found" });
-      }
-      
-      // Update the exchange
-      const updateData: any = {};
+      // Update with our new method
+      const updateData: Partial<DiscussionExchange> = {};
       if (response) updateData.response = response;
       if (transcript) updateData.transcript = transcript;
       
-      // For simplicity, we'll update the first exchange that matches the ID
-      // In a real system, you'd want to store and update exchanges individually
-      const updatedExchange = await storage.createDiscussionExchange({
-        ...exchange[0],
-        ...updateData
-      });
+      // Use our new updateDiscussionExchange method
+      const updatedExchange = await storage.updateDiscussionExchange(id, updateData);
+      
+      if (!updatedExchange) {
+        return res.status(404).json({ error: "Discussion exchange not found" });
+      }
+      
+      console.log(`Updated exchange ${id} with response and transcript:`, updatedExchange);
       
       return res.status(200).json(updatedExchange);
     } catch (error) {
