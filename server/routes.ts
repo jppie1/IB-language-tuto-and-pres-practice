@@ -1327,12 +1327,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
             response_format: { type: "json_object" }
           });
 
-          // Parse the questions
-          const questionsData = JSON.parse(response.choices[0].message.content);
-          const questions = Array.isArray(questionsData.questions) ? questionsData.questions : [];
+          // Parse the questions, with error handling and generate final list
+          let finalQuestions = [
+            "Can you elaborate on the main themes you identified in the extract?",
+            "How would you connect the literary devices in this extract to the author's overall message?",
+            "What do you think is the significance of this extract within the broader context of the work?"
+          ];
+          
+          try {
+            const questionsData = JSON.parse(response.choices[0].message.content);
+            
+            // Check different possible formats OpenAI might return
+            if (Array.isArray(questionsData.questions) && questionsData.questions.length > 0) {
+              finalQuestions = questionsData.questions;
+            } else if (Array.isArray(questionsData) && questionsData.length > 0) {
+              finalQuestions = questionsData;
+            }
+                
+            console.log("Generated questions:", finalQuestions);
+          } catch (parseError) {
+            console.error("Error parsing questions data:", parseError);
+            console.log("Using default questions instead");
+          }
+              
+          console.log("Final questions to create:", finalQuestions);
           
           // Create discussion exchanges for each question
-          for (const question of questions) {
+          for (const question of finalQuestions) {
             await storage.createDiscussionExchange({
               sessionId: session.id,
               question,

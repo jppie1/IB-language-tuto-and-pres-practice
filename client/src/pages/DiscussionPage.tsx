@@ -579,13 +579,21 @@ export default function DiscussionPage() {
                     
                     <div className="bg-muted/50 p-4 rounded-md mb-4">
                       <h4 className="text-sm font-semibold mb-1">Your Prepared Speech (Excerpt)</h4>
-                      <p className="text-sm italic">
-                        {preparedSpeech.transcript
-                          ? preparedSpeech.transcript.length > 200
+                      {preparedSpeech.transcript ? (
+                        <p className="text-sm italic">
+                          {preparedSpeech.transcript.length > 200
                             ? preparedSpeech.transcript.substring(0, 200) + "..."
-                            : preparedSpeech.transcript
-                          : "No transcript available"}
-                      </p>
+                            : preparedSpeech.transcript}
+                        </p>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          <p className="text-sm text-destructive">No transcript available</p>
+                          <p className="text-xs text-muted-foreground">
+                            The transcript from your prepared speech could not be retrieved. 
+                            However, you can still proceed with the discussion questions below.
+                          </p>
+                        </div>
+                      )}
                     </div>
                     
                     <div className="bg-muted/30 p-4 rounded-md">
