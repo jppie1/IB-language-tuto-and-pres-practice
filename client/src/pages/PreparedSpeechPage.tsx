@@ -222,65 +222,99 @@ export default function PreparedSpeechPage() {
         return;
       }
       
-      // Use simpler audio constraints to improve compatibility
+      // Try with the simplest audio constraints possible
       const constraints = {
         audio: true
       };
       
-      console.log("Requesting microphone with constraints:", constraints);
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      console.log("Microphone access granted!");
+      console.log("Requesting microphone with constraints:", JSON.stringify(constraints));
       
-      // Try different MIME types
-      let mimeType = "";
-      
-      // Check support for various mime types
-      if (MediaRecorder.isTypeSupported('audio/webm')) {
-        mimeType = 'audio/webm';
-      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-        mimeType = 'audio/mp4';
-      } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
-        mimeType = 'audio/ogg';
-      }
-      
-      console.log("Using MIME type:", mimeType || "browser default");
-      
-      // Create the media recorder with or without mime type
-      mediaRecorderRef.current = mimeType 
-        ? new MediaRecorder(stream, { mimeType }) 
-        : new MediaRecorder(stream);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        console.log("Microphone access granted!");
         
-      audioChunksRef.current = [];
-      
-      mediaRecorderRef.current.ondataavailable = (event) => {
-        console.log("Data available event:", event.data.size, "bytes");
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
+        // DEBUG: Log all tracks to verify we got an audio track
+        const tracks = stream.getTracks();
+        console.log("Tracks obtained:", tracks.length);
+        tracks.forEach((track, index) => {
+          console.log(`Track ${index}:`, {
+            kind: track.kind,
+            id: track.id,
+            enabled: track.enabled,
+            muted: track.muted,
+            readyState: track.readyState,
+            label: track.label
+          });
+        });
+        
+        // Try different MIME types
+        let mimeType = "";
+        
+        // Check support for various mime types
+        if (MediaRecorder.isTypeSupported('audio/webm')) {
+          mimeType = 'audio/webm';
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          mimeType = 'audio/mp4';
+        } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
+          mimeType = 'audio/ogg';
         }
-      };
-      
-      mediaRecorderRef.current.onstop = async () => {
-        console.log("Recording stopped, processing audio...");
-        console.log("Collected", audioChunksRef.current.length, "audio chunks");
         
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
-        console.log("Created audio blob of size:", audioBlob.size, "bytes");
-        setAudioBlob(audioBlob);
+        console.log("Using MIME type:", mimeType || "browser default");
         
-        // After recording stops, automatically process the audio
-        await processAudio(audioBlob);
-      };
-      
-      // Request data every second
-      mediaRecorderRef.current.start(1000);
-      console.log("MediaRecorder started!");
-      setIsRecording(true);
-      setRecordingTime(0);
-      
-      // Start timer
-      recordingIntervalRef.current = window.setInterval(() => {
-        setRecordingTime((prev) => prev + 1);
-      }, 1000);
+        // Create the media recorder with or without mime type
+        mediaRecorderRef.current = mimeType 
+          ? new MediaRecorder(stream, { mimeType }) 
+          : new MediaRecorder(stream);
+          
+        audioChunksRef.current = [];
+        
+        mediaRecorderRef.current.ondataavailable = (event) => {
+          console.log("Data available event:", event.data.size, "bytes");
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+        
+        mediaRecorderRef.current.onstop = async () => {
+          console.log("Recording stopped, processing audio...");
+          console.log("Collected", audioChunksRef.current.length, "audio chunks");
+          
+          const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
+          console.log("Created audio blob of size:", audioBlob.size, "bytes");
+          setAudioBlob(audioBlob);
+          
+          // After recording stops, automatically process the audio
+          await processAudio(audioBlob);
+        };
+        
+        // Request data every second
+        mediaRecorderRef.current.start(1000);
+        console.log("MediaRecorder started!");
+        setIsRecording(true);
+        setRecordingTime(0);
+        
+        // Start timer
+        recordingIntervalRef.current = window.setInterval(() => {
+          setRecordingTime((prev) => prev + 1);
+        }, 1000);
+        
+      } catch (micErr) {
+        // Handle microphone permission specifically
+        console.error("Microphone permission error:", micErr);
+        let errorMessage = micErr instanceof Error ? micErr.message : "Unknown error";
+        
+        // Check if this is a permission error
+        if (errorMessage.includes("Permission") || errorMessage.includes("denied")) {
+          toast({
+            title: "Microphone Permission Denied",
+            description: "Please check your browser settings and allow microphone access.",
+            variant: "destructive",
+          });
+          return;
+        } else {
+          throw micErr; // Re-throw to be caught by the outer catch
+        }
+      }
       
     } catch (err) {
       console.error("Recording error:", err);
