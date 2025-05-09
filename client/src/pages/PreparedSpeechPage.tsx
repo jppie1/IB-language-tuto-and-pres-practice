@@ -665,10 +665,10 @@ export default function PreparedSpeechPage() {
                       <pre className="relative p-0 m-0 overflow-auto bg-transparent border-0 whitespace-pre-wrap font-sans text-base leading-normal">
                         {extract.content.split('\n').map((line, index) => (
                           <div key={index} className="flex">
-                            <span className="bg-primary text-white font-semibold w-8 inline-block text-right mr-4 select-none rounded-sm">
+                            <span className="w-6 inline-block text-right mr-2 select-none">
                               {index + 1}
                             </span>
-                            <span className="text-black dark:text-white">{line}</span>
+                            <span>{line}</span>
                           </div>
                         ))}
                       </pre>
