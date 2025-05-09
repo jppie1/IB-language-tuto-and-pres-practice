@@ -489,7 +489,11 @@ export default function DiscussionPage() {
   // Safely destructure with fallbacks in case any properties are undefined
   const session = discussionData.session || { endTime: null };
   const exchanges = discussionData.exchanges || [];
+  
+  console.log("Raw prepared speech data from API:", discussionData.preparedSpeech);
   const preparedSpeech = discussionData.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
+  console.log("Prepared speech transcript:", preparedSpeech.transcript);
+  
   const extract = discussionData.extract || { id: 0, title: "", author: "", content: "", bookTitle: "" };
   const feedback = discussionData.feedback;
 
