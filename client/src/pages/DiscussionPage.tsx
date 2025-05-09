@@ -890,18 +890,18 @@ function DiscussionFeedbackDisplay({ feedback }: DiscussionFeedbackDisplayProps)
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Interactive Score:</span>
                 <Badge variant="outline" className="bg-primary/10">
-                  {feedback.interactiveScore}/10
+                  {feedback?.interactiveScore || 0}/10
                 </Badge>
               </div>
               
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Questions Answered:</span>
-                <span className="font-medium">{feedback.interactiveScore ? feedback.interactiveScore : 0}/10</span>
+                <span className="font-medium">{feedback?.interactiveScore || 0}/10</span>
               </div>
               
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Session Date:</span>
-                <span className="text-sm">{new Date(feedback.timestamp).toLocaleDateString()}</span>
+                <span className="text-sm">{feedback?.timestamp ? new Date(feedback.timestamp).toLocaleDateString() : "Not available"}</span>
               </div>
               
               <Separator className="my-4" />
