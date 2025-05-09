@@ -1240,6 +1240,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // DISCUSSION MODE ROUTES
   
   // Start a discussion session after a prepared speech
+  app.get("/api/discussion-sessions", async (req: Request, res: Response) => {
+    try {
+      // If the user is authenticated, return their discussion sessions
+      if (req.isAuthenticated() && req.user) {
+        const userId = req.user.id;
+        const discussionSessions = await storage.getUserDiscussionSessions(userId);
+        return res.status(200).json(discussionSessions);
+      }
+      
+      // Return empty array if not authenticated
+      return res.status(200).json([]);
+    } catch (error) {
+      console.error("Error getting discussion sessions:", error);
+      return res.status(500).json({ error: "Failed to retrieve discussion sessions" });
+    }
+  });
+
   app.post("/api/discussion-sessions", async (req: Request, res: Response) => {
     try {
       const { preparedSpeechId } = req.body;
