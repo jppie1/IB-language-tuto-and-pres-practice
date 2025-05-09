@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useLocation, useRoute, Link } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import {
   Card,
   CardContent,
@@ -22,7 +22,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   ArrowLeft,
@@ -96,6 +95,154 @@ interface DiscussionResponse {
   preparedSpeech: PreparedSpeechSession;
   extract: LiteraryExtract;
   feedback: DiscussionFeedback | null;
+}
+
+interface DiscussionFeedbackDisplayProps {
+  feedback: DiscussionFeedback | null;
+}
+
+function DiscussionFeedbackDisplay({ feedback }: DiscussionFeedbackDisplayProps) {
+  const [, navigate] = useLocation();
+  
+  // Safety check - if feedback is null or undefined, show a placeholder
+  if (!feedback) {
+    return (
+      <div className="grid grid-cols-1 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-center">Discussion Session Feedback</CardTitle>
+            <CardDescription className="text-center">
+              Feedback is still being generated
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground">Please wait while we process your feedback...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Discussion Feedback</CardTitle>
+            <CardDescription>
+              Based on IB English B Individual Oral criterion C: Interactive Skills
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <div className="font-medium">Interactive Skills</div>
+                  <Badge variant="outline" className="bg-primary/10">
+                    {feedback?.interactiveScore || 0}/10
+                  </Badge>
+                </div>
+                <Progress 
+                  value={feedback?.interactiveScore ? (feedback.interactiveScore / 10) * 100 : 0} 
+                  className="h-2 mb-2" 
+                />
+                <p className="text-sm">{feedback?.interactiveFeedback || "No feedback available"}</p>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                <div className="bg-muted/30 p-4 rounded-md">
+                  <h3 className="font-medium mb-2">Natural Flow</h3>
+                  <p className="text-sm">{feedback?.naturalFlow || "No feedback available"}</p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-md">
+                  <h3 className="font-medium mb-2">Critical Thinking</h3>
+                  <p className="text-sm">{feedback?.criticalThinking || "No feedback available"}</p>
+                </div>
+                <div className="bg-muted/30 p-4 rounded-md">
+                  <h3 className="font-medium mb-2">Vocabulary Usage</h3>
+                  <p className="text-sm">{feedback?.vocabularyUsage || "No feedback available"}</p>
+                </div>
+              </div>
+              
+              {/* Always show overall assessment section with fallback text */}
+              <div className="mt-4">
+                <h3 className="font-medium mb-2">Overall Assessment</h3>
+                <p className="text-sm">{feedback?.overallFeedback || "No overall assessment available yet"}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        {/* Always show improvement suggestions with fallback message */}
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Improvement Suggestions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {feedback?.improvementSuggestions && feedback.improvementSuggestions.length > 0 ? (
+              <ul className="list-disc list-inside space-y-2">
+                {feedback.improvementSuggestions.map((suggestion, index) => (
+                  <li key={index} className="text-sm">{suggestion}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No improvement suggestions available yet</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      
+      <div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Session Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Interactive Score:</span>
+                <Badge variant="outline" className="bg-primary/10">
+                  {feedback?.interactiveScore || 0}/10
+                </Badge>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Questions Answered:</span>
+                <span className="font-medium">{feedback?.interactiveScore || 0}/10</span>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Session Date:</span>
+                <span className="text-sm">{feedback?.timestamp ? new Date(feedback.timestamp).toLocaleDateString() : "Not available"}</span>
+              </div>
+              
+              <Separator className="my-4" />
+              
+              <div className="flex flex-col gap-4">
+                <Button 
+                  variant="outline"
+                  onClick={() => navigate("/literary-extracts")}
+                  className="w-full"
+                >
+                  <Bookmark className="mr-2 h-4 w-4" />
+                  Try Another Extract
+                </Button>
+                
+                <Button 
+                  onClick={() => navigate("/")}
+                  className="w-full"
+                >
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  Practice Conversation
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
 }
 
 export default function DiscussionPage() {
@@ -487,15 +634,16 @@ export default function DiscussionPage() {
   }
   
   // Safely destructure with fallbacks in case any properties are undefined
-  const session = discussionData.session || { endTime: null };
-  const exchanges = discussionData.exchanges || [];
+  const session = discussionData?.session || { endTime: null };
+  const exchanges = discussionData?.exchanges || [];
   
-  console.log("Raw prepared speech data from API:", discussionData.preparedSpeech);
-  const preparedSpeech = discussionData.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
-  console.log("Prepared speech transcript:", preparedSpeech.transcript);
+  // Make sure we properly handle the prepared speech data
+  const preparedSpeech = discussionData?.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
+  console.log("Prepared speech data:", 
+    { id: preparedSpeech.id, extractId: preparedSpeech.extractId, hasTranscript: !!preparedSpeech.transcript });
   
-  const extract = discussionData.extract || { id: 0, title: "", author: "", content: "", bookTitle: "" };
-  const feedback = discussionData.feedback;
+  const extract = discussionData?.extract || { id: 0, title: "", author: "", content: "", bookTitle: "" };
+  const feedback = discussionData?.feedback;
 
   const hasFeedback = feedback !== null && feedback !== undefined;
   // Check if exchanges exist and has items before accessing
@@ -517,6 +665,15 @@ export default function DiscussionPage() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <h1 className="text-2xl font-bold tracking-tight">Discussion Session</h1>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
+              title="Refresh discussion data"
+              className="ml-2"
+            >
+              <ArrowRight className="h-4 w-4 rotate-45" />
+            </Button>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline">
@@ -571,18 +728,43 @@ export default function DiscussionPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="prose prose-sm max-w-none dark:prose-invert">
-                    {currentExchange?.question ? (
-                      <p className="text-lg font-medium mb-4">{currentExchange.question}</p>
-                    ) : (
+                    {exchanges.length === 0 ? (
                       <div className="bg-muted/10 p-4 rounded-md mb-4 flex flex-col items-center justify-center text-center">
                         <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
                         <p className="text-lg font-medium">Generating discussion questions...</p>
-                        <p className="text-sm text-muted-foreground mt-2">Please wait while we analyze your prepared speech and create follow-up questions.</p>
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Please wait while we analyze your prepared speech and create follow-up questions.
+                          This may take a few moments.
+                        </p>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="mt-4"
+                          onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
+                        >
+                          <ArrowRight className="mr-2 h-4 w-4" />
+                          Refresh Questions
+                        </Button>
+                      </div>
+                    ) : currentExchange?.question ? (
+                      <p className="text-lg font-medium mb-4">{currentExchange.question}</p>
+                    ) : (
+                      <div className="bg-muted/10 p-4 rounded-md mb-4 flex flex-col items-center justify-center text-center">
+                        <p className="text-lg font-medium">No question available</p>
+                        <p className="text-sm text-muted-foreground mt-2">
+                          There was an issue retrieving this question. You can try refreshing or moving to the next question.
+                        </p>
                       </div>
                     )}
                     
-                    <div className="bg-muted/50 p-4 rounded-md mb-4">
-                      <h4 className="text-sm font-semibold mb-1">Your Prepared Speech (Excerpt)</h4>
+                    <div className={`p-4 rounded-md mb-4 ${preparedSpeech.transcript ? 'bg-muted/50' : 'bg-red-50 dark:bg-red-900/20'}`}>
+                      <div className="flex justify-between items-center mb-2">
+                        <h4 className="text-sm font-semibold">Your Prepared Speech (Excerpt)</h4>
+                        {!preparedSpeech.transcript && (
+                          <Badge variant="destructive" className="text-xs">Missing</Badge>
+                        )}
+                      </div>
+                      
                       {preparedSpeech.transcript ? (
                         <p className="text-sm italic">
                           {preparedSpeech.transcript.length > 200
@@ -591,11 +773,21 @@ export default function DiscussionPage() {
                         </p>
                       ) : (
                         <div className="flex flex-col gap-2">
-                          <p className="text-sm text-destructive">No transcript available</p>
+                          <p className="text-sm text-destructive font-medium">No transcript available</p>
                           <p className="text-xs text-muted-foreground">
                             The transcript from your prepared speech could not be retrieved. 
-                            However, you can still proceed with the discussion questions below.
+                            This might happen if there was an error during the recording process or if the transcript wasn't saved correctly.
                           </p>
+                          <div className="mt-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => navigate(`/prepared-speech/${preparedSpeech.id}`)}
+                            >
+                              <ArrowLeft className="mr-2 h-4 w-4" />
+                              Return to Prepared Speech
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -709,7 +901,7 @@ export default function DiscussionPage() {
                       <div className="flex justify-end mt-4">
                         <Button 
                           onClick={goToNextExchange}
-                          disabled={currentExchangeIndex === exchanges.length - 1 && !hasCompletedCurrentExchange}
+                          disabled={currentExchangeIndex === exchanges.length - 1 && hasCompletedCurrentExchange}
                         >
                           {currentExchangeIndex === exchanges.length - 1 ? (
                             <>
@@ -733,22 +925,29 @@ export default function DiscussionPage() {
             <div>
               <Card>
                 <CardHeader>
-                  <CardTitle>Discussion Progress</CardTitle>
+                  <CardTitle>All Questions</CardTitle>
                   <CardDescription>
-                    {exchanges.length} question{exchanges.length !== 1 ? 's' : ''} total
+                    Your current progress through the discussion
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {exchanges && exchanges.length > 0 ? (
-                    <div className="space-y-4">
+                  {exchanges.length === 0 ? (
+                    <div className="text-center p-4">
+                      <p className="text-sm text-muted-foreground">
+                        No questions available yet.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
                       {exchanges.map((exchange, index) => (
                         <div 
-                          key={exchange.id}
-                          className={`p-3 rounded-md flex items-center justify-between ${
+                          key={exchange.id} 
+                          className={`p-3 rounded-lg cursor-pointer transition-colors ${
                             index === currentExchangeIndex 
                               ? 'bg-primary/10 border border-primary/30' 
                               : 'bg-muted/30'
                           }`}
+                          onClick={() => setCurrentExchangeIndex(index)}
                         >
                           <div className="flex items-center">
                             <span className="font-medium mr-2">Q{index + 1}.</span>
@@ -758,105 +957,93 @@ export default function DiscussionPage() {
                                 : exchange.question}
                             </span>
                           </div>
-                          <div>
+                          <div className="flex justify-between items-center mt-2">
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(exchange.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
                             {exchange.response ? (
-                              <CheckCircle className="h-4 w-4 text-green-500" />
+                              <Badge variant="outline" className="text-xs">Answered</Badge>
                             ) : (
-                              <Badge variant="outline" className="text-xs">Pending</Badge>
+                              <Badge variant="outline" className="text-xs bg-muted/50">Waiting</Badge>
                             )}
                           </div>
                         </div>
                       ))}
                     </div>
-                  ) : (
-                    <div className="py-8 flex flex-col items-center justify-center text-center">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-                      <p className="text-sm text-muted-foreground">Generating questions...</p>
-                    </div>
                   )}
                 </CardContent>
-                <CardFooter className="flex-col items-start gap-2">
-                  <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                    <MessageSquare className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                    <p>Answer all questions to complete the discussion session and receive feedback on your interactive skills.</p>
+                <CardFooter>
+                  <div className="text-xs text-muted-foreground">
+                    Tip: Answer all questions to receive comprehensive feedback
                   </div>
                 </CardFooter>
               </Card>
               
               <Card className="mt-6">
                 <CardHeader>
-                  <CardTitle>Literary Extract</CardTitle>
-                  <CardDescription>{extract.title} by {extract.author}</CardDescription>
+                  <CardTitle>Extract Details</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="prose prose-sm max-w-none dark:prose-invert">
-                    <p className="line-clamp-6 text-sm">
-                      {extract.content}
-                    </p>
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-sm font-medium">Title</p>
+                      <p className="text-sm">{extract.title}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Author</p>
+                      <p className="text-sm">{extract.author}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Book</p>
+                      <p className="text-sm">{extract.bookTitle}</p>
+                    </div>
+                    <div className="pt-2">
+                      <Button
+                        variant="outline"
+                        className="w-full text-sm"
+                        onClick={() => navigate(`/literary-extracts/${extract.id}`)}
+                      >
+                        <BookOpen className="mr-2 h-4 w-4" />
+                        View Full Extract
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
-                <CardFooter>
-                  <Button 
-                    variant="outline" 
-                    className="w-full"
-                    onClick={() => navigate(`/prepared-speech/${preparedSpeech.id}`)}
-                  >
-                    <BookOpen className="mr-2 h-4 w-4" />
-                    View Full Extract
-                  </Button>
-                </CardFooter>
               </Card>
             </div>
           </div>
         )}
       </div>
       
-      {/* End Session Dialog */}
+      {/* End Session Confirmation Dialog */}
       <Dialog open={showEndSessionDialog} onOpenChange={setShowEndSessionDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>End Discussion Session</DialogTitle>
             <DialogDescription>
-              This will complete your discussion session and generate feedback
+              Are you sure you want to end this discussion session? This will generate your feedback.
             </DialogDescription>
           </DialogHeader>
-          
-          <div className="py-2">
-            <p className="text-sm mb-4">
-              Are you sure you want to end this discussion session? This will:
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground">
+              You've completed {exchanges.filter(e => e.response !== null).length} out of {exchanges.length} questions.
+              {exchanges.some(e => e.response === null) && (
+                " Any unanswered questions will not be included in your feedback."
+              )}
             </p>
-            <ul className="list-disc list-inside space-y-1 text-sm">
-              <li>Complete your discussion session</li>
-              <li>Generate feedback on your interactive skills</li>
-              <li>Evaluate your responses using IB assessment criteria</li>
-              <li>Provide suggestions for improvement</li>
-            </ul>
-            
-            <div className="mt-4 bg-muted/50 p-3 rounded-md">
-              <p className="text-sm">
-                <span className="font-medium">Note:</span> You have answered {exchanges.filter(e => e.response !== null).length} out of {exchanges.length} questions.
-                {exchanges.filter(e => e.response === null).length > 0 && 
-                  ` Consider answering all questions before ending the session for more comprehensive feedback.`
-                }
-              </p>
-            </div>
           </div>
-          
           <DialogFooter>
-            <Button 
-              variant="outline" 
-              onClick={() => setShowEndSessionDialog(false)}
-            >
+            <Button variant="outline" onClick={() => setShowEndSessionDialog(false)}>
               Cancel
             </Button>
             <Button 
-              disabled={isEndingSession}
               onClick={endSession}
+              disabled={isEndingSession}
             >
               {isEndingSession ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Generating Feedback...
+                  Ending...
                 </>
               ) : (
                 <>
@@ -868,154 +1055,6 @@ export default function DiscussionPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-interface DiscussionFeedbackDisplayProps {
-  feedback: DiscussionFeedback;
-}
-
-function DiscussionFeedbackDisplay({ feedback }: DiscussionFeedbackDisplayProps) {
-  const [, navigate] = useLocation();
-  
-  // Safety check - if feedback is null or undefined, show a placeholder
-  if (!feedback) {
-    return (
-      <div className="grid grid-cols-1 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-center">Discussion Session Feedback</CardTitle>
-            <CardDescription className="text-center">
-              Feedback is still being generated
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-            <p className="text-muted-foreground">Please wait while we process your feedback...</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-  
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Discussion Feedback</CardTitle>
-            <CardDescription>
-              Based on IB English B Individual Oral criterion C: Interactive Skills
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              <div>
-                <div className="flex justify-between items-center mb-2">
-                  <div className="font-medium">Interactive Skills</div>
-                  <Badge variant="outline" className="bg-primary/10">
-                    {feedback?.interactiveScore || 0}/10
-                  </Badge>
-                </div>
-                <Progress 
-                  value={feedback?.interactiveScore ? (feedback.interactiveScore / 10) * 100 : 0} 
-                  className="h-2 mb-2" 
-                />
-                <p className="text-sm">{feedback?.interactiveFeedback || "No feedback available"}</p>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-                <div className="bg-muted/30 p-4 rounded-md">
-                  <h3 className="font-medium mb-2">Natural Flow</h3>
-                  <p className="text-sm">{feedback?.naturalFlow || "No feedback available"}</p>
-                </div>
-                <div className="bg-muted/30 p-4 rounded-md">
-                  <h3 className="font-medium mb-2">Critical Thinking</h3>
-                  <p className="text-sm">{feedback?.criticalThinking || "No feedback available"}</p>
-                </div>
-                <div className="bg-muted/30 p-4 rounded-md">
-                  <h3 className="font-medium mb-2">Vocabulary Usage</h3>
-                  <p className="text-sm">{feedback?.vocabularyUsage || "No feedback available"}</p>
-                </div>
-              </div>
-              
-              {/* Always show overall assessment section with fallback text */}
-              <div className="mt-4">
-                <h3 className="font-medium mb-2">Overall Assessment</h3>
-                <p className="text-sm">{feedback?.overallFeedback || "No overall assessment available yet"}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        
-        {/* Always show improvement suggestions with fallback message */}
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Improvement Suggestions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {feedback?.improvementSuggestions && feedback.improvementSuggestions.length > 0 ? (
-              <ul className="list-disc list-inside space-y-2">
-                {feedback.improvementSuggestions.map((suggestion, index) => (
-                  <li key={index} className="text-sm">{suggestion}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">No improvement suggestions available yet</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-      
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Session Summary</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Interactive Score:</span>
-                <Badge variant="outline" className="bg-primary/10">
-                  {feedback?.interactiveScore || 0}/10
-                </Badge>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Questions Answered:</span>
-                <span className="font-medium">{feedback?.interactiveScore || 0}/10</span>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Session Date:</span>
-                <span className="text-sm">{feedback?.timestamp ? new Date(feedback.timestamp).toLocaleDateString() : "Not available"}</span>
-              </div>
-              
-              <Separator className="my-4" />
-              
-              <div className="flex flex-col gap-4">
-                <Button 
-                  variant="outline"
-                  onClick={() => navigate("/literary-extracts")}
-                  className="w-full"
-                >
-                  <Bookmark className="mr-2 h-4 w-4" />
-                  Try Another Extract
-                </Button>
-                
-                <Button 
-                  onClick={() => navigate("/")}
-                  className="w-full"
-                >
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  Practice Conversation
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }
