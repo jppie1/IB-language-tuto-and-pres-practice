@@ -154,26 +154,71 @@ export default function DiscussionPage() {
   // Start recording response
   const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Get access to the microphone with more specific constraints
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        } 
+      });
       
-      mediaRecorderRef.current = new MediaRecorder(stream);
+      console.log("Microphone access granted!");
+      console.log("Tracks obtained:", stream.getAudioTracks().length);
+      stream.getAudioTracks().forEach((track, index) => {
+        console.log(`Track ${index}:`, track);
+      });
+      
+      // Use a specific MIME type that's well supported
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') 
+        ? 'audio/webm' 
+        : 'audio/mp4';
+      
+      console.log("Using MIME type:", mimeType);
+      
+      // Create the MediaRecorder with proper options
+      mediaRecorderRef.current = new MediaRecorder(stream, {
+        mimeType: mimeType,
+        audioBitsPerSecond: 128000
+      });
+      
       audioChunksRef.current = [];
       
+      // Configure event to collect audio data
       mediaRecorderRef.current.ondataavailable = (event) => {
+        console.log("Data available event:", event.data.size, "bytes");
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
       
       mediaRecorderRef.current.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        console.log("Recording stopped, processing audio...");
+        console.log("Collected", audioChunksRef.current.length, "audio chunks");
+
+        // Create a Blob with the correct MIME type from our recorder
+        const audioBlob = new Blob(audioChunksRef.current, { 
+          type: mimeType 
+        });
+        
+        console.log("Created audio blob of size:", audioBlob.size, "bytes");
         setAudioBlob(audioBlob);
         
         // After recording stops, automatically process the audio
-        await processAudio(audioBlob);
+        if (audioBlob.size > 0) {
+          await processAudio(audioBlob);
+        } else {
+          toast({
+            title: "Error",
+            description: "No audio data captured. Please try recording again with your microphone closer or volume higher.",
+            variant: "destructive",
+          });
+        }
       };
       
-      mediaRecorderRef.current.start();
+      // Request data at regular intervals (100ms) to ensure we capture everything
+      mediaRecorderRef.current.start(100);
+      console.log("MediaRecorder started!");
       setIsRecording(true);
       setRecordingTime(0);
       
@@ -212,13 +257,25 @@ export default function DiscussionPage() {
   // Process recorded audio
   const processAudio = async (blob: Blob) => {
     try {
-      const formData = new FormData();
-      formData.append("audio", blob, "response.webm");
+      console.log("Processing audio blob of size:", blob.size, "bytes");
+      console.log("Sending audio to server for transcription...");
       
+      // Determine the correct file extension based on MIME type
+      const fileExtension = blob.type.includes('webm') ? 'webm' : 
+                           blob.type.includes('mp4') ? 'mp4' : 
+                           blob.type.includes('mp3') ? 'mp3' : 'ogg';
+                           
+      // Create form data with proper filename extension
+      const formData = new FormData();
+      formData.append("audio", blob, `speech.${fileExtension}`);
+      
+      // Send to server for transcription
       const response = await fetch("/api/transcribe", {
         method: "POST",
         body: formData,
       });
+      
+      console.log("Transcription response status:", response.status);
       
       if (!response.ok) {
         const errorData = await response.json();
@@ -226,12 +283,14 @@ export default function DiscussionPage() {
       }
       
       const data = await response.json();
+      console.log("Transcription successful:", data.text.substring(0, 50) + "...");
       setResponse(data.text);
       
       // Automatically save the response
       await saveResponse(data.text);
       
     } catch (err) {
+      console.error("Process audio error:", err);
       toast({
         title: "Error",
         description: err instanceof Error ? err.message : "Failed to process audio",
