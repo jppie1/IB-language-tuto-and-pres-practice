@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { openaiService } from "./openai";
 import { z } from "zod";
-import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel } from "@shared/schema";
+import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel, type DiscussionExchange } from "@shared/schema";
 import { setupAuth } from "./auth";
 import { WebSocketServer, WebSocket } from 'ws';
 import * as fs from 'fs';

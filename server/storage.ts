@@ -523,6 +523,26 @@ export class DatabaseStorage implements IStorage {
       .where(eq(discussionExchanges.sessionId, sessionId))
       .orderBy(asc(discussionExchanges.timestamp));
   }
+  
+  async updateDiscussionExchange(id: number, data: Partial<DiscussionExchange>): Promise<DiscussionExchange | undefined> {
+    try {
+      const updateData: Record<string, unknown> = {};
+      
+      if (data.response !== undefined) updateData.response = data.response;
+      if (data.transcript !== undefined) updateData.transcript = data.transcript;
+      
+      const [updatedExchange] = await db
+        .update(discussionExchanges)
+        .set(updateData)
+        .where(eq(discussionExchanges.id, id))
+        .returning();
+      
+      return updatedExchange;
+    } catch (error) {
+      console.error("Error updating discussion exchange:", error);
+      return undefined;
+    }
+  }
 
   // Discussion Feedback methods
   async createDiscussionFeedback(insertFeedback: InsertDiscussionFeedback): Promise<DiscussionFeedback> {
