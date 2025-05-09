@@ -427,12 +427,18 @@ export default function DiscussionPage() {
     );
   }
   
-  const { session, exchanges, preparedSpeech, extract, feedback } = discussionData;
-  const hasFeedback = feedback !== null;
+  // Safely destructure with fallbacks in case any properties are undefined
+  const session = discussionData.session || { endTime: null };
+  const exchanges = discussionData.exchanges || [];
+  const preparedSpeech = discussionData.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
+  const extract = discussionData.extract || { id: 0, title: "", author: "", content: "", bookTitle: "" };
+  const feedback = discussionData.feedback;
+
+  const hasFeedback = feedback !== null && feedback !== undefined;
   // Check if exchanges exist and has items before accessing
   const currentExchange = exchanges && exchanges.length > 0 ? exchanges[currentExchangeIndex] : null;
   const hasCompletedCurrentExchange = currentExchange && currentExchange.response !== null;
-  const showSessionComplete = session.endTime !== null && hasFeedback;
+  const showSessionComplete = session && session.endTime !== null && hasFeedback;
   
   return (
     <div className="container py-6">
@@ -785,6 +791,26 @@ interface DiscussionFeedbackDisplayProps {
 function DiscussionFeedbackDisplay({ feedback }: DiscussionFeedbackDisplayProps) {
   const [, navigate] = useLocation();
   
+  // Safety check - if feedback is null or undefined, show a placeholder
+  if (!feedback) {
+    return (
+      <div className="grid grid-cols-1 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-center">Discussion Session Feedback</CardTitle>
+            <CardDescription className="text-center">
+              Feedback is still being generated
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground">Please wait while we process your feedback...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2">
@@ -801,55 +827,57 @@ function DiscussionFeedbackDisplay({ feedback }: DiscussionFeedbackDisplayProps)
                 <div className="flex justify-between items-center mb-2">
                   <div className="font-medium">Interactive Skills</div>
                   <Badge variant="outline" className="bg-primary/10">
-                    {feedback.interactiveScore}/10
+                    {feedback?.interactiveScore || 0}/10
                   </Badge>
                 </div>
                 <Progress 
-                  value={feedback.interactiveScore ? (feedback.interactiveScore / 10) * 100 : 0} 
+                  value={feedback?.interactiveScore ? (feedback.interactiveScore / 10) * 100 : 0} 
                   className="h-2 mb-2" 
                 />
-                <p className="text-sm">{feedback.interactiveFeedback}</p>
+                <p className="text-sm">{feedback?.interactiveFeedback || "No feedback available"}</p>
               </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
                 <div className="bg-muted/30 p-4 rounded-md">
                   <h3 className="font-medium mb-2">Natural Flow</h3>
-                  <p className="text-sm">{feedback.naturalFlow}</p>
+                  <p className="text-sm">{feedback?.naturalFlow || "No feedback available"}</p>
                 </div>
                 <div className="bg-muted/30 p-4 rounded-md">
                   <h3 className="font-medium mb-2">Critical Thinking</h3>
-                  <p className="text-sm">{feedback.criticalThinking}</p>
+                  <p className="text-sm">{feedback?.criticalThinking || "No feedback available"}</p>
                 </div>
                 <div className="bg-muted/30 p-4 rounded-md">
                   <h3 className="font-medium mb-2">Vocabulary Usage</h3>
-                  <p className="text-sm">{feedback.vocabularyUsage}</p>
+                  <p className="text-sm">{feedback?.vocabularyUsage || "No feedback available"}</p>
                 </div>
               </div>
               
-              {feedback.overallFeedback && (
-                <div className="mt-4">
-                  <h3 className="font-medium mb-2">Overall Assessment</h3>
-                  <p className="text-sm">{feedback.overallFeedback}</p>
-                </div>
-              )}
+              {/* Always show overall assessment section with fallback text */}
+              <div className="mt-4">
+                <h3 className="font-medium mb-2">Overall Assessment</h3>
+                <p className="text-sm">{feedback?.overallFeedback || "No overall assessment available yet"}</p>
+              </div>
             </div>
           </CardContent>
         </Card>
         
-        {feedback.improvementSuggestions && feedback.improvementSuggestions.length > 0 && (
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle>Improvement Suggestions</CardTitle>
-            </CardHeader>
-            <CardContent>
+        {/* Always show improvement suggestions with fallback message */}
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Improvement Suggestions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {feedback?.improvementSuggestions && feedback.improvementSuggestions.length > 0 ? (
               <ul className="list-disc list-inside space-y-2">
                 {feedback.improvementSuggestions.map((suggestion, index) => (
                   <li key={index} className="text-sm">{suggestion}</li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
-        )}
+            ) : (
+              <p className="text-sm text-muted-foreground">No improvement suggestions available yet</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
       
       <div>
