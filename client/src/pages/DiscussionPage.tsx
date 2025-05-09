@@ -132,12 +132,22 @@ export default function DiscussionPage() {
   // Update response state when navigating to a new exchange
   useEffect(() => {
     if (discussionData?.exchanges && discussionData.exchanges.length > 0) {
-      const currentExchange = discussionData.exchanges[currentExchangeIndex];
-      if (currentExchange && currentExchange.response) {
-        setResponse(currentExchange.response);
+      // Make sure currentExchangeIndex is within the valid range
+      if (currentExchangeIndex >= 0 && currentExchangeIndex < discussionData.exchanges.length) {
+        const currentExchange = discussionData.exchanges[currentExchangeIndex];
+        if (currentExchange && currentExchange.response) {
+          setResponse(currentExchange.response);
+        } else {
+          setResponse("");
+        }
       } else {
+        // Reset to first exchange if index is out of bounds
+        setCurrentExchangeIndex(0);
         setResponse("");
       }
+    } else {
+      // Reset response if no exchanges available
+      setResponse("");
     }
   }, [discussionData, currentExchangeIndex]);
   
@@ -234,6 +244,16 @@ export default function DiscussionPage() {
   const saveResponse = async (text: string = response) => {
     if (!sessionId || !discussionData?.exchanges || discussionData.exchanges.length === 0) return;
     
+    // Check if currentExchangeIndex is valid
+    if (currentExchangeIndex < 0 || currentExchangeIndex >= discussionData.exchanges.length) {
+      toast({
+        title: "Error",
+        description: "Invalid exchange selected",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setIsSavingResponse(true);
     
     try {
@@ -276,7 +296,7 @@ export default function DiscussionPage() {
   
   // Navigate to the next exchange
   const goToNextExchange = () => {
-    if (!discussionData?.exchanges) return;
+    if (!discussionData?.exchanges || discussionData.exchanges.length === 0) return;
     
     if (currentExchangeIndex < discussionData.exchanges.length - 1) {
       setCurrentExchangeIndex(currentExchangeIndex + 1);
@@ -289,6 +309,8 @@ export default function DiscussionPage() {
   
   // Navigate to the previous exchange
   const goToPreviousExchange = () => {
+    if (!discussionData?.exchanges || discussionData.exchanges.length === 0) return;
+    
     if (currentExchangeIndex > 0) {
       setCurrentExchangeIndex(currentExchangeIndex - 1);
       setAudioBlob(null);
@@ -407,7 +429,8 @@ export default function DiscussionPage() {
   
   const { session, exchanges, preparedSpeech, extract, feedback } = discussionData;
   const hasFeedback = feedback !== null;
-  const currentExchange = exchanges[currentExchangeIndex];
+  // Check if exchanges exist and has items before accessing
+  const currentExchange = exchanges && exchanges.length > 0 ? exchanges[currentExchangeIndex] : null;
   const hasCompletedCurrentExchange = currentExchange && currentExchange.response !== null;
   const showSessionComplete = session.endTime !== null && hasFeedback;
   
