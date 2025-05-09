@@ -457,7 +457,9 @@ export default function DiscussionPage() {
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline">
-              Question {currentExchangeIndex + 1} of {exchanges.length}
+              {exchanges && exchanges.length > 0 
+                ? `Question ${currentExchangeIndex + 1} of ${exchanges.length}` 
+                : "No questions available"}
             </Badge>
             {!showSessionComplete && (
               <Button 
@@ -479,7 +481,7 @@ export default function DiscussionPage() {
                 <CardHeader>
                   <CardTitle>
                     <div className="flex items-center justify-between">
-                      <span>Question {currentExchangeIndex + 1}</span>
+                      <span>{exchanges && exchanges.length > 0 ? `Question ${currentExchangeIndex + 1}` : "Waiting for questions"}</span>
                       <div className="flex gap-2">
                         <Button 
                           variant="outline" 
@@ -506,7 +508,15 @@ export default function DiscussionPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="prose prose-sm max-w-none dark:prose-invert">
-                    <p className="text-lg font-medium mb-4">{currentExchange?.question}</p>
+                    {currentExchange?.question ? (
+                      <p className="text-lg font-medium mb-4">{currentExchange.question}</p>
+                    ) : (
+                      <div className="bg-muted/10 p-4 rounded-md mb-4 flex flex-col items-center justify-center text-center">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+                        <p className="text-lg font-medium">Generating discussion questions...</p>
+                        <p className="text-sm text-muted-foreground mt-2">Please wait while we analyze your prepared speech and create follow-up questions.</p>
+                      </div>
+                    )}
                     
                     <div className="bg-muted/50 p-4 rounded-md mb-4">
                       <h4 className="text-sm font-semibold mb-1">Your Prepared Speech (Excerpt)</h4>
@@ -658,34 +668,41 @@ export default function DiscussionPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    {exchanges.map((exchange, index) => (
-                      <div 
-                        key={exchange.id}
-                        className={`p-3 rounded-md flex items-center justify-between ${
-                          index === currentExchangeIndex 
-                            ? 'bg-primary/10 border border-primary/30' 
-                            : 'bg-muted/30'
-                        }`}
-                      >
-                        <div className="flex items-center">
-                          <span className="font-medium mr-2">Q{index + 1}.</span>
-                          <span className="text-sm truncate max-w-[180px]">
-                            {exchange.question.length > 50
-                              ? exchange.question.substring(0, 50) + "..."
-                              : exchange.question}
-                          </span>
+                  {exchanges && exchanges.length > 0 ? (
+                    <div className="space-y-4">
+                      {exchanges.map((exchange, index) => (
+                        <div 
+                          key={exchange.id}
+                          className={`p-3 rounded-md flex items-center justify-between ${
+                            index === currentExchangeIndex 
+                              ? 'bg-primary/10 border border-primary/30' 
+                              : 'bg-muted/30'
+                          }`}
+                        >
+                          <div className="flex items-center">
+                            <span className="font-medium mr-2">Q{index + 1}.</span>
+                            <span className="text-sm truncate max-w-[180px]">
+                              {exchange.question.length > 50
+                                ? exchange.question.substring(0, 50) + "..."
+                                : exchange.question}
+                            </span>
+                          </div>
+                          <div>
+                            {exchange.response ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <Badge variant="outline" className="text-xs">Pending</Badge>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          {exchange.response ? (
-                            <CheckCircle className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <Badge variant="outline" className="text-xs">Pending</Badge>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-8 flex flex-col items-center justify-center text-center">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+                      <p className="text-sm text-muted-foreground">Generating questions...</p>
+                    </div>
+                  )}
                 </CardContent>
                 <CardFooter className="flex-col items-start gap-2">
                   <div className="flex items-start gap-2 text-sm text-muted-foreground">
