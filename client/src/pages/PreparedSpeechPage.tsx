@@ -595,7 +595,10 @@ export default function PreparedSpeechPage() {
   }
   
   const { session, extract, feedback } = sessionData;
-  const hasFeedback = feedback !== null;
+  console.log("Extracted feedback:", feedback, typeof feedback);
+  // Fix the issue with the recording button being disabled
+  // The feedback might be undefined, but hasFeedback logic treats it as truthy
+  const hasFeedback = feedback !== null && feedback !== undefined;
   const hasRecordedSpeech = session.transcript !== null;
   
   return (
