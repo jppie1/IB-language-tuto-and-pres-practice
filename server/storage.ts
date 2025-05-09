@@ -66,6 +66,7 @@ export interface IStorage {
   getDiscussionSession(id: number): Promise<DiscussionSession | undefined>;
   getDiscussionSessionByPreparedSpeechId(preparedSpeechId: number): Promise<DiscussionSession | undefined>;
   updateDiscussionSession(id: number, data: Partial<DiscussionSession>): Promise<DiscussionSession | undefined>;
+  getUserDiscussionSessions(userId: number): Promise<DiscussionSession[]>;
   
   // Discussion Exchange methods
   createDiscussionExchange(exchange: InsertDiscussionExchange): Promise<DiscussionExchange>;
@@ -471,6 +472,32 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return updatedSession;
+  }
+  
+  async getUserDiscussionSessions(userId: number): Promise<DiscussionSession[]> {
+    // First get the user's prepared speech sessions
+    const preparedSessions = await this.getPreparedSpeechSessionsByUserId(userId);
+    
+    if (!preparedSessions.length) {
+      return [];
+    }
+    
+    // Get prepared speech session IDs
+    const preparedSpeechIds = preparedSessions.map(session => session.id);
+    
+    // Get all discussion sessions that are associated with these prepared speech sessions
+    const discussionSessions: DiscussionSession[] = [];
+    
+    for (const preparedSpeechId of preparedSpeechIds) {
+      const discussionSession = await this.getDiscussionSessionByPreparedSpeechId(preparedSpeechId);
+      if (discussionSession) {
+        discussionSessions.push(discussionSession);
+      }
+    }
+    
+    return discussionSessions.sort((a, b) => 
+      new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+    );
   }
 
   // Discussion Exchange methods
@@ -883,6 +910,25 @@ class MemStorage implements IStorage {
     const updatedSession = { ...session, ...data };
     this.discussionSessions.set(id, updatedSession);
     return updatedSession;
+  }
+  
+  async getUserDiscussionSessions(userId: number): Promise<DiscussionSession[]> {
+    // First get the user's prepared speech sessions
+    const preparedSessions = await this.getPreparedSpeechSessionsByUserId(userId);
+    
+    if (!preparedSessions.length) {
+      return [];
+    }
+    
+    // Get prepared speech session IDs
+    const preparedSpeechIds = preparedSessions.map(session => session.id);
+    
+    // Find all discussion sessions related to these prepared speech sessions
+    const discussionSessions = Array.from(this.discussionSessions.values())
+      .filter(session => preparedSpeechIds.includes(session.preparedSpeechId))
+      .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+    
+    return discussionSessions;
   }
 
   // Discussion Exchange methods
