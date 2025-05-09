@@ -202,27 +202,34 @@ export default function PreparedSpeechPage() {
     try {
       console.log("Requesting microphone access...");
       
-      // Check for browser compatibility first
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error("Your browser doesn't support audio recording. Please try a different browser like Chrome or Firefox.");
+      // Check for browser compatibility
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Your browser doesn't support audio recording. Please try a different browser like Chrome or Firefox.");
+        }
+        
+        // Check for MediaRecorder support
+        if (typeof MediaRecorder === 'undefined') {
+          throw new Error("Your browser doesn't support MediaRecorder API. Please try a different browser.");
+        }
+      } catch (err) {
+        console.error("Browser compatibility check failed:", err);
+        toast({
+          title: "Browser Not Supported",
+          description: err instanceof Error ? err.message : "Your browser doesn't support recording. Please try Chrome or Firefox.",
+          variant: "destructive",
+        });
+        return;
       }
       
-      // Try with specific audio constraints to help with compatibility
+      // Use simpler audio constraints to improve compatibility
       const constraints = {
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
+        audio: true
       };
       
+      console.log("Requesting microphone with constraints:", constraints);
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
       console.log("Microphone access granted!");
-      
-      // Check for MediaRecorder support
-      if (!window.MediaRecorder) {
-        throw new Error("Your browser doesn't support MediaRecorder API. Please try a different browser.");
-      }
       
       // Try different MIME types
       let mimeType = "";
@@ -854,7 +861,7 @@ export default function PreparedSpeechPage() {
                     {!isRecording ? (
                       <Button 
                         className="flex-1"
-                        onClick={() => setShowPermissionDialog(true)} // Show the permissions dialog
+                        onClick={startRecording} // Directly start recording instead of showing dialog
                         disabled={hasFeedback || isProcessing}
                       >
                         <MicIcon className="mr-2 h-4 w-4" />
