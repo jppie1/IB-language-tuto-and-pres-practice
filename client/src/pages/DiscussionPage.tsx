@@ -554,9 +554,16 @@ export default function DiscussionPage() {
                           variant="default" 
                           size="sm"
                           onClick={() => {
-                            // Reset state before showing form
-                            setManualTranscript("");
-                            setShowTranscriptInput(true);
+                            // Navigate to the simplified transcript entry page
+                            if (sessionId && preparedSpeech.id) {
+                              setLocation(`/direct-transcript/${preparedSpeech.id}/${sessionId}`);
+                            } else {
+                              toast({
+                                title: "Error",
+                                description: "Could not find session information. Please refresh the page.",
+                                variant: "destructive"
+                              });
+                            }
                           }}
                         >
                           <Edit className="mr-2 h-4 w-4" />
