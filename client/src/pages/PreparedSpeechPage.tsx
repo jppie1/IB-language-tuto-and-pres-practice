@@ -26,6 +26,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Clock,
@@ -40,6 +41,8 @@ import {
   Award,
   MessageSquare,
   Info,
+  RefreshCw,
+  X,
 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
