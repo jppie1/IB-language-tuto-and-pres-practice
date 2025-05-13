@@ -71,6 +71,7 @@ export interface IStorage {
   // Discussion Exchange methods
   createDiscussionExchange(exchange: InsertDiscussionExchange): Promise<DiscussionExchange>;
   getDiscussionExchangesBySessionId(sessionId: number): Promise<DiscussionExchange[]>;
+  deleteDiscussionExchangesBySessionId(sessionId: number): Promise<void>;
   updateDiscussionExchange(id: number, data: Partial<DiscussionExchange>): Promise<DiscussionExchange | undefined>;
   
   // Discussion Feedback methods
@@ -524,6 +525,12 @@ export class DatabaseStorage implements IStorage {
       .orderBy(asc(discussionExchanges.timestamp));
   }
   
+  async deleteDiscussionExchangesBySessionId(sessionId: number): Promise<void> {
+    await db
+      .delete(discussionExchanges)
+      .where(eq(discussionExchanges.sessionId, sessionId));
+  }
+  
   async updateDiscussionExchange(id: number, data: Partial<DiscussionExchange>): Promise<DiscussionExchange | undefined> {
     try {
       const updateData: Record<string, unknown> = {};
@@ -971,6 +978,18 @@ class MemStorage implements IStorage {
     return Array.from(this.discussionExchanges.values())
       .filter(exchange => exchange.sessionId === sessionId)
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  }
+  
+  async deleteDiscussionExchangesBySessionId(sessionId: number): Promise<void> {
+    // Find all exchange IDs that belong to this session
+    const exchangeIdsToDelete = Array.from(this.discussionExchanges.values())
+      .filter(exchange => exchange.sessionId === sessionId)
+      .map(exchange => exchange.id);
+    
+    // Delete each exchange
+    for (const id of exchangeIdsToDelete) {
+      this.discussionExchanges.delete(id);
+    }
   }
   
   async updateDiscussionExchange(id: number, data: Partial<DiscussionExchange>): Promise<DiscussionExchange | undefined> {
