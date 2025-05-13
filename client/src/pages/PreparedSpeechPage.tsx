@@ -200,96 +200,145 @@ export default function PreparedSpeechPage() {
   const startRecording = async () => {
     console.log("Starting recording...");
     try {
+      // Reset any existing recording state
+      if (recordingIntervalRef.current) {
+        clearInterval(recordingIntervalRef.current);
+        recordingIntervalRef.current = null;
+      }
+      
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+          if (mediaRecorderRef.current.stream) {
+            mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+          }
+        } catch (e) {
+          console.log("Error cleaning up previous recorder:", e);
+        }
+      }
+      
+      audioChunksRef.current = [];
+      setAudioBlob(null);
       console.log("Requesting microphone access...");
       
       // Check for browser compatibility
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error("Your browser doesn't support audio recording. Please try a different browser like Chrome or Firefox.");
-        }
-        
-        // Check for MediaRecorder support
-        if (typeof MediaRecorder === 'undefined') {
-          throw new Error("Your browser doesn't support MediaRecorder API. Please try a different browser.");
-        }
-      } catch (err) {
-        console.error("Browser compatibility check failed:", err);
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         toast({
           title: "Browser Not Supported",
-          description: err instanceof Error ? err.message : "Your browser doesn't support recording. Please try Chrome or Firefox.",
+          description: "Your browser doesn't support audio recording. Please try Chrome or Firefox.",
           variant: "destructive",
         });
         return;
       }
       
-      // Try with the simplest audio constraints possible
-      const constraints = {
-        audio: true
-      };
+      // Check for MediaRecorder support
+      if (typeof MediaRecorder === 'undefined') {
+        toast({
+          title: "Browser Not Supported",
+          description: "Your browser doesn't support MediaRecorder API. Please try Chrome or Firefox.",
+          variant: "destructive",
+        });
+        return;
+      }
       
+      // Use the simplest audio constraints first
+      const constraints = { audio: true };
       console.log("Requesting microphone with constraints:", JSON.stringify(constraints));
       
+      let stream: MediaStream | undefined;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
-        console.log("Microphone access granted!");
+        // Request microphone access
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        console.log("Microphone access granted successfully!");
         
-        // DEBUG: Log all tracks to verify we got an audio track
+        // Log track information for debugging
         const tracks = stream.getTracks();
-        console.log("Tracks obtained:", tracks.length);
-        tracks.forEach((track, index) => {
-          console.log(`Track ${index}:`, {
-            kind: track.kind,
-            id: track.id,
-            enabled: track.enabled,
-            muted: track.muted,
-            readyState: track.readyState,
-            label: track.label
-          });
+        console.log(`Obtained ${tracks.length} tracks from getUserMedia`);
+        tracks.forEach((track, i) => {
+          console.log(`Track ${i}: kind=${track.kind}, enabled=${track.enabled}, readyState=${track.readyState}, label=${track.label}`);
         });
         
-        // Try different MIME types
-        let mimeType = "";
-        
-        // Check support for various mime types
-        if (MediaRecorder.isTypeSupported('audio/webm')) {
-          mimeType = 'audio/webm';
-        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-          mimeType = 'audio/mp4';
-        } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
-          mimeType = 'audio/ogg';
+        if (tracks.length === 0 || !tracks.some(track => track.kind === 'audio')) {
+          throw new Error("No audio track obtained from microphone");
         }
         
-        console.log("Using MIME type:", mimeType || "browser default");
+        // Determine the best supported mime type
+        let mimeType = "";
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          console.log("Using audio/webm;codecs=opus format");
+          mimeType = 'audio/webm;codecs=opus';
+        } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+          console.log("Using audio/webm format");
+          mimeType = 'audio/webm';
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          console.log("Using audio/mp4 format");
+          mimeType = 'audio/mp4';
+        } else {
+          console.log("No specific audio format supported, using browser default");
+        }
         
-        // Create the media recorder with or without mime type
-        mediaRecorderRef.current = mimeType 
-          ? new MediaRecorder(stream, { mimeType }) 
-          : new MediaRecorder(stream);
-          
-        audioChunksRef.current = [];
+        // Create MediaRecorder with better options
+        let options: MediaRecorderOptions = { 
+          audioBitsPerSecond: 128000 // Higher quality audio
+        };
         
+        if (mimeType) {
+          options.mimeType = mimeType;
+        }
+        
+        console.log("Creating MediaRecorder with options:", options);
+        mediaRecorderRef.current = new MediaRecorder(stream, options);
+        
+        // Set up event handlers
         mediaRecorderRef.current.ondataavailable = (event) => {
-          console.log("Data available event:", event.data.size, "bytes");
+          console.log(`Data available: ${event.data.size} bytes`);
           if (event.data.size > 0) {
             audioChunksRef.current.push(event.data);
           }
         };
         
         mediaRecorderRef.current.onstop = async () => {
-          console.log("Recording stopped, processing audio...");
-          console.log("Collected", audioChunksRef.current.length, "audio chunks");
+          console.log(`MediaRecorder stopped with ${audioChunksRef.current.length} chunks`);
           
-          const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
-          console.log("Created audio blob of size:", audioBlob.size, "bytes");
-          setAudioBlob(audioBlob);
+          // Stop all tracks to release the microphone
+          if (stream) {
+            stream.getTracks().forEach((track: MediaStreamTrack) => {
+              console.log(`Stopping ${track.kind} track`);
+              track.stop();
+            });
+          }
           
-          // After recording stops, automatically process the audio
-          await processAudio(audioBlob);
+          // Create and process audio blob
+          if (audioChunksRef.current.length > 0) {
+            console.log(`Processing ${audioChunksRef.current.length} audio chunks`);
+            const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
+            console.log(`Created audio blob: ${audioBlob.size} bytes, type: ${mimeType || 'audio/webm'}`);
+            setAudioBlob(audioBlob);
+            
+            // Process the recording
+            await processAudio(audioBlob);
+          } else {
+            console.warn("No audio chunks recorded");
+            toast({
+              title: "Recording Error",
+              description: "No audio was recorded. Please check your microphone and try again.",
+              variant: "destructive",
+            });
+          }
         };
         
-        // Request data every second
-        mediaRecorderRef.current.start(1000);
-        console.log("MediaRecorder started!");
+        mediaRecorderRef.current.onerror = (event) => {
+          console.error('MediaRecorder error:', event);
+          toast({
+            title: "Recording Error",
+            description: "An error occurred during recording. Please try again.",
+            variant: "destructive",
+          });
+        };
+        
+        // Start recording with a shorter time slice for more frequent updates
+        console.log("Starting MediaRecorder with 100ms timeslice");
+        mediaRecorderRef.current.start(100);
         setIsRecording(true);
         setRecordingTime(0);
         
@@ -298,31 +347,43 @@ export default function PreparedSpeechPage() {
           setRecordingTime((prev) => prev + 1);
         }, 1000);
         
-      } catch (micErr) {
-        // Handle microphone permission specifically
-        console.error("Microphone permission error:", micErr);
-        let errorMessage = micErr instanceof Error ? micErr.message : "Unknown error";
+      } catch (err: unknown) {
+        // Clean up any partially established resources
+        if (stream) {
+          stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+        }
         
-        // Check if this is a permission error
-        if (errorMessage.includes("Permission") || errorMessage.includes("denied")) {
+        console.error("Microphone access error:", err);
+        
+        // Check if this is a permission problem
+        const error = err as Error; // Type assertion for better error handling
+        if (error.name === 'NotAllowedError' || 
+            error.name === 'PermissionDeniedError' ||
+            (error.message && (
+              error.message.includes('permission') || 
+              error.message.includes('denied')
+            ))) {
+          setShowPermissionDialog(true);
           toast({
-            title: "Microphone Permission Denied",
-            description: "Please check your browser settings and allow microphone access.",
+            title: "Microphone Permission Required",
+            description: "Please allow microphone access in your browser to record speech.",
             variant: "destructive",
           });
-          return;
         } else {
-          throw micErr; // Re-throw to be caught by the outer catch
+          toast({
+            title: "Microphone Access Error",
+            description: error instanceof Error 
+              ? error.message 
+              : "Failed to access microphone. Please check your device settings.",
+            variant: "destructive",
+          });
         }
       }
-      
     } catch (err) {
-      console.error("Recording error:", err);
+      console.error("Unexpected recording error:", err);
       toast({
-        title: "Microphone Access Error",
-        description: err instanceof Error 
-          ? err.message 
-          : "Failed to access microphone. Please make sure your microphone is connected and you've granted permission in your browser settings. Look for the camera icon in your address bar to check permissions.",
+        title: "Recording Error",
+        description: "An unexpected error occurred. Please try again or use manual transcript entry.",
         variant: "destructive",
       });
     }
@@ -330,20 +391,43 @@ export default function PreparedSpeechPage() {
   
   // Stop recording speech
   const stopRecording = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-      
-      // Stop all audio tracks
-      mediaRecorderRef.current.stream.getTracks().forEach((track) => track.stop());
-      
-      // Clear interval
-      if (recordingIntervalRef.current) {
-        clearInterval(recordingIntervalRef.current);
-        recordingIntervalRef.current = null;
-      }
-      
-      setIsRecording(false);
+    console.log("Stopping recording...");
+    
+    // Clear the recording timer first
+    if (recordingIntervalRef.current) {
+      clearInterval(recordingIntervalRef.current);
+      recordingIntervalRef.current = null;
     }
+    
+    // Stop the MediaRecorder if it exists and is active
+    if (mediaRecorderRef.current) {
+      try {
+        console.log(`Current recorder state: ${mediaRecorderRef.current.state}`);
+        
+        // If it's still recording, stop it
+        if (mediaRecorderRef.current.state === "recording") {
+          console.log("Requesting final data and stopping recorder...");
+          // Request the final data chunk before stopping
+          mediaRecorderRef.current.requestData();
+          mediaRecorderRef.current.stop();
+        }
+        
+        // Release all tracks/microphone access
+        if (mediaRecorderRef.current.stream) {
+          console.log("Releasing microphone tracks...");
+          mediaRecorderRef.current.stream.getTracks().forEach((track) => {
+            console.log(`Stopping track: ${track.kind} (${track.readyState})`);
+            track.stop();
+          });
+        }
+      } catch (error) {
+        console.error("Error during recorder cleanup:", error);
+      }
+    }
+    
+    // Update UI state
+    setIsRecording(false);
+    console.log("Recording stopped");
   };
   
   // Process recorded audio
@@ -1083,55 +1167,101 @@ export default function PreparedSpeechPage() {
       
       {/* Microphone Permission Dialog */}
       <Dialog open={showPermissionDialog} onOpenChange={setShowPermissionDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Microphone Access Needed</DialogTitle>
+            <DialogTitle className="text-xl flex items-center">
+              <MicIcon className="mr-2 h-5 w-5 text-red-500" />
+              Microphone Access Required
+            </DialogTitle>
             <DialogDescription>
-              To record your speech, please allow microphone access when prompted
+              To record your speech for the IB English B exercise, your browser needs microphone access permission.
             </DialogDescription>
           </DialogHeader>
           
-          <div className="space-y-4 py-2">
-            <div className="flex flex-col space-y-2">
-              <h3 className="text-sm font-medium">How to enable microphone access:</h3>
-              <ol className="list-decimal list-inside space-y-1 text-sm pl-2">
-                <li>Look for the camera/microphone icon in your browser's address bar</li>
-                <li>Click it and select "Allow" for microphone access</li>
-                <li>If you don't see the prompt, check your browser settings</li>
-                <li>Make sure your microphone is properly connected to your device</li>
-              </ol>
+          <div className="space-y-5 py-4">
+            <div className="rounded-md bg-amber-50 p-4 border border-amber-200">
+              <h3 className="font-semibold text-amber-800 mb-2 flex items-center">
+                <AlertTriangle className="h-5 w-5 mr-2" />
+                Browser Permission Blocked
+              </h3>
+              <p className="text-sm text-amber-700 mb-2">
+                It looks like microphone access was denied or is currently blocked by your browser.
+              </p>
             </div>
             
-            <div className="rounded-md bg-blue-50 p-4 dark:bg-blue-900/20">
+            <div className="flex flex-col space-y-3">
+              <h3 className="text-sm font-medium">How to enable microphone access:</h3>
+              
+              <div className="border rounded-md p-3 bg-slate-50">
+                <h4 className="font-medium mb-1">Chrome / Edge</h4>
+                <ol className="list-decimal list-inside space-y-1 text-sm pl-2 text-gray-700">
+                  <li>Look for the <span className="font-medium">🔒 padlock</span> or <span className="font-medium">🎤 microphone</span> icon in the address bar</li>
+                  <li>Click it and select <span className="font-medium">"Site settings"</span></li>
+                  <li>Change microphone permission to <span className="font-medium">"Allow"</span></li>
+                  <li>Refresh this page and try again</li>
+                </ol>
+              </div>
+              
+              <div className="border rounded-md p-3 bg-slate-50">
+                <h4 className="font-medium mb-1">Firefox</h4>
+                <ol className="list-decimal list-inside space-y-1 text-sm pl-2 text-gray-700">
+                  <li>Look for the <span className="font-medium">ⓘ info</span> icon in the address bar</li>
+                  <li>Click <span className="font-medium">"Connection Secure"</span> then <span className="font-medium">"More Information"</span></li>
+                  <li>Go to <span className="font-medium">"Permissions"</span> and update the microphone setting</li>
+                  <li>Refresh this page and try again</li>
+                </ol>
+              </div>
+            </div>
+            
+            <div className="rounded-md bg-blue-50 p-4 border border-blue-100">
               <div className="flex">
                 <div className="flex-shrink-0">
-                  <Info className="h-5 w-5 text-blue-400" />
+                  <Info className="h-5 w-5 text-blue-500" />
                 </div>
                 <div className="ml-3">
-                  <p className="text-sm text-blue-700 dark:text-blue-200">
-                    Your audio will be processed securely and only used for transcription purposes.
+                  <h4 className="text-sm font-medium text-blue-800">Alternative Option</h4>
+                  <p className="text-sm text-blue-700 mt-1">
+                    If you continue to have microphone issues, you can manually type your transcript in the text area after attempting the recording.
                   </p>
                 </div>
               </div>
             </div>
           </div>
           
-          <DialogFooter>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button 
               variant="outline" 
+              className="w-full sm:w-auto"
               onClick={() => setShowPermissionDialog(false)}
             >
-              Cancel
+              <X className="mr-2 h-4 w-4" />
+              Close This Dialog
             </Button>
-            <Button 
-              onClick={() => {
-                startRecording();
-                setShowPermissionDialog(false);
-              }}
-            >
-              <MicIcon className="mr-2 h-4 w-4" />
-              Start Recording
-            </Button>
+            
+            <div className="flex gap-2 w-full sm:w-auto">
+              <Button 
+                variant="secondary"
+                className="flex-1"
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Refresh Page
+              </Button>
+              
+              <Button 
+                variant="default"
+                className="flex-1"
+                onClick={() => {
+                  startRecording();
+                  setShowPermissionDialog(false);
+                }}
+              >
+                <MicIcon className="mr-2 h-4 w-4" />
+                Try Again
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
