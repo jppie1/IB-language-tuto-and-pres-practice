@@ -1469,6 +1469,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // End discussion session and generate feedback
+  app.post("/api/discussion-sessions/:id/regenerate-questions", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const session = await storage.getDiscussionSession(id);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Discussion session not found" });
+      }
+      
+      // Get the prepared speech session
+      const preparedSpeech = await storage.getPreparedSpeechSession(session.preparedSpeechId);
+      if (!preparedSpeech) {
+        return res.status(404).json({ error: "Prepared speech session not found" });
+      }
+      
+      // Get the literary extract
+      const extract = await storage.getLiteraryExtract(preparedSpeech.extractId);
+      if (!extract) {
+        return res.status(404).json({ error: "Literary extract not found" });
+      }
+      
+      // Delete existing exchanges
+      await storage.deleteDiscussionExchangesBySessionId(id);
+      
+      // Generate new questions based on transcript
+      if (openaiService.isInitialized() && preparedSpeech.transcript && extract) {
+        try {
+          const promptForQuestions = `
+          ## Task: Generate contextual follow-up questions for an IB English B discussion.
+
+          ## Literary Extract:
+          Title: ${extract.title}
+          Author: ${extract.author}
+          Extract: ${extract.content.substring(0, 500)}${extract.content.length > 500 ? '...' : ''}
+
+          ## Student's Speech Transcript:
+          ${preparedSpeech.transcript}
+
+          ## Instructions:
+          Generate 3 contextual follow-up questions that:
+          1. Build on key points from the student's speech
+          2. Require critical thinking and analysis
+          3. Encourage the student to expand their ideas
+          4. Relate to themes, characters, or literary devices in the extract
+          5. Are appropriate for IB English B Individual Oral examination
+
+          Format the questions as a JSON array with exactly 3 items.
+          `;
+
+          const response = await openaiService.client.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
+              { role: "user", content: promptForQuestions }
+            ],
+            response_format: { type: "json_object" }
+          });
+
+          // Parse the questions, with error handling and generate final list
+          let finalQuestions = [
+            "How does this extract explore the central themes of the literary work?",
+            "What literary devices does the author use to convey their message in this extract?",
+            "How does this extract develop the characters and advance the narrative?"
+          ];
+          
+          try {
+            const questionsData = JSON.parse(response.choices[0].message.content);
+            
+            // Check different possible formats OpenAI might return
+            if (Array.isArray(questionsData.questions) && questionsData.questions.length > 0) {
+              finalQuestions = questionsData.questions;
+            } else if (Array.isArray(questionsData) && questionsData.length > 0) {
+              finalQuestions = questionsData;
+            }
+                
+            console.log("Regenerated questions:", finalQuestions);
+          } catch (parseError) {
+            console.error("Error parsing regenerated questions data:", parseError);
+            console.log("Using default questions instead");
+          }
+          
+          // Create discussion exchanges for each question
+          for (const question of finalQuestions) {
+            await storage.createDiscussionExchange({
+              sessionId: session.id,
+              question,
+              response: null,
+              transcript: null
+            });
+          }
+          
+          return res.status(200).json({ 
+            success: true, 
+            message: "Questions regenerated successfully" 
+          });
+          
+        } catch (error) {
+          console.error("Error regenerating discussion questions:", error);
+          return res.status(500).json({ 
+            error: "Failed to regenerate discussion questions",
+            details: error instanceof Error ? error.message : "Unknown error"
+          });
+        }
+      } else {
+        return res.status(400).json({ 
+          error: "Cannot regenerate questions without transcript and OpenAI"
+        });
+      }
+      
+    } catch (error) {
+      console.error("Error in regenerate-questions endpoint:", error);
+      return res.status(500).json({ 
+        error: "Server error",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+  
   app.post("/api/discussion-sessions/:id/end", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id, 10);

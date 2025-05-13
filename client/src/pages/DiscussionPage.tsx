@@ -259,6 +259,9 @@ export default function DiscussionPage() {
   const [isSavingResponse, setIsSavingResponse] = useState(false);
   const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
   const [isEndingSession, setIsEndingSession] = useState(false);
+  const [showTranscriptInput, setShowTranscriptInput] = useState(false);
+  const [manualTranscript, setManualTranscript] = useState("");
+  const [isSavingTranscript, setIsSavingTranscript] = useState(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -524,6 +527,69 @@ export default function DiscussionPage() {
   };
   
   // End the discussion session and generate feedback
+  const saveManualTranscript = async () => {
+    if (!sessionId || !preparedSpeech.id || !manualTranscript.trim()) return;
+    
+    setIsSavingTranscript(true);
+    
+    try {
+      // 1. Save the transcript to the prepared speech session
+      const response = await fetch(`/api/prepared-speech-sessions/${preparedSpeech.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ 
+          transcript: manualTranscript.trim()
+        }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to save transcript");
+      }
+      
+      // 2. Re-generate discussion questions based on the new transcript
+      const regenerateResponse = await fetch(`/api/discussion-sessions/${sessionId}/regenerate-questions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
+      
+      if (!regenerateResponse.ok) {
+        toast({
+          title: "Transcript Saved",
+          description: "Your transcript was saved, but we couldn't update the questions. Try refreshing the page.",
+          variant: "default"
+        });
+      } else {
+        toast({
+          title: "Success!",
+          description: "Your transcript was saved and discussion questions were updated.",
+          variant: "default"
+        });
+      }
+      
+      // Refresh the discussion data
+      queryClient.invalidateQueries({ queryKey: [`/api/discussion-sessions/${sessionId}`] });
+      
+      // Hide the transcript input
+      setShowTranscriptInput(false);
+      setManualTranscript("");
+      
+    } catch (error) {
+      console.error("Error saving transcript:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to save transcript",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSavingTranscript(false);
+    }
+  };
+
   const endSession = async () => {
     if (!sessionId) return;
     
