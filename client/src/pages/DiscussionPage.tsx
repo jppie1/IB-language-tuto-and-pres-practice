@@ -879,43 +879,83 @@ export default function DiscussionPage() {
                         </p>
                       ) : (
                         <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm text-destructive font-medium">No transcript available</p>
-                            <Badge variant="outline" className="text-xs bg-destructive/10 text-destructive">Required for discussion</Badge>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            To generate relevant discussion questions, a transcript of your prepared speech is needed.
-                            Return to the Prepared Speech page to manually type your transcript if the auto-transcription failed.
-                          </p>
+                          {showTranscriptInput ? (
+                            <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded-md border border-amber-200 dark:border-amber-800">
+                              <div className="flex items-center justify-between mb-2">
+                                <h3 className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                                  Add Your Transcript
+                                </h3>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="h-7 w-7 p-0" 
+                                  onClick={() => setShowTranscriptInput(false)}
+                                >
+                                  <X className="h-4 w-4 text-amber-600" />
+                                  <span className="sr-only">Close</span>
+                                </Button>
+                              </div>
+                              
+                              <p className="text-xs text-amber-700 dark:text-amber-400 mb-3">
+                                Enter your prepared speech transcript below. This will be used to generate 
+                                relevant discussion questions based on your speech content.
+                              </p>
+                              
+                              <Textarea 
+                                placeholder="Enter your prepared speech transcript here..."
+                                className="min-h-[150px] mb-3 bg-white dark:bg-gray-900"
+                                value={manualTranscript}
+                                onChange={(e) => setManualTranscript(e.target.value)}
+                              />
+                              
+                              <div className="flex justify-end gap-2">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  onClick={() => setShowTranscriptInput(false)}
+                                >
+                                  <X className="h-4 w-4 mr-1" />
+                                  Cancel
+                                </Button>
+                                <Button 
+                                  variant="default" 
+                                  size="sm"
+                                  disabled={!manualTranscript.trim() || isSavingTranscript}
+                                  onClick={saveManualTranscript}
+                                >
+                                  {isSavingTranscript ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                      Saving...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Save className="h-4 w-4 mr-2" />
+                                      Save & Update Questions
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">No transcript available</p>
+                                <Badge variant="outline" className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800">Required for discussion</Badge>
+                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                Adding a transcript of your prepared speech will help generate more relevant discussion questions.
+                              </p>
+                            </>
+                          )}
                           <div className="mt-2 flex gap-2">
                             <Button 
                               variant="default" 
                               size="sm"
-                              onClick={() => {
-                                // Create a direct link that includes both IDs
-                                if (preparedSpeech && preparedSpeech.id > 0) {
-                                  // Navigate to prepared speech with an additional query parameter
-                                  // to indicate we want to edit the transcript
-                                  navigate(`/prepared-speech/${preparedSpeech.id}?editTranscript=true&discussionId=${sessionId}`);
-                                } else {
-                                  // If the prepared speech session doesn't exist,
-                                  // try to navigate based on the discussion session ID
-                                  if (sessionId && sessionId > 0) {
-                                    navigate(`/literary-extracts?startTranscript=true&discussionId=${sessionId}`);
-                                  } else {
-                                    // Last resort, just go to literary extracts
-                                    toast({
-                                      title: "Sessions Not Found",
-                                      description: "We couldn't find your speech sessions. Please start with a new literary extract.",
-                                      variant: "destructive"
-                                    });
-                                    navigate("/literary-extracts");
-                                  }
-                                }
-                              }}
+                              onClick={() => setShowTranscriptInput(true)}
                             >
-                              <ArrowLeft className="mr-2 h-4 w-4" />
-                              Add Transcript Manually
+                              <Edit className="mr-2 h-4 w-4" />
+                              Add Transcript Directly
                             </Button>
                             <Button
                               variant="outline"
