@@ -18,13 +18,25 @@ import {
   RefreshCw, 
   Loader2, 
   Send, 
+  SendHorizontal,
   Mic, 
   MicOff, 
   Book, 
   BookOpen,
   MessageSquare,
-  Info
+  Info,
+  Play,
+  Square,
+  Clock,
+  Flag,
+  AlertCircle
 } from "lucide-react";
+import { 
+  Alert,
+  AlertCircle as AlertCircleIcon,
+  AlertTitle,
+  AlertDescription
+} from "@/components/ui/alert";
 
 type Message = {
   id: string;
