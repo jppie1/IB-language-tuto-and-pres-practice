@@ -534,13 +534,43 @@ export default function DiscussionPage() {
   
   // End the discussion session and generate feedback
   const saveManualTranscript = async () => {
-    if (!sessionId || !preparedSpeech.id || !manualTranscript.trim()) return;
+    // Enhanced validation for prepared speech ID
+    if (!sessionId || !manualTranscript.trim()) {
+      toast({
+        title: "Error",
+        description: "Missing required information",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    if (!preparedSpeech.id || preparedSpeech.id <= 0) {
+      toast({
+        title: "Error",
+        description: "Could not find the prepared speech session. Try refreshing the page.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     setIsSavingTranscript(true);
     
     try {
+      console.log("Saving transcript for prepared speech ID:", preparedSpeech.id);
+      
+      // Get the latest discussion session data
+      const discussionResponse = await fetch(`/api/discussion-sessions/${sessionId}`);
+      const freshDiscussionData = await discussionResponse.json();
+      
+      if (!freshDiscussionData.preparedSpeech || !freshDiscussionData.preparedSpeech.id) {
+        throw new Error("Could not retrieve prepared speech session. Please refresh and try again.");
+      }
+      
+      const preparedSpeechId = freshDiscussionData.preparedSpeech.id;
+      console.log("Retrieved fresh prepared speech ID:", preparedSpeechId);
+      
       // 1. Save the transcript to the prepared speech session
-      const response = await fetch(`/api/prepared-speech-sessions/${preparedSpeech.id}`, {
+      const response = await fetch(`/api/prepared-speech-sessions/${preparedSpeechId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -560,7 +590,10 @@ export default function DiscussionPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
-        }
+        },
+        body: JSON.stringify({
+          preparedSpeechId: preparedSpeechId
+        })
       });
       
       if (!regenerateResponse.ok) {
@@ -751,6 +784,14 @@ export default function DiscussionPage() {
   
   // Make sure we properly handle the prepared speech data
   const preparedSpeech = discussionData?.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
+  
+  // Initialize the transcript state when the discussion data loads
+  useEffect(() => {
+    if (discussionData?.preparedSpeech?.transcript) {
+      setManualTranscript(discussionData.preparedSpeech.transcript);
+    }
+  }, [discussionData?.preparedSpeech?.transcript]);
+
   console.log("Prepared speech data:", 
     { id: preparedSpeech.id, extractId: preparedSpeech.extractId, hasTranscript: !!preparedSpeech.transcript });
   
