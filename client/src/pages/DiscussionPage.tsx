@@ -357,7 +357,7 @@ export default function DiscussionPage() {
               <Button
                 variant="default"
                 size="sm"
-                onClick={() => discussionId && setLocation(`/ai-discussion/${discussionId}`)}
+                onClick={() => params?.id && setLocation(`/ai-discussion/${params.id}`)}
               >
                 <MessageSquare className="mr-2 h-4 w-4" />
                 AI Teacher Discussion

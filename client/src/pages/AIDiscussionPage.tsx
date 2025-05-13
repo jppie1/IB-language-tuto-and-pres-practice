@@ -157,11 +157,28 @@ Your response should follow this pattern:
 2. A single, focused question about a specific element of their analysis or the extract
       `;
       
-      // Create simulated delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Call the API for a response
+      const response = await fetch('/api/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          messageType: 'literary-discussion',
+          sessionId: discussionId,
+          prompt: prompt,
+          extractId: extractInfo.id,
+          transcript: transcript
+        })
+      });
       
-      // Generate first teacher message
-      const teacherResponse = await getAIResponse(prompt);
+      if (!response.ok) {
+        throw new Error('Failed to get AI response');
+      }
+      
+      const data = await response.json();
+      const teacherResponse = data.response || 
+        "Thank you for your analysis of the literary extract. I appreciate your insights, especially about the themes you identified. Could you elaborate on how the author's use of language contributes to the overall tone of the extract?";
       
       // Add first teacher message
       const newMessage: Message = {
@@ -172,6 +189,24 @@ Your response should follow this pattern:
       };
       
       setMessages(prevMessages => [...prevMessages, newMessage]);
+      
+      // Store the exchange in the discussion session
+      try {
+        await fetch(`/api/discussion-exchanges/${discussionId}/response`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            question: teacherResponse, // In this case, the teacher is asking the question
+            response: null
+          })
+        });
+      } catch (storeError) {
+        console.error("Error storing exchange:", storeError);
+        // Non-fatal error, we can continue
+      }
+      
       setConversationStarted(true);
     } catch (error) {
       console.error("Error starting discussion:", error);
@@ -233,8 +268,20 @@ Your response should follow this pattern:
     
     try {
       // Build prompt with message history and context
-      const promptMessages = messages
+      const messageHistory = messages
         .filter(msg => msg.role !== 'system')
+        .map(msg => ({
+          role: msg.role === 'user' ? 'user' : 'assistant', 
+          content: msg.content
+        }));
+      
+      // Add the current message
+      messageHistory.push({
+        role: 'user',
+        content: userInput
+      });
+      
+      const promptMessages = messageHistory
         .map(msg => `${msg.role === 'assistant' ? 'Teacher' : 'Student'}: ${msg.content}`)
         .join("\n");
       
@@ -250,8 +297,6 @@ Content: "${extractInfo?.content || 'Content not available'}"
 Previous conversation:
 ${promptMessages}
 
-Student's latest response: "${userInput}"
-
 Based on the student's response, continue the discussion with thoughtful feedback and ask a follow-up question.
 Your response should:
 1. Acknowledge and respond to what the student just said
@@ -260,8 +305,28 @@ Your response should:
 Keep your response concise (max 150 words) and focused on literary analysis.
       `;
       
-      // Get AI response
-      const teacherResponse = await getAIResponse(prompt);
+      // Call the API for a response
+      const response = await fetch('/api/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          messageType: 'literary-discussion',
+          sessionId: discussionId,
+          prompt: prompt,
+          extractId: extractInfo?.id || null,
+          transcript: transcript || '',
+          messageHistory: messageHistory
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to get AI response');
+      }
+      
+      const data = await response.json();
+      const teacherResponse = data.response || "I apologize, but I'm having trouble generating a response. Could you please try again?";
       
       // Add teacher response
       const teacherMessage: Message = {
@@ -272,6 +337,23 @@ Keep your response concise (max 150 words) and focused on literary analysis.
       };
       
       setMessages(prevMessages => [...prevMessages, teacherMessage]);
+      
+      // Store the exchange in the discussion session
+      try {
+        await fetch(`/api/discussion-exchanges/${discussionId}/response`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            question: userInput,
+            response: teacherResponse
+          })
+        });
+      } catch (storeError) {
+        console.error("Error storing exchange:", storeError);
+        // Non-fatal error, we can continue without storing
+      }
       
     } catch (error) {
       console.error("Error sending message:", error);
