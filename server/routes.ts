@@ -295,7 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Generate AI response using OpenAI
-      const response = await openaiService.generateResponse(prompt);
+      const response = await openaiService.generateResponse(prompt, [], "intermediate");
       
       // Store the exchange in the database
       const exchange = await storage.createDiscussionExchange({
@@ -363,7 +363,7 @@ Keep your response focused and concise (around 100-150 words).
         `;
         
         // Generate AI response
-        const response = await openaiService.generateResponse(teacherPrompt);
+        const response = await openaiService.generateResponse(teacherPrompt, [], "intermediate");
         
         // Store the exchange
         await storage.createDiscussionExchange({

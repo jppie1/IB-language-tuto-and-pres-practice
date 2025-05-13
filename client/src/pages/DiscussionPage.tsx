@@ -353,14 +353,24 @@ export default function DiscussionPage() {
                 Based on your prepared speech, let's have a discussion to deepen your understanding.
               </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setLocation("/")}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Home
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => discussionId && setLocation(`/ai-discussion/${discussionId}`)}
+              >
+                <MessageSquare className="mr-2 h-4 w-4" />
+                AI Teacher Discussion
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setLocation("/")}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Home
+              </Button>
+            </div>
           </div>
         </CardHeader>
       </Card>
