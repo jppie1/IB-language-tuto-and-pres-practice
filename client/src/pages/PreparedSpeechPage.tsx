@@ -946,7 +946,12 @@ export default function PreparedSpeechPage() {
                   
                   <div className="mt-4">
                     <div className="flex justify-between items-center mb-2">
-                      <p className="text-sm font-medium">Transcript:</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium">Transcript:</p>
+                        <Badge variant={audioBlob ? "default" : "outline"} className="text-xs">
+                          {audioBlob ? "Auto-transcribed" : "Manual entry available"}
+                        </Badge>
+                      </div>
                       {transcript && (
                         <Button 
                           variant="outline" 
@@ -968,8 +973,16 @@ export default function PreparedSpeechPage() {
                         </Button>
                       )}
                     </div>
+                    <div className="mb-2 text-xs text-muted-foreground flex items-center">
+                      <Info className="w-3 h-3 mr-1" />
+                      {audioBlob ? 
+                        "You can edit this transcript if needed before saving." : 
+                        "You can manually type your speech transcript here if recording doesn't work."}
+                    </div>
                     <Textarea
-                      placeholder="Your speech transcript will appear here after recording..."
+                      placeholder={audioBlob ? 
+                        "Your speech transcript will appear here after recording..." : 
+                        "Type your speech transcript here if auto-transcription isn't working..."}
                       className="min-h-[200px] text-sm"
                       value={transcript}
                       onChange={(e) => setTranscript(e.target.value)}
