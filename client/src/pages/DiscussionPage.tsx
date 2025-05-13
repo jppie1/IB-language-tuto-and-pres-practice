@@ -555,12 +555,12 @@ export default function DiscussionPage() {
                           size="sm"
                           onClick={() => {
                             // Navigate to the simplified transcript entry page
-                            if (sessionId && preparedSpeech.id) {
-                              setLocation(`/direct-transcript/${preparedSpeech.id}/${sessionId}`);
+                            if (sessionId) {
+                              setLocation(`/simple-transcript/${sessionId}`);
                             } else {
                               toast({
                                 title: "Error",
-                                description: "Could not find session information. Please refresh the page.",
+                                description: "Could not find discussion session ID. Please refresh the page.",
                                 variant: "destructive"
                               });
                             }
