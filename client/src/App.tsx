@@ -11,6 +11,7 @@ import LiteraryExtractsPage from "@/pages/LiteraryExtractsPage";
 import PreparedSpeechPage from "@/pages/PreparedSpeechPage";
 import DiscussionPage from "@/pages/DiscussionPage";
 import SimpleTranscriptPage from "@/pages/SimpleTranscriptPage";
+import SimpleDiscussionPage from "@/pages/SimpleDiscussionPage";
 import RecorderTest from "@/pages/RecorderTest";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -30,6 +31,7 @@ function Router() {
           <ProtectedRoute path="/prepared-speech/:id" component={PreparedSpeechPage} />
           <ProtectedRoute path="/discussion/:id" component={DiscussionPage} />
           <ProtectedRoute path="/simple-transcript/:discussionId" component={SimpleTranscriptPage} />
+          <ProtectedRoute path="/simple-discussion/:id" component={SimpleDiscussionPage} />
           <ProtectedRoute path="/recorder-test" component={RecorderTest} />
           <Route component={NotFound} />
         </Switch>

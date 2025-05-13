@@ -611,25 +611,47 @@ export default function DiscussionPage() {
                     )}
                     {!showTranscriptInput && (
                       <div className="mt-2 flex gap-2">
-                        <Button 
-                          variant="default" 
-                          size="sm"
-                          onClick={() => {
-                            // Navigate to the simplified transcript entry page
-                            if (sessionId) {
-                              setLocation(`/simple-transcript/${sessionId}`);
-                            } else {
-                              toast({
-                                title: "Error",
-                                description: "Could not find discussion session ID. Please refresh the page.",
-                                variant: "destructive"
-                              });
-                            }
-                          }}
-                        >
-                          <Edit className="mr-2 h-4 w-4" />
-                          Add Transcript Directly
-                        </Button>
+                        <div className="flex flex-col gap-2">
+                          <Button 
+                            variant="default" 
+                            size="sm"
+                            onClick={() => {
+                              // Navigate to the simplified transcript entry page
+                              if (sessionId) {
+                                setLocation(`/simple-transcript/${sessionId}`);
+                              } else {
+                                toast({
+                                  title: "Error",
+                                  description: "Could not find discussion session ID. Please refresh the page.",
+                                  variant: "destructive"
+                                });
+                              }
+                            }}
+                          >
+                            <Edit className="mr-2 h-4 w-4" />
+                            Add Transcript Directly
+                          </Button>
+                          
+                          <Button 
+                            variant="secondary" 
+                            size="sm"
+                            onClick={() => {
+                              // Navigate to the simplified discussion page
+                              if (sessionId) {
+                                setLocation(`/simple-discussion/${sessionId}`);
+                              } else {
+                                toast({
+                                  title: "Error",
+                                  description: "Could not find discussion session ID. Please refresh the page.",
+                                  variant: "destructive"
+                                });
+                              }
+                            }}
+                          >
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            Try Simplified Interface
+                          </Button>
+                        </div>
                         <Button
                           variant="outline"
                           size="sm"
