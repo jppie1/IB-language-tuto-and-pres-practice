@@ -545,10 +545,20 @@ export default function PreparedSpeechPage() {
         throw new Error(errorData.error || "Failed to save transcript");
       }
       
-      toast({
-        title: "Transcript saved",
-        description: "Your speech transcript has been saved successfully",
-      });
+      // Show success message with additional guidance
+      if (!feedback) {
+        toast({
+          title: "Transcript Saved",
+          description: "Your transcript has been saved. You can now submit it for feedback.",
+        });
+        // If no feedback yet, suggest the next step by showing submit dialog
+        setShowSubmitDialog(true);
+      } else {
+        toast({
+          title: "Transcript Updated",
+          description: "Your speech transcript has been updated successfully",
+        });
+      }
       
       // Refresh the session data
       queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] });
@@ -584,7 +594,7 @@ export default function PreparedSpeechPage() {
       }
       
       toast({
-        title: "Feedback generated",
+        title: "Feedback Generated",
         description: "IB rubric-based feedback has been generated for your speech",
       });
       
@@ -596,6 +606,14 @@ export default function PreparedSpeechPage() {
       
       // Refresh the session data to get the feedback
       queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] });
+      
+      // Show a more prominent toast guiding them to the next step
+      setTimeout(() => {
+        toast({
+          title: "Ready for Discussion Phase",
+          description: "Click the 'Start Discussion' button to begin the follow-up discussion questions.",
+        });
+      }, 2000);
       
     } catch (err) {
       toast({
@@ -769,11 +787,12 @@ export default function PreparedSpeechPage() {
             )}
             {hasFeedback && (
               <Button 
-                variant="outline"
+                variant="default"
                 onClick={startDiscussion}
+                className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all duration-300 animate-pulse"
               >
                 <MessageSquare className="mr-2 h-4 w-4" />
-                Start Discussion
+                Start Discussion Phase
               </Button>
             )}
           </div>
