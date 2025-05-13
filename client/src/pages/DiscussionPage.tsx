@@ -586,16 +586,15 @@ export default function DiscussionPage() {
       }
       
       // 2. Re-generate discussion questions based on the new transcript
-      console.log("Regenerating questions for session", sessionId, "with prepared speech ID:", preparedSpeechId);
+      // Note: The backend already knows the preparedSpeechId from the session,
+      // so we don't need to send it in the request
+      console.log("Regenerating questions for session", sessionId);
       
       const regenerateResponse = await fetch(`/api/discussion-sessions/${sessionId}/regenerate-questions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          preparedSpeechId: preparedSpeechId
-        })
+        }
       });
       
       console.log("Regenerate response status:", regenerateResponse.status);
