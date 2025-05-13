@@ -1265,20 +1265,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Prepared speech ID is required" });
       }
       
-      // Validate that the prepared speech session exists and has a transcript
-      const preparedSpeech = await storage.getPreparedSpeechSession(parseInt(preparedSpeechId, 10));
+      // Parse the ID properly
+      const preparedSpeechIdNumber = parseInt(preparedSpeechId, 10);
+      
+      // Validate that the prepared speech session exists
+      const preparedSpeech = await storage.getPreparedSpeechSession(preparedSpeechIdNumber);
       if (!preparedSpeech) {
-        return res.status(404).json({ error: "Prepared speech session not found" });
+        return res.status(404).json({ 
+          error: "Prepared speech session not found", 
+          code: "PREPARED_SPEECH_NOT_FOUND"
+        });
       }
       
-      // Instead of blocking when there's no transcript, we'll proceed but log a warning
-      // This allows users to manually add a transcript later if auto-transcription failed
+      // Handle missing transcript with a clearer warning
       if (!preparedSpeech.transcript) {
         console.log(`Warning: Creating discussion session for prepared speech ${preparedSpeechId} without transcript`);
       }
       
       // Check if a discussion session already exists for this prepared speech
-      const existingDiscussion = await storage.getDiscussionSessionByPreparedSpeechId(parseInt(preparedSpeechId, 10));
+      const existingDiscussion = await storage.getDiscussionSessionByPreparedSpeechId(preparedSpeechIdNumber);
       if (existingDiscussion) {
         return res.status(400).json({ 
           error: "A discussion session already exists for this prepared speech",
@@ -1288,7 +1293,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create discussion session
       const session = await storage.createDiscussionSession({
-        preparedSpeechId: parseInt(preparedSpeechId, 10)
+        preparedSpeechId: preparedSpeechIdNumber
       });
       
       // Get the literary extract

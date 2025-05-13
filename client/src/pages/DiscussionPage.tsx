@@ -607,27 +607,58 @@ export default function DiscussionPage() {
   }
   
   if (isError || !discussionData) {
+    // Extract more specific error information if available
+    let errorMessage = "Failed to load discussion data";
+    let isPreparedSpeechMissing = false;
+    
+    if (error instanceof Error) {
+      errorMessage = error.message;
+      // Check if this is specifically a prepared speech not found error
+      if (errorMessage.includes("Prepared speech session not found") || 
+          errorMessage.includes("Prepared speech session ID is missing")) {
+        isPreparedSpeechMissing = true;
+      }
+    }
+    
     return (
       <div className="container py-10">
         <div className="flex flex-col items-center justify-center text-center">
           <h2 className="text-2xl font-bold">Error Loading Discussion</h2>
           <p className="text-muted-foreground mt-2">
-            {error instanceof Error ? error.message : "Failed to load discussion data"}
+            {errorMessage}
           </p>
-          <div className="flex gap-4 mt-4">
-            <Button 
-              variant="outline"
-              onClick={() => navigate("/literary-extracts")}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Literary Extracts
-            </Button>
-            <Button
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
-            >
-              Try Again
-            </Button>
-          </div>
+          
+          {isPreparedSpeechMissing ? (
+            <div className="mt-4 p-4 border border-amber-200 bg-amber-50 rounded-md max-w-lg text-left">
+              <h3 className="font-medium text-amber-800 mb-2">Transcript Not Found</h3>
+              <p className="text-sm text-amber-700 mb-3">
+                To start a discussion, you need to first complete a prepared speech with a transcript.
+                Please return to the Literary Extracts page to select an extract and record your prepared speech.
+              </p>
+              <Button 
+                onClick={() => navigate("/literary-extracts")}
+                className="w-full"
+              >
+                <BookOpen className="mr-2 h-4 w-4" />
+                Go to Literary Extracts
+              </Button>
+            </div>
+          ) : (
+            <div className="flex gap-4 mt-4">
+              <Button 
+                variant="outline"
+                onClick={() => navigate("/literary-extracts")}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Literary Extracts
+              </Button>
+              <Button
+                onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
+              >
+                Try Again
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     );
