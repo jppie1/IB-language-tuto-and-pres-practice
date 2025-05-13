@@ -59,6 +59,26 @@ export default function AIDiscussionPage() {
   const [conversationStarted, setConversationStarted] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  
+  // Timer state
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [timerDisplay, setTimerDisplay] = useState('00:00');
+  const [timerActive, setTimerActive] = useState(false);
+  const [sessionDuration, setSessionDuration] = useState<number | null>(null);
+  
+  // Audio recording refs
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  
+  // Voices for speech synthesis
+  const [voicesLoaded, setVoicesLoaded] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
+  
+  // Timer interval reference
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   // Auto-scroll to bottom when messages are added
   useEffect(() => {
@@ -66,6 +86,51 @@ export default function AIDiscussionPage() {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
+  
+  // Initialize speech synthesis voices
+  useEffect(() => {
+    if ('speechSynthesis' in window) {
+      // Load voices for speech synthesis
+      const loadVoices = () => {
+        const voices = window.speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          console.log("Voices loaded successfully:", voices.length);
+          
+          // Filter for natural-sounding English voices
+          const englishVoices = voices.filter(voice => 
+            voice.lang.includes('en') && !voice.name.includes('Google')
+          );
+          
+          setAvailableVoices(englishVoices.length > 0 ? englishVoices : voices);
+          setVoicesLoaded(true);
+          
+          // Set a default voice if none is selected
+          if (!selectedVoiceId && englishVoices.length > 0) {
+            setSelectedVoiceId(englishVoices[0].voiceURI);
+            localStorage.setItem('selected-voice-id', englishVoices[0].voiceURI);
+          }
+        }
+      };
+      
+      // Try immediate load
+      loadVoices();
+      
+      // Some browsers need to listen for voiceschanged event
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      
+      return () => {
+        window.speechSynthesis.onvoiceschanged = null;
+      };
+    }
+  }, [selectedVoiceId]);
+  
+  // Load saved voice preference
+  useEffect(() => {
+    const savedVoiceId = localStorage.getItem('selected-voice-id');
+    if (savedVoiceId) {
+      setSelectedVoiceId(savedVoiceId);
+    }
+  }, [voicesLoaded]);
   
   // Load initial data
   useEffect(() => {
@@ -132,6 +197,249 @@ export default function AIDiscussionPage() {
     }
   }, [isLoading, transcript, extractInfo, conversationStarted]);
   
+  // Speech synthesis function
+  const speakText = (text: string) => {
+    if (!('speechSynthesis' in window)) {
+      console.warn("Speech synthesis not supported");
+      return;
+    }
+    
+    // Cancel any ongoing speech
+    window.speechSynthesis.cancel();
+    
+    // Create a new utterance
+    const utterance = new SpeechSynthesisUtterance(text);
+    
+    // Set the selected voice if available
+    if (selectedVoiceId && availableVoices.length > 0) {
+      const voice = availableVoices.find(v => v.voiceURI === selectedVoiceId);
+      if (voice) {
+        utterance.voice = voice;
+      }
+    }
+    
+    // Set speech properties
+    utterance.rate = 0.95; // Slightly slower for clarity
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    
+    // Event handlers
+    utterance.onstart = () => {
+      setIsSpeaking(true);
+    };
+    
+    utterance.onend = () => {
+      setIsSpeaking(false);
+      
+      // After the teacher speaks, start recording the student's response automatically
+      if (!isRecording) {
+        startRecording();
+      }
+    };
+    
+    utterance.onerror = (event) => {
+      console.error('Speech synthesis error:', event);
+      setIsSpeaking(false);
+    };
+    
+    // Speak the text
+    window.speechSynthesis.speak(utterance);
+  };
+  
+  // Format timer display
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+  
+  // Start timer
+  const startTimer = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+    }
+    
+    setTimerActive(true);
+    const startTime = Date.now() - (elapsedTime * 1000);
+    
+    timerIntervalRef.current = setInterval(() => {
+      const currentTime = Math.floor((Date.now() - startTime) / 1000);
+      setElapsedTime(currentTime);
+      setTimerDisplay(formatTime(currentTime));
+      
+      // Check if we've reached the 3-4 minute mark (180-240 seconds)
+      if (currentTime >= 240) { // 4 minutes max
+        stopTimer();
+        // Stop recording if it's still going
+        if (isRecording) {
+          stopRecording();
+        }
+        
+        // Show completion message
+        toast({
+          title: "Discussion Complete",
+          description: "You've completed the 4-minute discussion session.",
+          variant: "default"
+        });
+      }
+    }, 1000);
+  };
+  
+  // Stop timer
+  const stopTimer = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    setTimerActive(false);
+  };
+  
+  // Start recording audio
+  const startRecording = async () => {
+    if (isRecording || isSpeaking) return;
+    
+    try {
+      setErrorMessage(null);
+      audioChunksRef.current = [];
+      
+      // Request microphone access
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Configure recorder options
+      let options: MediaRecorderOptions = { 
+        audioBitsPerSecond: 128000
+      };
+      
+      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+        options.mimeType = 'audio/webm;codecs=opus';
+      } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+        options.mimeType = 'audio/webm';
+      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+        options.mimeType = 'audio/mp4';
+      }
+      
+      // Create recorder
+      const recorder = new MediaRecorder(stream, options);
+      mediaRecorderRef.current = recorder;
+      
+      // Handle data
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+      
+      // Handle stop event
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        
+        // Process recording if we have data
+        if (audioChunksRef.current.length > 0) {
+          const audioType = mediaRecorderRef.current?.mimeType || 'audio/webm';
+          const audioBlob = new Blob(audioChunksRef.current, { type: audioType });
+          
+          // Process the recording
+          processRecording(audioBlob, audioType);
+        } else {
+          setIsRecording(false);
+        }
+      };
+      
+      // Start recording with 1-second slices
+      recorder.start(1000);
+      setIsRecording(true);
+      
+      // Start the timer if it's not already running
+      if (!timerActive) {
+        startTimer();
+      }
+      
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      toast({
+        title: "Microphone Error",
+        description: "Failed to access your microphone. Please check your browser permissions.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  // Stop recording
+  const stopRecording = () => {
+    if (!isRecording) return;
+    
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        // Request final data before stopping
+        if (mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.requestData();
+        }
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+      } catch (error) {
+        console.error('Error stopping recorder:', error);
+        setIsRecording(false);
+      }
+    }
+  };
+  
+  // Process the recorded audio
+  const processRecording = async (audioBlob: Blob, audioType: string) => {
+    if (!discussionId) return;
+    
+    setIsWaitingForResponse(true);
+    
+    try {
+      // Create a FormData object to send the audio file
+      const formData = new FormData();
+      const fileExtension = audioType.includes('mp4') ? 'mp4' : 'webm';
+      formData.append('audio', audioBlob, `recording.${fileExtension}`);
+      formData.append('sessionId', discussionId.toString());
+      
+      // Send to server for transcription
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to transcribe audio');
+      }
+      
+      const data = await response.json();
+      
+      if (data.text) {
+        // Add user's transcribed message to the conversation
+        const userMessage: Message = {
+          id: `user-${Date.now()}`,
+          role: 'user',
+          content: data.text,
+          timestamp: new Date()
+        };
+        
+        setMessages(prevMessages => [...prevMessages, userMessage]);
+        
+        // Get AI response
+        await sendMessage(data.text);
+      } else {
+        toast({
+          title: "No Speech Detected",
+          description: "We couldn't detect any speech in your recording. Please try again.",
+          variant: "default"
+        });
+      }
+    } catch (error) {
+      console.error('Error processing recording:', error);
+      toast({
+        title: "Error",
+        description: "Failed to process your recording. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsWaitingForResponse(false);
+    }
+  };
+  
   // Start discussion with the teacher asking the first question
   const startTeacherDiscussion = async () => {
     if (!transcript || !extractInfo || !discussionId) return;
@@ -139,6 +447,10 @@ export default function AIDiscussionPage() {
     setIsWaitingForResponse(true);
     
     try {
+      // Start the discussion timer
+      setElapsedTime(0);
+      setTimerDisplay('00:00');
+      
       // Create the system prompt for the discussion
       const prompt = `
 You are an IB English B teacher having a discussion with a student after they delivered a prepared speech about a literary extract.
@@ -155,6 +467,8 @@ Keep your response focused on one question at a time, and tailor it to what the 
 Your response should follow this pattern:
 1. A brief acknowledgment of the student's speech
 2. A single, focused question about a specific element of their analysis or the extract
+
+Keep your response under 100 words to ensure clear verbal communication.
       `;
       
       // Call the API for a response
@@ -207,6 +521,11 @@ Your response should follow this pattern:
         // Non-fatal error, we can continue
       }
       
+      // Speak the teacher's message
+      setTimeout(() => {
+        speakText(teacherResponse);
+      }, 500);
+      
       setConversationStarted(true);
     } catch (error) {
       console.error("Error starting discussion:", error);
@@ -251,17 +570,23 @@ Your response should follow this pattern:
   };
   
   // Send user message and get teacher response
-  const sendMessage = async () => {
-    if (!userInput.trim() || !discussionId) return;
+  const sendMessage = async (transcribedText?: string) => {
+    let messageContent = transcribedText || userInput.trim();
     
-    const userMessage: Message = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: userInput,
-      timestamp: new Date()
-    };
+    if (!messageContent || !discussionId) return;
     
-    setMessages(prevMessages => [...prevMessages, userMessage]);
+    // If this was manually entered, add it to messages (speech-to-text already adds it)
+    if (!transcribedText) {
+      const userMessage: Message = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: messageContent,
+        timestamp: new Date()
+      };
+      
+      setMessages(prevMessages => [...prevMessages, userMessage]);
+    }
+    
     setUserInput("");
     setIsSending(true);
     setIsWaitingForResponse(true);
@@ -275,11 +600,13 @@ Your response should follow this pattern:
           content: msg.content
         }));
       
-      // Add the current message
-      messageHistory.push({
-        role: 'user',
-        content: userInput
-      });
+      // Add the current message if it's not already in the history
+      if (!transcribedText) {
+        messageHistory.push({
+          role: 'user',
+          content: messageContent
+        });
+      }
       
       const promptMessages = messageHistory
         .map(msg => `${msg.role === 'assistant' ? 'Teacher' : 'Student'}: ${msg.content}`)
@@ -302,7 +629,7 @@ Your response should:
 1. Acknowledge and respond to what the student just said
 2. Provide brief, constructive feedback (1-2 sentences)
 3. Ask a specific follow-up question that deepens the analysis
-Keep your response concise (max 150 words) and focused on literary analysis.
+Keep your response under 80 words to ensure clear verbal communication.
       `;
       
       // Call the API for a response
@@ -346,7 +673,7 @@ Keep your response concise (max 150 words) and focused on literary analysis.
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            question: userInput,
+            question: messageContent,
             response: teacherResponse
           })
         });
@@ -355,6 +682,11 @@ Keep your response concise (max 150 words) and focused on literary analysis.
         // Non-fatal error, we can continue without storing
       }
       
+      // Speak the teacher's response after a short delay
+      setTimeout(() => {
+        speakText(teacherResponse);
+      }, 500);
+      
     } catch (error) {
       console.error("Error sending message:", error);
       toast({
@@ -362,6 +694,9 @@ Keep your response concise (max 150 words) and focused on literary analysis.
         description: "Failed to send message",
         variant: "destructive"
       });
+      
+      // If we had an error, enable manual recording again
+      setIsRecording(false);
     } finally {
       setIsSending(false);
       setIsWaitingForResponse(false);
