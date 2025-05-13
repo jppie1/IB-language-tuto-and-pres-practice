@@ -578,7 +578,7 @@ export default function DiscussionPage() {
       }
       
       // Refresh the discussion data
-      queryClient.invalidateQueries({ queryKey: [`/api/discussion-sessions/${sessionId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] });
       
       // Hide the transcript input
       setShowTranscriptInput(false);
