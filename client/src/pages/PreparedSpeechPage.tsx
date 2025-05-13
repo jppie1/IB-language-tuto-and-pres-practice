@@ -394,11 +394,41 @@ export default function PreparedSpeechPage() {
       
     } catch (err) {
       console.error("Process audio error:", err);
+      
+      // Handle different types of errors with more specific messages
+      let errorMessage = "Failed to process audio";
+      let errorAdvice = "You can still manually type your transcript in the text area below.";
+      
+      if (err instanceof Error) {
+        // Check for specific error messages
+        if (err.message.includes("Invalid file format") || err.message.includes("format")) {
+          errorMessage = "Audio format not supported";
+          errorAdvice = "Try recording again with a different browser or device, or manually type your transcript.";
+        } else if (err.message.includes("network") || err.message.includes("connection")) {
+          errorMessage = "Network error during audio processing";
+          errorAdvice = "Check your internet connection and try again, or manually type your transcript.";
+        } else if (err.message.includes("transcribe")) {
+          errorMessage = "Transcription service error";
+          errorAdvice = "The speech-to-text service encountered an issue. Please manually type your transcript.";
+        }
+      }
+      
+      // Show a more informative error toast
       toast({
-        title: "Error",
-        description: err instanceof Error ? err.message : "Failed to process audio",
+        title: "Transcription Failed",
+        description: (
+          <div className="space-y-1">
+            <p className="font-medium">{errorMessage}</p>
+            <p className="text-xs">{errorAdvice}</p>
+          </div>
+        ),
         variant: "destructive",
       });
+      
+      // Set an empty transcript to enable manual entry
+      if (!transcript) {
+        setTranscript("");
+      }
     } finally {
       setIsProcessing(false);
     }

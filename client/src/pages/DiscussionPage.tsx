@@ -773,19 +773,30 @@ export default function DiscussionPage() {
                         </p>
                       ) : (
                         <div className="flex flex-col gap-2">
-                          <p className="text-sm text-destructive font-medium">No transcript available</p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm text-destructive font-medium">No transcript available</p>
+                            <Badge variant="outline" className="text-xs bg-destructive/10 text-destructive">Required for discussion</Badge>
+                          </div>
                           <p className="text-xs text-muted-foreground">
-                            The transcript from your prepared speech could not be retrieved. 
-                            This might happen if there was an error during the recording process or if the transcript wasn't saved correctly.
+                            To generate relevant discussion questions, a transcript of your prepared speech is needed.
+                            Return to the Prepared Speech page to manually type your transcript if the auto-transcription failed.
                           </p>
-                          <div className="mt-2">
+                          <div className="mt-2 flex gap-2">
                             <Button 
-                              variant="outline" 
+                              variant="default" 
                               size="sm"
                               onClick={() => navigate(`/prepared-speech/${preparedSpeech.id}`)}
                             >
                               <ArrowLeft className="mr-2 h-4 w-4" />
-                              Return to Prepared Speech
+                              Add Transcript Manually
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
+                            >
+                              <ArrowRight className="mr-2 h-4 w-4 rotate-45" />
+                              Refresh
                             </Button>
                           </div>
                         </div>

@@ -1271,8 +1271,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Prepared speech session not found" });
       }
       
+      // Instead of blocking when there's no transcript, we'll proceed but log a warning
+      // This allows users to manually add a transcript later if auto-transcription failed
       if (!preparedSpeech.transcript) {
-        return res.status(400).json({ error: "Prepared speech session does not have a recorded speech" });
+        console.log(`Warning: Creating discussion session for prepared speech ${preparedSpeechId} without transcript`);
       }
       
       // Check if a discussion session already exists for this prepared speech
@@ -1296,23 +1298,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (openaiService.isInitialized() && extract) {
         try {
           // Generate contextual questions based on the speech and extract
+          const hasTranscript = !!preparedSpeech.transcript && preparedSpeech.transcript.trim().length > 0;
+          
           const promptForQuestions = `
-          ## Task: Generate contextual follow-up questions for an IB English B discussion.
+          ## Task: Generate ${hasTranscript ? 'contextual follow-up' : 'analytical'} questions for an IB English B discussion.
 
           ## Literary Extract:
           Title: ${extract.title}
           Author: ${extract.author}
           Extract: ${extract.content.substring(0, 500)}${extract.content.length > 500 ? '...' : ''}
 
-          ## Student's Speech Transcript:
-          ${preparedSpeech.transcript}
+          ${hasTranscript ? `## Student's Speech Transcript:
+          ${preparedSpeech.transcript}` : `## Note:
+          The student's speech transcript is not available. Generate questions based only on the literary extract.`}
 
           ## Instructions:
-          Generate 3 contextual follow-up questions that:
-          1. Build on key points from the student's speech
+          Generate 3 ${hasTranscript ? 'contextual follow-up' : 'analytical'} questions that:
+          ${hasTranscript ? `1. Build on key points from the student's speech
           2. Require critical thinking and analysis
           3. Encourage the student to expand their ideas
-          4. Relate to themes, characters, or literary devices in the extract
+          4. Relate to themes, characters, or literary devices in the extract` : 
+          `1. Focus on key themes in the extract
+          2. Explore literary devices and their effects
+          3. Require critical analysis of characters, settings, or narrative techniques
+          4. Prompt discussion about the extract's significance in its broader context`}
           5. Are appropriate for IB English B Individual Oral examination
 
           Format the questions as a JSON array with exactly 3 items.
