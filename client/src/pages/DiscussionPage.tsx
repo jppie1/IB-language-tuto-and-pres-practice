@@ -788,6 +788,7 @@ export default function DiscussionPage() {
   // Make sure we properly handle the prepared speech data
   const preparedSpeech = discussionData?.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
   
+  // ALL hooks must be called at the top level, not in conditionals
   // Log errors if they exist (moved outside of conditional)
   useEffect(() => {
     if (isError) {
@@ -944,6 +945,7 @@ export default function DiscussionPage() {
                         </p>
                       ) : (
                         <div className="flex flex-col gap-2">
+                          {/* Separate this logic into a simpler conditional render that's less likely to cause issues */}
                           {showTranscriptInput ? (
                             <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded-md border border-amber-200 dark:border-amber-800">
                               <div className="flex items-center justify-between mb-2">
@@ -966,40 +968,32 @@ export default function DiscussionPage() {
                                 relevant discussion questions based on your speech content.
                               </p>
                               
-                              <Textarea 
-                                placeholder="Enter your prepared speech transcript here..."
-                                className="min-h-[150px] mb-3 bg-white dark:bg-gray-900"
-                                value={manualTranscript}
-                                onChange={(e) => setManualTranscript(e.target.value)}
-                              />
-                              
-                              <div className="flex justify-end gap-2">
-                                <Button 
-                                  variant="outline" 
-                                  size="sm" 
-                                  onClick={() => setShowTranscriptInput(false)}
-                                >
-                                  <X className="h-4 w-4 mr-1" />
-                                  Cancel
-                                </Button>
-                                <Button 
-                                  variant="default" 
-                                  size="sm"
-                                  disabled={!manualTranscript.trim() || isSavingTranscript}
-                                  onClick={saveManualTranscript}
-                                >
-                                  {isSavingTranscript ? (
-                                    <>
-                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                      Saving...
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Save className="h-4 w-4 mr-2" />
-                                      Save & Update Questions
-                                    </>
-                                  )}
-                                </Button>
+                              {/* Simplified structure */}
+                              <div>
+                                <Textarea 
+                                  placeholder="Enter your prepared speech transcript here..."
+                                  className="min-h-[150px] mb-3 bg-white dark:bg-gray-900"
+                                  value={manualTranscript}
+                                  onChange={(e) => setManualTranscript(e.target.value)}
+                                />
+                                
+                                <div className="flex justify-end gap-2">
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={() => setShowTranscriptInput(false)}
+                                  >
+                                    Cancel
+                                  </Button>
+                                  <Button 
+                                    variant="default" 
+                                    size="sm"
+                                    disabled={!manualTranscript.trim() || isSavingTranscript}
+                                    onClick={saveManualTranscript}
+                                  >
+                                    {isSavingTranscript ? "Saving..." : "Save & Update Questions"}
+                                  </Button>
+                                </div>
                               </div>
                             </div>
                           ) : (
@@ -1017,7 +1011,11 @@ export default function DiscussionPage() {
                             <Button 
                               variant="default" 
                               size="sm"
-                              onClick={() => setShowTranscriptInput(true)}
+                              onClick={() => {
+                                // Reset the state before showing the form
+                                setManualTranscript("");
+                                setShowTranscriptInput(true);
+                              }}
                             >
                               <Edit className="mr-2 h-4 w-4" />
                               Add Transcript Directly
@@ -1025,7 +1023,12 @@ export default function DiscussionPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })}
+                              onClick={() => {
+                                // Turn off transcript input form and refresh data
+                                setShowTranscriptInput(false);
+                                setManualTranscript("");
+                                queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] })
+                              }}
                             >
                               <ArrowRight className="mr-2 h-4 w-4 rotate-45" />
                               Refresh
