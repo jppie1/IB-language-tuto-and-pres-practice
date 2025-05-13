@@ -613,6 +613,15 @@ export default function PreparedSpeechPage() {
     if (!sessionId) return;
     
     try {
+      if (!session.transcript) {
+        toast({
+          title: "Transcript Required",
+          description: "Please record or manually type your transcript before starting the discussion.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       const response = await fetch(`/api/discussion-sessions`, {
         method: "POST",
         headers: {
@@ -626,6 +635,10 @@ export default function PreparedSpeechPage() {
         
         // If a discussion session already exists, navigate to it
         if (errorData.discussionSessionId) {
+          toast({
+            title: "Discussion Already Started",
+            description: "Redirecting to your existing discussion session",
+          });
           navigate(`/discussion/${errorData.discussionSessionId}`);
           return;
         }
@@ -634,12 +647,23 @@ export default function PreparedSpeechPage() {
       }
       
       const data = await response.json();
+      toast({
+        title: "Success!",
+        description: "Discussion session created. Redirecting...",
+      });
       navigate(`/discussion/${data.session.id}`);
       
     } catch (err) {
+      console.error("Error starting discussion:", err);
+      
+      let errorMessage = "Failed to start discussion session";
+      if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+      
       toast({
         title: "Error",
-        description: err instanceof Error ? err.message : "Failed to start discussion session",
+        description: errorMessage,
         variant: "destructive",
       });
     }

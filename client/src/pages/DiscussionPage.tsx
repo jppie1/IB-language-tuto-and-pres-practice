@@ -582,14 +582,23 @@ export default function DiscussionPage() {
           <p className="text-muted-foreground mt-2">
             The discussion session ID is missing
           </p>
-          <Button 
-            variant="outline" 
-            className="mt-4"
-            onClick={() => navigate("/literary-extracts")}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Literary Extracts
-          </Button>
+          
+          <div className="mt-6 p-4 border border-amber-200 bg-amber-50 rounded-md max-w-lg text-left">
+            <h3 className="font-medium text-amber-800 mb-2">How to Start a Discussion</h3>
+            <ol className="text-sm text-amber-700 space-y-2 list-decimal pl-5 mb-4">
+              <li>First select a literary extract from the Literary Extracts page</li>
+              <li>Record or manually input your prepared speech transcript</li>
+              <li>Submit your prepared speech for feedback</li>
+              <li>Click on "Start Discussion" to begin the follow-up discussion</li>
+            </ol>
+            <Button 
+              onClick={() => navigate("/literary-extracts")}
+              className="w-full"
+            >
+              <BookOpen className="mr-2 h-4 w-4" />
+              Go to Literary Extracts
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -679,7 +688,7 @@ export default function DiscussionPage() {
   const hasFeedback = feedback !== null && feedback !== undefined;
   // Check if exchanges exist and has items before accessing
   const currentExchange = exchanges && exchanges.length > 0 ? exchanges[currentExchangeIndex] : null;
-  const hasCompletedCurrentExchange = currentExchange && currentExchange.response !== null;
+  const hasCompletedCurrentExchange = Boolean(currentExchange && currentExchange.response !== null);
   const showSessionComplete = session && session.endTime !== null && hasFeedback;
   
   return (
