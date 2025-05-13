@@ -103,14 +103,14 @@ interface SessionResponse {
 
 export default function PreparedSpeechPage() {
   const { toast } = useToast();
-  const [location, navigate] = useLocation();
+  const [, navigate] = useLocation();
   const [, params] = useRoute<{ id: string }>("/prepared-speech/:id");
   const sessionId = params?.id ? parseInt(params.id, 10) : null;
   
-  // Parse query parameters
-  const queryParams = new URLSearchParams(location.search);
-  const editTranscript = queryParams.get('editTranscript') === 'true';
-  const discussionId = queryParams.get('discussionId') ? parseInt(queryParams.get('discussionId')!, 10) : null;
+  // Get query parameters directly from URL 
+  const editTranscript = window.location.href.includes('editTranscript=true');
+  const discussionIdMatch = window.location.href.match(/discussionId=(\d+)/);
+  const discussionId = discussionIdMatch ? parseInt(discussionIdMatch[1], 10) : null;
   
   // Set initial active tab based on query params - if editTranscript is true,
   // automatically open the transcript tab
@@ -552,8 +552,20 @@ export default function PreparedSpeechPage() {
         throw new Error(errorData.error || "Failed to save transcript");
       }
       
-      // Show success message with additional guidance
-      if (!feedback) {
+      // Check if we came from discussion page (via query parameters)
+      if (editTranscript && discussionId) {
+        toast({
+          title: "Transcript Saved",
+          description: "Your transcript has been saved. Returning to discussion.",
+        });
+        
+        // Wait a moment to show the toast before navigating
+        setTimeout(() => {
+          navigate(`/discussion/${discussionId}`);
+        }, 1500);
+      } 
+      // Regular case - not coming from discussion page
+      else if (!feedback) {
         toast({
           title: "Transcript Saved",
           description: "Your transcript has been saved. You can now submit it for feedback.",
@@ -1140,12 +1152,40 @@ export default function PreparedSpeechPage() {
                         </Button>
                       )}
                     </div>
-                    <div className="mb-2 text-xs text-muted-foreground flex items-center">
-                      <Info className="w-3 h-3 mr-1" />
-                      {audioBlob ? 
-                        "You can edit this transcript if needed before saving." : 
-                        "You can manually type your speech transcript here if recording doesn't work."}
-                    </div>
+                    {editTranscript && discussionId ? (
+                      <div className="mb-3 p-3 rounded-md bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Info className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <p className="font-medium text-sm text-amber-800 dark:text-amber-300">
+                            Adding transcript for discussion
+                          </p>
+                        </div>
+                        <p className="text-xs text-amber-700 dark:text-amber-400 mb-2">
+                          Enter your speech transcript below and click "Save Transcript" when done.
+                          You'll automatically return to your discussion afterwards.
+                        </p>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            if (discussionId) {
+                              navigate(`/discussion/${discussionId}`);
+                            }
+                          }}
+                          className="text-xs"
+                        >
+                          <ArrowLeft className="h-3 w-3 mr-1" />
+                          Return to Discussion Without Saving
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="mb-2 text-xs text-muted-foreground flex items-center">
+                        <Info className="w-3 h-3 mr-1" />
+                        {audioBlob ? 
+                          "You can edit this transcript if needed before saving." : 
+                          "You can manually type your speech transcript here if recording doesn't work."}
+                      </div>
+                    )}
                     <Textarea
                       placeholder={audioBlob ? 
                         "Your speech transcript will appear here after recording..." : 
