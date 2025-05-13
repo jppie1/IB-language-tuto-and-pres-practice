@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
 import {
   Card,
   CardContent,
@@ -31,9 +32,8 @@ import {
   Flag,
   AlertCircle
 } from "lucide-react";
-import { 
+import {
   Alert,
-  AlertCircle as AlertCircleIcon,
   AlertTitle,
   AlertDescription
 } from "@/components/ui/alert";
@@ -551,36 +551,6 @@ Keep your response under 100 words to ensure clear verbal communication.
     }
   };
   
-  // Get AI response based on discussion history and context
-  const getAIResponse = async (prompt: string): Promise<string> => {
-    try {
-      // Make an API call to our OpenAI API endpoint
-      const response = await fetch('/api/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          prompt: prompt,
-          sessionId: discussionId,
-          messageType: 'literary-discussion',
-          extractId: extractInfo?.id || null,
-          transcript: transcript || ''
-        })
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to get AI response');
-      }
-      
-      const data = await response.json();
-      return data.response || "I apologize, but I'm having trouble generating a response. Could you please try again?";
-    } catch (error) {
-      console.error("Error getting AI response:", error);
-      return "I apologize, but I'm having trouble generating a response. Could you please try again?";
-    }
-  };
-  
   // Send user message and get teacher response
   const sendMessage = async (transcribedText?: string) => {
     let messageContent = transcribedText || userInput.trim();
@@ -714,213 +684,311 @@ Keep your response under 80 words to ensure clear verbal communication.
       setIsWaitingForResponse(false);
     }
   };
-  
+
   return (
     <div className="container py-6">
       <Card className="mb-6">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <CardTitle>Interactive Discussion</CardTitle>
+              <CardTitle className="mb-2">AI Teacher Discussion</CardTitle>
               <CardDescription>
                 {extractInfo ? (
                   <span>
-                    Discussing "{extractInfo.title}" by {extractInfo.author}
+                    Discussing "{extractInfo.title}" by {extractInfo.author} - Voice Conversation
                   </span>
                 ) : (
-                  <span>Literary discussion with AI English Teacher</span>
+                  <span>Interactive discussion with AI English Teacher</span>
                 )}
               </CardDescription>
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
+            <div className="flex items-center gap-4 mt-4 lg:mt-0">
+              {/* Timer display */}
+              {conversationStarted && (
+                <div className="flex items-center gap-1">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <span className={`font-mono text-lg ${elapsedTime >= 180 ? 'text-green-600 dark:text-green-400' : ''}`}>
+                    {timerDisplay}
+                  </span>
+                </div>
+              )}
+              
+              <Button 
+                variant="outline" 
+                size="sm" 
                 onClick={() => discussionId && setLocation(`/discussion/${discussionId}`)}
-                size="sm"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Discussion
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setLocation("/")}
-                size="sm"
-              >
-                Back to Home
               </Button>
             </div>
           </div>
         </CardHeader>
       </Card>
       
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         {/* Sidebar with context */}
         <div className="md:col-span-1">
-          <div className="space-y-4">
-            {/* Transcript card */}
-            <Card>
+          <Card className="mb-4">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center">
+                <BookOpen className="mr-2 h-4 w-4" />
+                Your Prepared Speech
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="max-h-[200px] overflow-y-auto text-sm opacity-80">
+                {transcript ? (
+                  <div className="whitespace-pre-wrap">{transcript}</div>
+                ) : (
+                  <div className="text-muted-foreground italic">No transcript available.</div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Extract card */}
+          {extractInfo && (
+            <Card className="mb-4">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center">
-                  <BookOpen className="mr-2 h-4 w-4" />
-                  Your Prepared Speech
+                  <Book className="mr-2 h-4 w-4" />
+                  Literary Extract
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="max-h-[200px] overflow-y-auto text-sm opacity-80">
-                  {transcript ? (
-                    <div className="whitespace-pre-wrap">{transcript}</div>
-                  ) : (
-                    <div className="text-muted-foreground italic">No transcript available.</div>
-                  )}
+                <div className="space-y-2">
+                  <div>
+                    <div className="font-medium text-sm">{extractInfo.title}</div>
+                    <div className="text-xs text-muted-foreground">by {extractInfo.author}</div>
+                  </div>
+                  <div className="max-h-[200px] overflow-y-auto text-sm opacity-80">
+                    <div className="whitespace-pre-wrap">{extractInfo.content}</div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
-            
-            {/* Extract card */}
-            {extractInfo && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center">
-                    <Book className="mr-2 h-4 w-4" />
-                    Literary Extract
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div>
-                      <div className="font-medium text-sm">{extractInfo.title}</div>
-                      <div className="text-xs text-muted-foreground">by {extractInfo.author}</div>
-                    </div>
-                    <div className="max-h-[200px] overflow-y-auto text-sm opacity-80">
-                      <div className="whitespace-pre-wrap">{extractInfo.content}</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            
-            {/* Info card */}
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center">
-                  <Info className="mr-2 h-4 w-4" />
-                  About This Discussion
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
-                <p className="mb-2">
-                  This is an interactive discussion with an AI English teacher about your analysis of the literary extract.
-                </p>
-                <p>
-                  The teacher will ask you questions based on your prepared speech, and you can respond to deepen the discussion.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          )}
+
+          {/* Discussion Info */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center">
+                <Info className="mr-2 h-4 w-4" />
+                About Voice Discussion
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm">
+              <ul className="space-y-2 list-disc pl-4 text-muted-foreground">
+                <li>Listen to the teacher's questions spoken out loud</li>
+                <li>Use the microphone button to record your responses</li>
+                <li>Continue the conversation for 3-4 minutes</li>
+                <li>When you reach the green timer (3+ minutes), you can end the discussion</li>
+              </ul>
+            </CardContent>
+          </Card>
         </div>
         
         {/* Main chat area */}
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
           <Card className="h-full flex flex-col">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-3">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-lg flex items-center">
                   <MessageSquare className="mr-2 h-5 w-5" />
                   Discussion with AI Teacher
                 </CardTitle>
-                <Badge variant="outline">
-                  {isWaitingForResponse ? "Teacher is typing..." : "Ready"}
-                </Badge>
+                
+                {!conversationStarted ? (
+                  <Badge variant="outline">Ready to start</Badge>
+                ) : (
+                  <Badge variant={isRecording ? "destructive" : (isSpeaking ? "default" : "outline")}>
+                    {isRecording ? "Recording..." : (isSpeaking ? "Teacher speaking..." : "Your turn")}
+                  </Badge>
+                )}
               </div>
-              <Separator className="my-2" />
             </CardHeader>
             
-            <CardContent className="flex-grow overflow-hidden">
+            <CardContent className="flex-grow overflow-hidden relative">
               {isLoading ? (
-                <div className="flex flex-col items-center justify-center h-full">
+                <div className="flex flex-col items-center justify-center h-[400px]">
                   <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
                   <p className="text-muted-foreground">Loading discussion...</p>
                 </div>
-              ) : (
-                <div className="h-[calc(65vh-170px)] overflow-y-auto pr-2 space-y-6">
-                  {/* Display all messages */}
-                  {messages.map((message, index) => (
-                    <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[80%] ${message.role === 'system' && 'mx-auto max-w-[90%]'}`}>
-                        {message.role === 'system' ? (
-                          <div className="bg-muted/40 text-center p-3 rounded-lg text-sm">
-                            {message.content}
-                          </div>
-                        ) : message.role === 'user' ? (
-                          <div className="bg-primary text-primary-foreground p-3 rounded-lg shadow-sm">
-                            <div className="text-sm">{message.content}</div>
-                          </div>
-                        ) : (
-                          <div className="bg-secondary text-secondary-foreground p-3 rounded-lg shadow-sm">
-                            <div className="text-xs text-muted-foreground mb-1 font-medium">English Teacher</div>
-                            <div className="text-sm">{message.content}</div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+              ) : !conversationStarted ? (
+                <div className="flex flex-col items-center justify-center h-[400px] text-center">
+                  <MessageSquare className="h-12 w-12 text-primary mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Start Speaking Discussion</h3>
+                  <p className="text-muted-foreground text-center mb-6 max-w-md">
+                    Begin a 3-4 minute conversation with the AI teacher about your prepared speech. 
+                    Listen to questions and respond using your voice.
+                  </p>
                   
-                  {/* Loading animation when teacher is typing */}
-                  {isWaitingForResponse && messages.length > 0 && (
-                    <div className="flex justify-start">
-                      <div className="bg-muted p-3 rounded-lg flex items-center space-x-2">
-                        <div className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:-0.3s]"></div>
-                        <div className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:-0.15s]"></div>
-                        <div className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce"></div>
+                  {errorMessage && (
+                    <Alert variant="destructive" className="mb-4 max-w-md">
+                      <div className="flex items-center">
+                        <AlertCircle className="h-4 w-4 mr-2" />
+                        <AlertTitle>Error</AlertTitle>
                       </div>
-                    </div>
+                      <AlertDescription>{errorMessage}</AlertDescription>
+                    </Alert>
                   )}
                   
-                  {/* Reference for scrolling to bottom */}
-                  <div ref={messagesEndRef} />
+                  <Button 
+                    onClick={() => startTeacherDiscussion()} 
+                    disabled={isWaitingForResponse}
+                    className="gap-2"
+                  >
+                    {isWaitingForResponse ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                    Start Voice Discussion
+                  </Button>
                 </div>
+              ) : (
+                <>
+                  <div className="h-[400px] overflow-y-auto pr-2 space-y-4">
+                    {/* Display all messages */}
+                    {messages.map((message) => (
+                      <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`max-w-[85%] ${message.role === 'system' && 'mx-auto max-w-[90%]'}`}>
+                          {message.role === 'system' ? (
+                            <div className="bg-muted/40 text-center p-3 rounded-lg text-sm">
+                              {message.content}
+                            </div>
+                          ) : message.role === 'user' ? (
+                            <div className="bg-primary text-primary-foreground p-3 rounded-lg shadow-sm">
+                              <div className="text-sm">{message.content}</div>
+                              <div className="text-xs opacity-70 mt-1 text-right">
+                                You
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="bg-secondary text-secondary-foreground p-3 rounded-lg shadow-sm">
+                              <div className="text-xs text-muted-foreground mb-1 font-medium">English Teacher</div>
+                              <div className="text-sm">{message.content}</div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    
+                    {/* Loading animation when teacher is typing */}
+                    {isWaitingForResponse && messages.length > 0 && (
+                      <div className="flex justify-start">
+                        <div className="bg-muted p-3 rounded-lg flex items-center space-x-2">
+                          <div className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:-0.3s]"></div>
+                          <div className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:-0.15s]"></div>
+                          <div className="w-2 h-2 rounded-full bg-muted-foreground/50 animate-bounce"></div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Reference for scrolling to bottom */}
+                    <div ref={messagesEndRef} />
+                  </div>
+                  
+                  {/* Microphone status indicator */}
+                  <div className="absolute bottom-4 right-4">
+                    {isRecording && (
+                      <div className="bg-destructive/90 text-destructive-foreground py-1 px-3 rounded-full text-xs animate-pulse flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-white"></div>
+                        Recording
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
             </CardContent>
             
-            {/* Message input */}
-            <CardFooter className="border-t bg-background pt-2">
-              <div className="flex w-full items-end gap-2">
-                <Textarea
-                  placeholder="Type your response here..."
-                  value={userInput}
-                  onChange={(e) => setUserInput(e.target.value)}
-                  className="flex-grow min-h-[60px] max-h-[180px]"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && userInput.trim()) {
-                      e.preventDefault();
-                      sendMessage();
-                    }
-                  }}
-                  disabled={isSending || isWaitingForResponse}
-                />
-                <div className="flex flex-col gap-2">
-                  <Button
-                    size="icon"
-                    variant={isRecording ? "destructive" : "outline"}
-                    onClick={() => setIsRecording(!isRecording)}
-                    disabled={isSending || isWaitingForResponse}
-                    title={isRecording ? "Stop recording" : "Start recording"}
-                  >
-                    {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                  </Button>
+            <CardFooter className="border-t p-4">
+              {conversationStarted && (
+                <div className="w-full space-y-4">
+                  {/* Microphone controls and status */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <div className={`w-3 h-3 rounded-full mr-2 ${
+                        isRecording ? 'bg-red-500 animate-pulse' : 
+                        isSpeaking ? 'bg-green-500' : 'bg-gray-300'
+                      }`}></div>
+                      <span className="text-sm text-muted-foreground">
+                        {isRecording ? 'Recording your response...' : 
+                        isSpeaking ? 'Teacher is speaking...' : 
+                        'Ready for conversation'}
+                      </span>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      {/* Microphone control */}
+                      <Button
+                        variant={isRecording ? "destructive" : "outline"}
+                        size="sm"
+                        onClick={() => isRecording ? stopRecording() : startRecording()}
+                        disabled={isSpeaking || isWaitingForResponse}
+                        className="gap-2"
+                      >
+                        {isRecording ? (
+                          <>
+                            <Square className="h-4 w-4" />
+                            Stop
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4" />
+                            Record Response
+                          </>
+                        )}
+                      </Button>
+                      
+                      {/* End discussion button */}
+                      {elapsedTime > 0 && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            stopTimer();
+                            if (isRecording) {
+                              stopRecording();
+                            }
+                            toast({
+                              title: "Discussion Ended",
+                              description: `Discussion duration: ${formatTime(elapsedTime)}`,
+                              variant: "default"
+                            });
+                          }}
+                          disabled={isWaitingForResponse}
+                          className="gap-2"
+                        >
+                          <Flag className="h-4 w-4" />
+                          End Discussion
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                   
-                  <Button
-                    size="icon"
-                    onClick={sendMessage}
-                    disabled={!userInput.trim() || isSending || isWaitingForResponse}
-                  >
-                    {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  </Button>
+                  {/* Text input as fallback */}
+                  <div className="flex gap-2">
+                    <Textarea
+                      placeholder="Type your response (optional fallback)..."
+                      value={userInput}
+                      onChange={(e) => setUserInput(e.target.value)}
+                      className="min-h-[60px] resize-none"
+                      disabled={isSending || isWaitingForResponse || isRecording || isSpeaking}
+                    />
+                    <Button 
+                      onClick={() => sendMessage()}
+                      disabled={!userInput.trim() || isSending || isWaitingForResponse || isRecording || isSpeaking}
+                      size="icon"
+                      className="self-end"
+                    >
+                      <SendHorizontal className="h-4 w-4" />
+                      <span className="sr-only">Send</span>
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              <div className="w-full text-xs text-muted-foreground mt-2">
-                Press Shift+Enter for a new line. Enter to send.
-              </div>
+              )}
             </CardFooter>
           </Card>
         </div>
