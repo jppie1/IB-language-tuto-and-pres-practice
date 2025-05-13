@@ -825,7 +825,20 @@ export default function DiscussionPage() {
                             <Button 
                               variant="default" 
                               size="sm"
-                              onClick={() => navigate(`/prepared-speech/${preparedSpeech.id}`)}
+                              onClick={() => {
+                                // Check if we have a valid prepared speech ID (greater than 0)
+                                if (preparedSpeech && preparedSpeech.id > 0) {
+                                  navigate(`/prepared-speech/${preparedSpeech.id}`);
+                                } else {
+                                  // If not, direct to literary extracts to start over
+                                  toast({
+                                    title: "Session Not Found",
+                                    description: "We couldn't find the original speech session. Starting a new session.",
+                                    variant: "destructive"
+                                  });
+                                  navigate("/literary-extracts");
+                                }
+                              }}
                             >
                               <ArrowLeft className="mr-2 h-4 w-4" />
                               Add Transcript Manually
