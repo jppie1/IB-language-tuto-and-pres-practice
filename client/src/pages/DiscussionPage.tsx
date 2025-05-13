@@ -36,6 +36,12 @@ import {
   Save,
   Bookmark,
   BookOpen,
+  X,
+  Edit,
+  RefreshCw,
+  Square,
+  Play,
+  ChevronRight,
 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
