@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import { 
   ArrowLeft, 
   RefreshCw, 
@@ -20,7 +21,11 @@ import {
   MicOff, 
   Book, 
   BookOpen,
-  MessageSquare 
+  MessageSquare,
+  Clock,
+  VolumeX,
+  Volume2,
+  Square
 } from "lucide-react";
 
 interface Question {
@@ -66,6 +71,23 @@ export default function SimpleDiscussionPage() {
   const [userResponse, setUserResponse] = useState("");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [extractInfo, setExtractInfo] = useState<{ title: string; author: string } | null>(null);
+  
+  // Voice and recording states
+  const [isRecording, setIsRecording] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voicesLoaded, setVoicesLoaded] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
+  
+  // Timer state
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [timerDisplay, setTimerDisplay] = useState('00:00');
+  const [timerActive, setTimerActive] = useState(false);
+  
+  // Audio recording refs
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Auto-scroll to bottom when messages are added
   useEffect(() => {
@@ -73,6 +95,96 @@ export default function SimpleDiscussionPage() {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [exchanges]);
+  
+  // Initialize speech synthesis voices
+  useEffect(() => {
+    if ('speechSynthesis' in window) {
+      // Load voices for speech synthesis
+      const loadVoices = () => {
+        const voices = window.speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          console.log("Voices loaded successfully:", voices.length);
+          
+          // Filter for natural-sounding English voices
+          const englishVoices = voices.filter(voice => 
+            voice.lang.includes('en') && !voice.name.includes('Google')
+          );
+          
+          setAvailableVoices(englishVoices.length > 0 ? englishVoices : voices);
+          setVoicesLoaded(true);
+          
+          // Set a default voice if none is selected
+          if (!selectedVoiceId && englishVoices.length > 0) {
+            setSelectedVoiceId(englishVoices[0].voiceURI);
+            localStorage.setItem('selected-voice-id', englishVoices[0].voiceURI);
+          }
+        }
+      };
+      
+      // Try immediate load
+      loadVoices();
+      
+      // Some browsers need to listen for voiceschanged event
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      
+      return () => {
+        window.speechSynthesis.onvoiceschanged = null;
+      };
+    }
+  }, [selectedVoiceId]);
+  
+  // Load saved voice preference
+  useEffect(() => {
+    const savedVoiceId = localStorage.getItem('selected-voice-id');
+    if (savedVoiceId) {
+      setSelectedVoiceId(savedVoiceId);
+    }
+  }, [voicesLoaded]);
+  
+  // Speech synthesis function to read text aloud
+  const speakText = (text: string) => {
+    if (!('speechSynthesis' in window)) {
+      console.warn("Speech synthesis not supported");
+      return;
+    }
+    
+    // Cancel any ongoing speech
+    window.speechSynthesis.cancel();
+    
+    // Create a new utterance
+    const utterance = new SpeechSynthesisUtterance(text);
+    
+    // Set the selected voice if available
+    if (selectedVoiceId && availableVoices.length > 0) {
+      const voice = availableVoices.find(v => v.voiceURI === selectedVoiceId);
+      if (voice) {
+        utterance.voice = voice;
+      }
+    }
+    
+    // Set speech properties
+    utterance.rate = 0.95; // Slightly slower for clarity
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    
+    // Event handlers
+    utterance.onstart = () => {
+      console.log("Selected voice:", utterance.voice?.name);
+      setIsSpeaking(true);
+    };
+    
+    utterance.onend = () => {
+      setIsSpeaking(false);
+    };
+    
+    utterance.onerror = (event) => {
+      console.error('Speech synthesis error:', event);
+      setIsSpeaking(false);
+    };
+    
+    // Speak the text
+    window.speechSynthesis.speak(utterance);
+  };
 
   // Load initial data
   useEffect(() => {
@@ -124,6 +236,13 @@ export default function SimpleDiscussionPage() {
             const lastUnansweredIndex = formattedExchanges.findIndex(ex => !ex.response);
             if (lastUnansweredIndex >= 0) {
               setCurrentQuestionIndex(lastUnansweredIndex);
+              
+              // Auto-read the first unanswered question after loading
+              setTimeout(() => {
+                if (formattedExchanges[lastUnansweredIndex]) {
+                  speakText(formattedExchanges[lastUnansweredIndex].question);
+                }
+              }, 1000);
             } else if (formattedExchanges.length > 0) {
               setCurrentQuestionIndex(formattedExchanges.length - 1);
             }
@@ -270,7 +389,258 @@ export default function SimpleDiscussionPage() {
     }
   };
   
-  // Submit response to the current question
+  // Timer and Voice Functions
+  // Format timer display
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+  
+  // Start timer
+  const startTimer = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+    }
+    
+    setTimerActive(true);
+    const startTime = Date.now() - (elapsedTime * 1000);
+    
+    timerIntervalRef.current = setInterval(() => {
+      const currentTime = Math.floor((Date.now() - startTime) / 1000);
+      setElapsedTime(currentTime);
+      setTimerDisplay(formatTime(currentTime));
+      
+      // Check if we've reached the 3-4 minute mark (180-240 seconds)
+      if (currentTime >= 240) { // 4 minutes max
+        stopTimer();
+        // Stop recording if it's still going
+        if (isRecording) {
+          stopRecording();
+        }
+        
+        // Show completion message
+        toast({
+          title: "Discussion Complete",
+          description: "You've completed the 4-minute discussion session.",
+        });
+      }
+    }, 1000);
+  };
+  
+  // Stop timer
+  const stopTimer = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    setTimerActive(false);
+  };
+  
+  // Start recording audio
+  const startRecording = async () => {
+    if (isRecording || isSpeaking) return;
+    
+    try {
+      audioChunksRef.current = [];
+      
+      // Request microphone access
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Configure recorder options
+      let options: MediaRecorderOptions = { 
+        audioBitsPerSecond: 128000
+      };
+      
+      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+        options.mimeType = 'audio/webm;codecs=opus';
+      } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+        options.mimeType = 'audio/webm';
+      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+        options.mimeType = 'audio/mp4';
+      }
+      
+      console.log("Recording started with mime type:", options.mimeType);
+      
+      // Create recorder
+      const recorder = new MediaRecorder(stream, options);
+      mediaRecorderRef.current = recorder;
+      
+      // Handle data
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+          console.log("Data available:", event.data.size, "bytes");
+        }
+      };
+      
+      // Handle stop event
+      recorder.onstop = () => {
+        console.log("MediaRecorder stopped with", audioChunksRef.current.length, "chunks");
+        stream.getTracks().forEach(track => track.stop());
+        
+        // Process recording if we have data
+        if (audioChunksRef.current.length > 0) {
+          const audioType = mediaRecorderRef.current?.mimeType || 'audio/webm';
+          const audioBlob = new Blob(audioChunksRef.current, { type: audioType });
+          console.log("Processing audio blob:", audioBlob.size, "bytes, type:", audioType);
+          
+          // Process the recording
+          processRecording(audioBlob, audioType);
+        } else {
+          setIsRecording(false);
+        }
+      };
+      
+      // Start recording with 1-second slices
+      recorder.start(1000);
+      setIsRecording(true);
+      
+      // Start the timer if it's not already running
+      if (!timerActive) {
+        startTimer();
+      }
+      
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      toast({
+        title: "Microphone Error",
+        description: "Failed to access your microphone. Please check your browser permissions.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  // Stop recording
+  const stopRecording = () => {
+    if (!isRecording) return;
+    
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        console.log("Stopping MediaRecorder...");
+        // Request final data before stopping
+        if (mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.requestData();
+        }
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+      } catch (error) {
+        console.error('Error stopping recorder:', error);
+        setIsRecording(false);
+      }
+    }
+  };
+  
+  // Process the recorded audio
+  const processRecording = async (audioBlob: Blob, audioType: string) => {
+    if (!sessionId) return;
+    
+    setIsSendingResponse(true);
+    
+    try {
+      // Create a FormData object to send the audio file
+      const formData = new FormData();
+      const fileExtension = audioType.includes('mp4') ? 'mp4' : 'webm';
+      formData.append('audio', audioBlob, `recording.${fileExtension}`);
+      formData.append('sessionId', sessionId.toString());
+      
+      // Send to server for transcription
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to transcribe audio');
+      }
+      
+      const data = await response.json();
+      
+      if (data.text) {
+        // Use the transcribed text as the user response
+        await submitTranscribedResponse(data.text);
+      } else {
+        toast({
+          title: "No Speech Detected",
+          description: "We couldn't detect any speech in your recording. Please try again.",
+        });
+        setIsSendingResponse(false);
+      }
+    } catch (error) {
+      console.error('Error processing recording:', error);
+      toast({
+        title: "Error",
+        description: "Failed to process your recording. Please try again.",
+        variant: "destructive"
+      });
+      setIsSendingResponse(false);
+    }
+  };
+  
+  // Submit the transcribed response
+  const submitTranscribedResponse = async (transcribedText: string) => {
+    if (!sessionId || !transcribedText.trim() || currentQuestionIndex >= exchanges.length) {
+      setIsSendingResponse(false);
+      return;
+    }
+    
+    const currentExchange = exchanges[currentQuestionIndex];
+    
+    try {
+      const response = await fetch(`/api/discussion-exchanges/${currentExchange.id}/response`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          response: transcribedText.trim(),
+          transcript: transcribedText.trim() // Using the same for both to simplify
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to submit response");
+      }
+      
+      // Update local state
+      const updatedExchanges = [...exchanges];
+      updatedExchanges[currentQuestionIndex] = {
+        ...updatedExchanges[currentQuestionIndex],
+        response: transcribedText.trim(),
+        transcript: transcribedText.trim()
+      };
+      
+      setExchanges(updatedExchanges);
+      
+      // Move to next question if available
+      if (currentQuestionIndex < exchanges.length - 1) {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+        
+        // Speak the next question after a short delay
+        setTimeout(() => {
+          if (currentQuestionIndex + 1 < exchanges.length) {
+            speakText(exchanges[currentQuestionIndex + 1].question);
+          }
+        }, 1000);
+      }
+      
+      toast({
+        title: "Response submitted",
+        description: "Your recorded response has been transcribed and saved.",
+      });
+    } catch (error) {
+      console.error("Error submitting response:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to submit response",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSendingResponse(false);
+    }
+  };
+  
+  // Submit typed response
   const submitResponse = async () => {
     if (!sessionId || !userResponse.trim() || currentQuestionIndex >= exchanges.length) {
       return;
@@ -310,6 +680,13 @@ export default function SimpleDiscussionPage() {
       // Move to next question if available
       if (currentQuestionIndex < exchanges.length - 1) {
         setCurrentQuestionIndex(currentQuestionIndex + 1);
+        
+        // Speak the next question after a short delay
+        setTimeout(() => {
+          if (currentQuestionIndex + 1 < exchanges.length) {
+            speakText(exchanges[currentQuestionIndex + 1].question);
+          }
+        }, 1000);
       }
       
       toast({
@@ -404,15 +781,32 @@ export default function SimpleDiscussionPage() {
           <Card>
             <CardHeader>
               <div className="flex justify-between items-center">
-                <CardTitle className="flex items-center">
-                  <MessageSquare className="mr-2 h-5 w-5" />
-                  Discussion with AI Teacher
-                </CardTitle>
-                {exchanges.length > 0 && (
-                  <div className="text-sm text-muted-foreground">
-                    Question {currentQuestionIndex + 1} of {exchanges.length}
-                  </div>
-                )}
+                <div>
+                  <CardTitle className="flex items-center">
+                    <MessageSquare className="mr-2 h-5 w-5" />
+                    Discussion with AI Teacher
+                  </CardTitle>
+                  {timerActive && (
+                    <div className="text-xs mt-1 flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      <span className={`${elapsedTime >= 180 ? 'text-green-600 dark:text-green-400 font-medium' : 'text-muted-foreground'}`}>
+                        {timerDisplay} {elapsedTime >= 180 && '(complete!)'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  {exchanges.length > 0 && (
+                    <div className="text-sm text-muted-foreground">
+                      Question {currentQuestionIndex + 1} of {exchanges.length}
+                    </div>
+                  )}
+                  {(isRecording || isSpeaking) && (
+                    <Badge variant={isRecording ? "destructive" : "default"} className="text-xs">
+                      {isRecording ? 'Recording...' : 'Speaking...'}
+                    </Badge>
+                  )}
+                </div>
               </div>
             </CardHeader>
             
@@ -449,7 +843,24 @@ export default function SimpleDiscussionPage() {
                         >
                           <div className="flex justify-between items-center mb-1">
                             <div className="text-sm font-semibold">AI English Teacher</div>
-                            <div className="text-xs text-muted-foreground">Question {index + 1}</div>
+                            <div className="flex items-center gap-2">
+                              <div className="text-xs text-muted-foreground">Question {index + 1}</div>
+                              {index === currentQuestionIndex && !exchange.response && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-6 w-6" 
+                                  onClick={() => speakText(exchange.question)}
+                                  disabled={isSpeaking}
+                                >
+                                  {isSpeaking ? (
+                                    <VolumeX className="h-3 w-3" />
+                                  ) : (
+                                    <Volume2 className="h-3 w-3" />
+                                  )}
+                                </Button>
+                              )}
+                            </div>
                           </div>
                           <p className="text-sm">{exchange.question}</p>
                         </div>
@@ -496,33 +907,81 @@ export default function SimpleDiscussionPage() {
             {/* Response input */}
             {exchanges.length > 0 && currentQuestionIndex < exchanges.length && !exchanges[currentQuestionIndex].response && (
               <CardFooter className="flex flex-col gap-3">
-                <Textarea
-                  placeholder="Type your response here..."
-                  value={userResponse}
-                  onChange={(e) => setUserResponse(e.target.value)}
-                  className="resize-none w-full"
-                  rows={3}
-                />
-                <div className="flex justify-between w-full">
-                  <div className="text-xs text-muted-foreground">
-                    Answer question {currentQuestionIndex + 1} of {exchanges.length}.
-                  </div>
-                  <Button 
-                    onClick={submitResponse} 
-                    disabled={isSendingResponse || !userResponse.trim()}
-                  >
-                    {isSendingResponse ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Sending...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="mr-2 h-4 w-4" />
-                        Send Response
-                      </>
+                <div className="flex gap-2 w-full">
+                  <Textarea
+                    placeholder="Type your response here..."
+                    value={userResponse}
+                    onChange={(e) => setUserResponse(e.target.value)}
+                    className="resize-none w-full"
+                    rows={3}
+                    disabled={isRecording || isSpeaking}
+                  />
+                  <div className="flex flex-col gap-2 justify-center">
+                    <Button
+                      variant={isRecording ? "destructive" : "outline"}
+                      size="icon"
+                      onClick={() => isRecording ? stopRecording() : startRecording()}
+                      disabled={isSendingResponse || isSpeaking}
+                      className="h-12 w-12"
+                      title={isRecording ? "Stop Recording" : "Start Voice Recording"}
+                    >
+                      {isRecording ? (
+                        <Square className="h-5 w-5" />
+                      ) : (
+                        <Mic className="h-5 w-5" />
+                      )}
+                    </Button>
+                    {timerActive && (
+                      <div className="text-center text-xs text-muted-foreground">
+                        {timerDisplay}
+                      </div>
                     )}
-                  </Button>
+                  </div>
+                </div>
+                
+                <div className="flex justify-between w-full items-center">
+                  <div className="flex flex-col gap-1">
+                    <div className="text-xs text-muted-foreground">
+                      Answer question {currentQuestionIndex + 1} of {exchanges.length}.
+                    </div>
+                    {elapsedTime >= 180 && (
+                      <Badge variant="outline" className="text-xs text-green-600 dark:text-green-400">
+                        Reached 3 minute minimum ✓
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        if (currentQuestionIndex < exchanges.length) {
+                          speakText(exchanges[currentQuestionIndex].question);
+                        }
+                      }}
+                      disabled={isSendingResponse || isRecording || isSpeaking}
+                    >
+                      <Volume2 className="mr-2 h-4 w-4" />
+                      Read Aloud
+                    </Button>
+                    <Button 
+                      onClick={submitResponse} 
+                      disabled={isSendingResponse || !userResponse.trim() || isRecording || isSpeaking}
+                      size="sm"
+                    >
+                      {isSendingResponse ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="mr-2 h-4 w-4" />
+                          Send Response
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </CardFooter>
             )}
