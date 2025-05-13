@@ -91,12 +91,19 @@ export default function SimpleTranscriptPage() {
         throw new Error("Failed to regenerate questions");
       }
       
-      // 3. Invalidate queries and navigate back
-      queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", discussionId] });
+      // 3. Invalidate queries - use force flag to ensure immediate refetch
+      await queryClient.invalidateQueries({ 
+        queryKey: ["/api/discussion-sessions", discussionId],
+        refetchType: 'all' 
+      });
+      
       toast({
         title: "Success",
-        description: "Transcript saved and questions updated",
+        description: "Transcript saved and questions updated. Please refresh the page if questions don't appear.",
       });
+      
+      // Short delay to allow refetch to complete
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Navigate back to discussion
       setLocation(`/discussion/${discussionId}`);

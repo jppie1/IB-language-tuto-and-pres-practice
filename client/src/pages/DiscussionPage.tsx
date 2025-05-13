@@ -126,7 +126,8 @@ export default function DiscussionPage() {
     data: discussionData, 
     isLoading, 
     isError, 
-    error 
+    error,
+    refetch 
   } = useQuery<DiscussionResponse>({
     queryKey: ["/api/discussion-sessions", sessionId],
     enabled: !!sessionId,
@@ -275,8 +276,9 @@ export default function DiscussionPage() {
       
       console.log("Regenerate response status:", regenerateResponse.status);
       
-      // 3. Refresh the data
-      queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] });
+      // 3. Refresh the data and forcefully refetch
+      await queryClient.invalidateQueries({ queryKey: ["/api/discussion-sessions", sessionId] });
+      await refetch(); // Force immediate refetch
       
       // 4. Hide the transcript input
       setShowTranscriptInput(false);
@@ -470,15 +472,74 @@ export default function DiscussionPage() {
                   <p className="text-sm text-muted-foreground mt-2">
                     There was an issue retrieving this question. You can try refreshing or moving to the next question.
                   </p>
+                  <Button 
+                    variant="outline" 
+                    onClick={async () => {
+                      try {
+                        await refetch();
+                        toast({
+                          title: "Refreshed",
+                          description: "Data has been refreshed."
+                        });
+                      } catch (err) {
+                        toast({
+                          title: "Error",
+                          description: "Failed to refresh data.",
+                          variant: "destructive"
+                        });
+                      }
+                    }}
+                    className="mt-4"
+                    size="sm"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Refresh
+                  </Button>
                 </div>
               )}
               
               <div className={`p-4 rounded-md mb-4 ${preparedSpeech.transcript ? 'bg-muted/50' : 'bg-red-50 dark:bg-red-900/20'}`}>
                 <div className="flex justify-between items-center mb-2">
                   <h4 className="text-sm font-semibold">Your Prepared Speech (Excerpt)</h4>
-                  {!preparedSpeech.transcript && (
-                    <Badge variant="destructive" className="text-xs">Missing</Badge>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {!preparedSpeech.transcript && (
+                      <Badge variant="destructive" className="text-xs">Missing</Badge>
+                    )}
+                    {preparedSpeech.transcript && (
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-6 text-xs px-2"
+                        onClick={async () => {
+                          try {
+                            const regenerateResponse = await fetch(`/api/discussion-sessions/${sessionId}/regenerate-questions`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" }
+                            });
+                            
+                            if (!regenerateResponse.ok) {
+                              throw new Error("Failed to regenerate questions");
+                            }
+                            
+                            await refetch();
+                            toast({
+                              title: "Success",
+                              description: "Questions have been regenerated."
+                            });
+                          } catch (error) {
+                            toast({
+                              title: "Error",
+                              description: error instanceof Error ? error.message : "Failed to regenerate questions",
+                              variant: "destructive"
+                            });
+                          }
+                        }}
+                      >
+                        <RefreshCw className="h-3 w-3 mr-1" />
+                        Regenerate Questions
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 
                 {preparedSpeech.transcript ? (
