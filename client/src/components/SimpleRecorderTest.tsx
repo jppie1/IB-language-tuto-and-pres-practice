@@ -39,12 +39,11 @@ export default function SimpleRecorderTest() {
           setMimeType('unknown');
         }
         
-        // Test mic access
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
+        // Don't attempt to access mic here - we'll do that only when the user explicitly requests it
+        // This avoids triggering permission prompts on page load
       } catch (error) {
         setIsSupported(false);
-        setError(`Microphone access error: ${error}`);
+        setError(`Browser API error: ${error}`);
       }
     };
     
@@ -53,71 +52,128 @@ export default function SimpleRecorderTest() {
   
   const startRecording = useCallback(async () => {
     try {
+      // Reset state
       setError(null);
       audioChunksRef.current = [];
       setAudioURL(null);
       setBlobSize(null);
       
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      console.log("Attempting to access microphone...");
       
-      let options: MediaRecorderOptions = { 
-        audioBitsPerSecond: 128000
-      };
-      
-      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-        options.mimeType = 'audio/webm;codecs=opus';
-      } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-        options.mimeType = 'audio/webm';
-      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-        options.mimeType = 'audio/mp4';
+      // First, make a simple request for microphone access with minimal constraints
+      try {
+        const constraints = { audio: true };
+        console.log("Using simple audio constraints:", JSON.stringify(constraints));
+        
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        console.log("Microphone access granted successfully!");
+        
+        // Log details about available tracks to debug
+        const tracks = stream.getTracks();
+        console.log(`Obtained ${tracks.length} tracks from getUserMedia`);
+        tracks.forEach((track, i) => {
+          console.log(`Track ${i}: kind=${track.kind}, enabled=${track.enabled}, readyState=${track.readyState}`);
+        });
+        
+        // Set up audio options - try different formats
+        let options: MediaRecorderOptions = { 
+          audioBitsPerSecond: 128000
+        };
+        
+        // Determine best supported format
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          console.log("Using audio/webm;codecs=opus format");
+          options.mimeType = 'audio/webm;codecs=opus';
+        } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+          console.log("Using audio/webm format");
+          options.mimeType = 'audio/webm';
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          console.log("Using audio/mp4 format");
+          options.mimeType = 'audio/mp4';
+        } else {
+          console.log("No specific audio format supported, using browser default");
+        }
+        
+        // Create and set up the MediaRecorder
+        try {
+          const recorder = new MediaRecorder(stream, options);
+          mediaRecorderRef.current = recorder;
+          setRecorderState(recorder.state);
+          
+          // Set up event handlers
+          recorder.ondataavailable = (event) => {
+            console.log(`Data available: ${event.data.size} bytes`);
+            if (event.data.size > 0) {
+              audioChunksRef.current.push(event.data);
+            }
+          };
+          
+          recorder.onstop = () => {
+            console.log(`MediaRecorder stopped with ${audioChunksRef.current.length} chunks`);
+            setRecorderState('stopped');
+            
+            // Stop all tracks to release the microphone
+            stream.getTracks().forEach(track => {
+              console.log(`Stopping ${track.kind} track`);
+              track.stop();
+            });
+            
+            // Create audio blob
+            if (audioChunksRef.current.length > 0) {
+              const audioType = mediaRecorderRef.current?.mimeType || 'audio/webm';
+              const audioBlob = new Blob(audioChunksRef.current, { type: audioType });
+              console.log(`Created audio blob: ${audioBlob.size} bytes, type: ${audioType}`);
+              
+              const url = URL.createObjectURL(audioBlob);
+              setAudioURL(url);
+              setBlobSize(audioBlob.size);
+              
+              // Upload and process the recording
+              processRecording(audioBlob, audioType);
+            } else {
+              console.warn("No audio chunks recorded");
+              setError('No audio recorded. Please check your microphone and try again.');
+            }
+          };
+          
+          recorder.onerror = (event) => {
+            console.error('MediaRecorder error:', event);
+            setError('Recording error occurred. Please try again.');
+            setRecorderState('error');
+          };
+          
+          // Start recording with a time slice for regular updates
+          console.log("Starting MediaRecorder with 100ms timeslice");
+          recorder.start(100); // Get data more frequently (every 100ms)
+          setIsRecording(true);
+          setRecorderState(recorder.state);
+          console.log(`MediaRecorder started in state: ${recorder.state}`);
+          
+        } catch (recorderError) {
+          console.error('MediaRecorder creation error:', recorderError);
+          stream.getTracks().forEach(track => track.stop()); // Clean up
+          throw new Error(`Could not create MediaRecorder: ${recorderError.message}`);
+        }
+        
+      } catch (micError) {
+        console.error('Microphone access error:', micError);
+        
+        // Check if the error indicates a permission problem
+        if (micError.name === 'NotAllowedError' || 
+            micError.name === 'PermissionDeniedError' ||
+            micError.message.includes('permission') || 
+            micError.message.includes('denied')) {
+          throw new Error('Microphone permission denied. Please check your browser settings and allow microphone access.');
+        } else {
+          throw new Error(`Microphone access error: ${micError.message}`);
+        }
       }
       
-      const recorder = new MediaRecorder(stream, options);
-      mediaRecorderRef.current = recorder;
-      setRecorderState(recorder.state);
-      
-      recorder.ondataavailable = (event) => {
-        console.log("Data available:", event.data.size, "bytes");
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-      
-      recorder.onstop = () => {
-        console.log("MediaRecorder stopped with", audioChunksRef.current.length, "chunks");
-        setRecorderState('stopped');
-        stream.getTracks().forEach(track => track.stop());
-        
-        // Create audio blob
-        if (audioChunksRef.current.length > 0) {
-          const audioType = mediaRecorderRef.current?.mimeType || 'audio/webm';
-          const audioBlob = new Blob(audioChunksRef.current, { type: audioType });
-          const url = URL.createObjectURL(audioBlob);
-          setAudioURL(url);
-          setBlobSize(audioBlob.size);
-          
-          // Upload and process the recording
-          processRecording(audioBlob, audioType);
-        } else {
-          setError('No audio recorded');
-        }
-      };
-      
-      recorder.onerror = (event) => {
-        console.error('MediaRecorder error:', event);
-        setError('Recording error occurred');
-        setRecorderState('error');
-      };
-      
-      // Start recording with a time slice to ensure data chunks come in regularly
-      recorder.start(1000);
-      setIsRecording(true);
-      setRecorderState(recorder.state);
-      console.log("Recording started with mime type:", options.mimeType);
-      
     } catch (error) {
-      console.error('Failed to start recording:', error);
-      setError(`Failed to start recording: ${error}`);
+      console.error('Recording startup failed:', error);
+      setError(error instanceof Error ? error.message : 'Failed to start recording');
+      setIsRecording(false);
+      setRecorderState('inactive');
     }
   }, []);
   
