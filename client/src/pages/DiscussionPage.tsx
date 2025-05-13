@@ -826,17 +826,25 @@ export default function DiscussionPage() {
                               variant="default" 
                               size="sm"
                               onClick={() => {
-                                // Check if we have a valid prepared speech ID (greater than 0)
+                                // Create a direct link that includes both IDs
                                 if (preparedSpeech && preparedSpeech.id > 0) {
-                                  navigate(`/prepared-speech/${preparedSpeech.id}`);
+                                  // Navigate to prepared speech with an additional query parameter
+                                  // to indicate we want to edit the transcript
+                                  navigate(`/prepared-speech/${preparedSpeech.id}?editTranscript=true&discussionId=${sessionId}`);
                                 } else {
-                                  // If not, direct to literary extracts to start over
-                                  toast({
-                                    title: "Session Not Found",
-                                    description: "We couldn't find the original speech session. Starting a new session.",
-                                    variant: "destructive"
-                                  });
-                                  navigate("/literary-extracts");
+                                  // If the prepared speech session doesn't exist,
+                                  // try to navigate based on the discussion session ID
+                                  if (sessionId && sessionId > 0) {
+                                    navigate(`/literary-extracts?startTranscript=true&discussionId=${sessionId}`);
+                                  } else {
+                                    // Last resort, just go to literary extracts
+                                    toast({
+                                      title: "Sessions Not Found",
+                                      description: "We couldn't find your speech sessions. Please start with a new literary extract.",
+                                      variant: "destructive"
+                                    });
+                                    navigate("/literary-extracts");
+                                  }
                                 }
                               }}
                             >

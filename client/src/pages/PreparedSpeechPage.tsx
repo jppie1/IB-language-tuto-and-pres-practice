@@ -103,11 +103,18 @@ interface SessionResponse {
 
 export default function PreparedSpeechPage() {
   const { toast } = useToast();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const [, params] = useRoute<{ id: string }>("/prepared-speech/:id");
   const sessionId = params?.id ? parseInt(params.id, 10) : null;
   
-  const [activeTab, setActiveTab] = useState("extract");
+  // Parse query parameters
+  const queryParams = new URLSearchParams(location.search);
+  const editTranscript = queryParams.get('editTranscript') === 'true';
+  const discussionId = queryParams.get('discussionId') ? parseInt(queryParams.get('discussionId')!, 10) : null;
+  
+  // Set initial active tab based on query params - if editTranscript is true,
+  // automatically open the transcript tab
+  const [activeTab, setActiveTab] = useState(editTranscript ? "transcript" : "extract");
   const [planningNotes, setPlanningNotes] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
