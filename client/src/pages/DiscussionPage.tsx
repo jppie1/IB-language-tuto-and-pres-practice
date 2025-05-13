@@ -788,16 +788,16 @@ export default function DiscussionPage() {
   // Make sure we properly handle the prepared speech data
   const preparedSpeech = discussionData?.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
   
-  // If this is a missing session or there's an error, log it for debugging
-  if (isError) {
-    console.error("Error loading discussion session:", error);
-  }
-  
+  // Log errors if they exist (moved outside of conditional)
   useEffect(() => {
+    if (isError) {
+      console.error("Error loading discussion session:", error);
+    }
+    
     if (sessionId && !discussionData && !isLoading && !isError) {
       console.log("Session ID exists but no discussion data was returned:", sessionId);
     }
-  }, [sessionId, discussionData, isLoading, isError]);
+  }, [sessionId, discussionData, isLoading, isError, error]);
   
   // Initialize the transcript state when the discussion data loads
   useEffect(() => {
