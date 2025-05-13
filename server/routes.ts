@@ -270,11 +270,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Handle AI teacher discussion about a literary extract analysis
+  app.post("/api/literary-discussion", async (req: Request, res: Response) => {
+    try {
+      const { prompt, sessionId, extractId, transcript } = req.body;
+      
+      if (!prompt || !sessionId) {
+        return res.status(400).json({ error: "Missing required parameters" });
+      }
+      
+      if (!openaiService.isInitialized()) {
+        return res.status(400).json({ error: "OpenAI API key not provided" });
+      }
+      
+      // Fetch the discussion session and extract if needed
+      const session = await storage.getDiscussionSession(sessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Discussion session not found" });
+      }
+      
+      let extract = null;
+      if (extractId) {
+        extract = await storage.getLiteraryExtract(extractId);
+      }
+      
+      // Generate AI response using OpenAI
+      const response = await openaiService.generateResponse(prompt);
+      
+      // Store the exchange in the database
+      const exchange = await storage.createDiscussionExchange({
+        sessionId: sessionId,
+        question: prompt,
+        response: response
+      });
+      
+      return res.status(200).json({
+        response,
+        exchange
+      });
+    } catch (error) {
+      console.error("Error in literary discussion:", error);
+      return res.status(500).json({ error: "Failed to process request" });
+    }
+  });
+  
   // Send a message in a conversation
   app.post("/api/messages", async (req: Request, res: Response) => {
     try {
-      const { sessionId, message, topic, difficultyLevel, recovery, content } = sendMessageSchema.parse(req.body);
+      const { sessionId, message, topic, difficultyLevel, recovery, content, messageType, prompt, extractId, transcript } = req.body;
       
+      // Handle literary discussion if specified
+      if (messageType === 'literary-discussion') {
+        // Redirect to the appropriate endpoint
+        const discussionPrompt = prompt || "";
+        
+        if (!sessionId) {
+          return res.status(400).json({ error: "Session ID is required" });
+        }
+        
+        if (!openaiService.isInitialized()) {
+          return res.status(400).json({ error: "OpenAI API key not provided" });
+        }
+        
+        // Get the discussion session
+        const session = await storage.getDiscussionSession(sessionId);
+        if (!session) {
+          return res.status(404).json({ error: "Discussion session not found" });
+        }
+        
+        // Get the extract
+        let extract = null;
+        if (extractId) {
+          extract = await storage.getLiteraryExtract(extractId);
+        }
+        
+        // Generate teacher's response
+        const teacherPrompt = `
+You are an IB English B teacher having a discussion with a student based on their prepared speech about a literary extract.
+The student's speech transcript: "${transcript || 'Not provided'}"
+
+${extract ? `Literary extract:
+Title: ${extract.title}
+Author: ${extract.author}
+Content: "${extract.content}"` : 'Literary extract information not available.'}
+
+Your task is to engage in a thoughtful, academic discussion with the student about their analysis of the extract.
+${discussionPrompt}
+
+Respond as an encouraging but challenging English teacher. Ask follow-up questions that help the student
+think more deeply about literary elements, language, and themes in the extract.
+Keep your response focused and concise (around 100-150 words).
+        `;
+        
+        // Generate AI response
+        const response = await openaiService.generateResponse(teacherPrompt);
+        
+        // Store the exchange
+        await storage.createDiscussionExchange({
+          sessionId: parseInt(sessionId.toString()),
+          question: discussionPrompt,
+          response: response
+        });
+        
+        return res.status(200).json({
+          response,
+          success: true
+        });
+      }
+      
+      // Regular conversation handling continues below
       // Support both 'message' and 'content' fields for compatibility
       const messageContent = message || content || "";
       

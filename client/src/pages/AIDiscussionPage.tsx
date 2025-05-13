@@ -188,16 +188,27 @@ Your response should follow this pattern:
   // Get AI response based on discussion history and context
   const getAIResponse = async (prompt: string): Promise<string> => {
     try {
-      // In a real application, you would make an API call to your backend
-      // which would then call the OpenAI API to get a response
-      // For this example, we'll simulate a response
+      // Make an API call to our OpenAI API endpoint
+      const response = await fetch('/api/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          prompt: prompt,
+          sessionId: discussionId,
+          messageType: 'literary-discussion',
+          extractId: extractInfo?.id || null,
+          transcript: transcript || ''
+        })
+      });
       
-      // Example simulation of AI response
-      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate network delay
+      if (!response.ok) {
+        throw new Error('Failed to get AI response');
+      }
       
-      // For demo purposes, we're returning a fixed response
-      // In production, you'd call your API endpoint
-      return "Thank you for your analysis of the literary extract. I appreciate how you identified several key themes. Could you elaborate on how the author's use of symbolism contributes to the overall message of the text?";
+      const data = await response.json();
+      return data.response || "I apologize, but I'm having trouble generating a response. Could you please try again?";
     } catch (error) {
       console.error("Error getting AI response:", error);
       return "I apologize, but I'm having trouble generating a response. Could you please try again?";
