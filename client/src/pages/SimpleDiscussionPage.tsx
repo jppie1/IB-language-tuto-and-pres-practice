@@ -224,9 +224,9 @@ export default function SimpleDiscussionPage() {
         
         <Card>
           <CardHeader>
-            <CardTitle>Discussion Questions</CardTitle>
+            <CardTitle>Chat with AI Teacher</CardTitle>
             <CardDescription>
-              These questions are based on your transcript
+              The teacher will ask questions based on your transcript
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -234,22 +234,89 @@ export default function SimpleDiscussionPage() {
               <div className="flex justify-center items-center min-h-[300px]">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : questions.length > 0 ? (
-              <div className="space-y-4">
-                {questions.map((question, index) => (
-                  <div 
-                    key={question.id} 
-                    className="p-4 bg-muted/20 rounded-md"
-                  >
-                    <div className="font-medium mb-1">Question {index + 1}</div>
-                    <p>{question.question}</p>
-                  </div>
-                ))}
-              </div>
             ) : (
-              <div className="text-center p-10 text-muted-foreground">
-                <p>No questions available.</p>
-                <p className="text-sm mt-2">Enter a transcript and click "Save & Generate Questions"</p>
+              <div className="space-y-4">
+                {/* Intro message from teacher */}
+                <div className="flex items-start gap-2.5">
+                  <div 
+                    className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                    </svg>
+                  </div>
+                  <div className="flex flex-col w-full max-w-md p-4 border border-muted rounded-lg bg-background">
+                    <div className="text-sm font-semibold">AI English Teacher</div>
+                    <p className="text-sm">
+                      Thank you for your prepared speech. Let's continue our discussion with some follow-up questions based on your analysis of the literary extract.
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Questions from teacher */}
+                {questions.length > 0 ? (
+                  questions.map((question, index) => (
+                    <div key={question.id} className="flex items-start gap-2.5">
+                      <div 
+                        className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                        </svg>
+                      </div>
+                      <div className="flex flex-col w-full max-w-md p-4 border border-muted rounded-lg bg-background">
+                        <div className="flex justify-between items-center mb-1">
+                          <div className="text-sm font-semibold">AI English Teacher</div>
+                          <div className="text-xs text-muted-foreground">Question {index + 1}</div>
+                        </div>
+                        <p className="text-sm">{question.question}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-start gap-2.5">
+                    <div 
+                      className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground opacity-50"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                      </svg>
+                    </div>
+                    <div className="flex flex-col w-full max-w-md p-4 border border-muted rounded-lg bg-background/50">
+                      <div className="text-sm font-semibold">AI English Teacher</div>
+                      <p className="text-sm text-muted-foreground">
+                        I need to hear more about your interpretation of the literary extract before I can ask meaningful questions. Please add your transcript on the left.
+                      </p>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Input for student response */}
+                <div className="flex items-start gap-2.5">
+                  <div 
+                    className="flex items-center justify-center w-10 h-10 rounded-full bg-secondary text-secondary-foreground"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <circle cx="12" cy="7" r="4"></circle>
+                      <path d="M5 22V17C5 15.8954 5.89543 15 7 15H17C18.1046 15 19 15.8954 19 17V22"></path>
+                    </svg>
+                  </div>
+                  <div className="flex flex-col w-full max-w-md">
+                    <Textarea
+                      placeholder="Type your response here..."
+                      rows={1}
+                      className="resize-none border rounded-lg p-2"
+                    />
+                    <div className="flex justify-end mt-2">
+                      <Button size="sm" disabled>
+                        Submit Response
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Note: This is a simplified interface. To fully participate in the discussion, return to the main Discussion page.
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
           </CardContent>
