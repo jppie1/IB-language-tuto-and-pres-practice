@@ -586,6 +586,8 @@ export default function DiscussionPage() {
       }
       
       // 2. Re-generate discussion questions based on the new transcript
+      console.log("Regenerating questions for session", sessionId, "with prepared speech ID:", preparedSpeechId);
+      
       const regenerateResponse = await fetch(`/api/discussion-sessions/${sessionId}/regenerate-questions`, {
         method: "POST",
         headers: {
@@ -595,6 +597,8 @@ export default function DiscussionPage() {
           preparedSpeechId: preparedSpeechId
         })
       });
+      
+      console.log("Regenerate response status:", regenerateResponse.status);
       
       if (!regenerateResponse.ok) {
         toast({
@@ -785,10 +789,25 @@ export default function DiscussionPage() {
   // Make sure we properly handle the prepared speech data
   const preparedSpeech = discussionData?.preparedSpeech || { id: 0, transcript: null, extractId: 0 };
   
+  // If this is a missing session or there's an error, log it for debugging
+  if (isError) {
+    console.error("Error loading discussion session:", error);
+  }
+  
+  useEffect(() => {
+    if (sessionId && !discussionData && !isLoading && !isError) {
+      console.log("Session ID exists but no discussion data was returned:", sessionId);
+    }
+  }, [sessionId, discussionData, isLoading, isError]);
+  
   // Initialize the transcript state when the discussion data loads
   useEffect(() => {
     if (discussionData?.preparedSpeech?.transcript) {
+      console.log("Setting manual transcript from loaded data:", 
+        discussionData.preparedSpeech.transcript.substring(0, 50) + "...");
       setManualTranscript(discussionData.preparedSpeech.transcript);
+    } else {
+      console.log("No transcript found in loaded discussion data");
     }
   }, [discussionData?.preparedSpeech?.transcript]);
 
