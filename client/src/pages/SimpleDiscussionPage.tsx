@@ -708,8 +708,21 @@ export default function SimpleDiscussionPage() {
       
       setExchanges(updatedExchanges);
       
-      // If we have a new follow-up question or there's another question, move to it
-      if (responseData.newQuestionCreated) {
+      // Check if we've reached the maximum number of questions
+      if (responseData.noMoreQuestions) {
+        // We've reached the maximum questions limit
+        toast({
+          title: "Discussion complete",
+          description: "You've reached the maximum of 3 questions for this discussion.",
+        });
+        
+        // End the session formally
+        if (sessionId) {
+          endDiscussionSession(sessionId, elapsedTime);
+        }
+      }
+      // If we have a new follow-up question, move to it
+      else if (responseData.newQuestionCreated) {
         // Move to the new question that was just added
         setCurrentQuestionIndex(updatedExchanges.length - 1);
         
@@ -717,7 +730,9 @@ export default function SimpleDiscussionPage() {
         setTimeout(() => {
           speakText(responseData.newQuestion.question);
         }, 1000);
-      } else if (currentQuestionIndex < exchanges.length - 1) {
+      }
+      // Move to the next question if there is one
+      else if (currentQuestionIndex < exchanges.length - 1) {
         // Move to the next pre-existing question
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         
@@ -727,7 +742,9 @@ export default function SimpleDiscussionPage() {
             speakText(exchanges[currentQuestionIndex + 1].question);
           }
         }, 1000);
-      } else if (elapsedTime < MAX_DISCUSSION_TIME) {
+      }
+      // If timer is still running, generate more questions
+      else if (elapsedTime < MAX_DISCUSSION_TIME) {
         // No more questions, but the timer hasn't reached 4 minutes yet
         // Try to regenerate questions to continue the conversation
         toast({
@@ -820,8 +837,21 @@ export default function SimpleDiscussionPage() {
       setExchanges(updatedExchanges);
       setUserResponse("");
       
-      // If we have a new follow-up question or there's another question, move to it
-      if (responseData.newQuestionCreated) {
+      // Check if we've reached the maximum number of questions
+      if (responseData.noMoreQuestions) {
+        // We've reached the maximum questions limit
+        toast({
+          title: "Discussion complete",
+          description: "You've reached the maximum of 3 questions for this discussion.",
+        });
+        
+        // End the session formally
+        if (sessionId) {
+          endDiscussionSession(sessionId, elapsedTime);
+        }
+      }
+      // If we have a new follow-up question, move to it
+      else if (responseData.newQuestionCreated) {
         // Move to the new question that was just added
         setCurrentQuestionIndex(updatedExchanges.length - 1);
         
@@ -829,7 +859,9 @@ export default function SimpleDiscussionPage() {
         setTimeout(() => {
           speakText(responseData.newQuestion.question);
         }, 1000);
-      } else if (currentQuestionIndex < exchanges.length - 1) {
+      } 
+      // Move to next question if there is one
+      else if (currentQuestionIndex < exchanges.length - 1) {
         // Move to the next pre-existing question
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         
@@ -839,7 +871,9 @@ export default function SimpleDiscussionPage() {
             speakText(exchanges[currentQuestionIndex + 1].question);
           }
         }, 1000);
-      } else if (elapsedTime < MAX_DISCUSSION_TIME) {
+      } 
+      // If timer is still running and we need more questions
+      else if (elapsedTime < MAX_DISCUSSION_TIME) {
         // No more questions, but the timer hasn't reached 4 minutes yet
         // Try to regenerate questions to continue the conversation
         toast({
@@ -849,7 +883,9 @@ export default function SimpleDiscussionPage() {
         
         // Trigger the regeneration of questions
         saveAndRegenerateQuestions();
-      } else {
+      } 
+      // Otherwise, end the discussion
+      else {
         // No more questions and timer has reached 4 minutes
         toast({
           title: "Discussion complete",
