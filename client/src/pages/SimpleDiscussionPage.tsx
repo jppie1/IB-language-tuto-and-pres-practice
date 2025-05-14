@@ -54,7 +54,7 @@ interface DiscussionSession {
 }
 
 export default function SimpleDiscussionPage() {
-  const [, params] = useRoute("/simple-discussion/:id");
+  const [, params] = useRoute("/discussion/:id");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const sessionId = params?.id ? parseInt(params.id) : null;
