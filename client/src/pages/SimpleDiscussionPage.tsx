@@ -83,6 +83,7 @@ export default function SimpleDiscussionPage() {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [timerDisplay, setTimerDisplay] = useState('00:00');
   const [timerActive, setTimerActive] = useState(false);
+  const MAX_DISCUSSION_TIME = 300; // 5 minutes in seconds
   
   // Audio recording refs
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -432,8 +433,8 @@ export default function SimpleDiscussionPage() {
       setElapsedTime(currentTime);
       setTimerDisplay(formatTime(currentTime));
       
-      // Check if we've reached the 3-4 minute mark (180-240 seconds)
-      if (currentTime >= 240) { // 4 minutes max
+      // Check if we've reached the 5-minute mark (300 seconds)
+      if (currentTime >= MAX_DISCUSSION_TIME) { // 5 minutes max
         stopTimer();
         // Stop recording if it's still going
         if (isRecording) {
