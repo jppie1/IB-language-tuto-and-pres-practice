@@ -188,93 +188,114 @@ export default function SimpleDiscussionPage() {
 
   // Load initial data
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      console.log("No sessionId available, skipping data fetch");
+      return;
+    }
     
     const fetchData = async () => {
       try {
         setIsLoading(true);
+        console.log(`Fetching discussion session data for ID: ${sessionId}`);
         const response = await fetch(`/api/discussion-sessions/${sessionId}`);
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Loaded discussion data:", data);
-          
-          // Set session info
-          if (data.session) {
-            setDiscussionSession(data.session);
-          }
-          
-          // Process exchanges
-          if (data.exchanges) {
-            // Create formatted exchanges
-            const formattedExchanges = data.exchanges.map((exchange: Exchange) => {
-              let parsedQuestion = exchange.question;
-              
-              // Try to parse JSON questions (they sometimes come in JSON format)
-              try {
-                const questionObj = JSON.parse(exchange.question);
-                if (questionObj.question) {
-                  parsedQuestion = questionObj.question;
-                }
-              } catch (err) {
-                // If parsing fails, use the original question
-                console.log("Not a JSON question, using original string");
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`API Error (${response.status}): ${errorText}`);
+          throw new Error(`Failed to load discussion data: ${response.status} ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log("Successfully loaded discussion data:", data);
+        
+        // Set session info
+        if (data.session) {
+          console.log("Setting discussion session:", data.session);
+          setDiscussionSession(data.session);
+        } else {
+          console.warn("No session data returned from API");
+        }
+        
+        // Process exchanges
+        if (data.exchanges && Array.isArray(data.exchanges)) {
+          console.log(`Processing ${data.exchanges.length} exchanges`);
+          // Create formatted exchanges
+          const formattedExchanges = data.exchanges.map((exchange: Exchange) => {
+            console.log("Processing exchange:", exchange);
+            let parsedQuestion = exchange.question;
+            
+            // Try to parse JSON questions (they sometimes come in JSON format)
+            try {
+              const questionObj = JSON.parse(exchange.question);
+              if (questionObj.question) {
+                parsedQuestion = questionObj.question;
+                console.log("Parsed JSON question:", parsedQuestion);
               }
-              
-              return {
-                ...exchange,
-                question: parsedQuestion,
-                isAI: true,
-                response: exchange.response || null
-              };
-            });
-            
-            // Sort by ID to ensure order
-            formattedExchanges.sort((a: Exchange, b: Exchange) => a.id - b.id);
-            setExchanges(formattedExchanges);
-            
-            // Set current question index based on which questions have responses
-            const lastUnansweredIndex = formattedExchanges.findIndex(ex => !ex.response);
-            if (lastUnansweredIndex >= 0) {
-              setCurrentQuestionIndex(lastUnansweredIndex);
-              
-              // Auto-read the first unanswered question after loading
-              setTimeout(() => {
-                if (formattedExchanges[lastUnansweredIndex]) {
-                  speakText(formattedExchanges[lastUnansweredIndex].question);
-                }
-              }, 1000);
-            } else if (formattedExchanges.length > 0) {
-              setCurrentQuestionIndex(formattedExchanges.length - 1);
+            } catch (err) {
+              // If parsing fails, use the original question
+              console.log("Not a JSON question, using original string");
             }
-          }
+            
+            return {
+              ...exchange,
+              question: parsedQuestion,
+              isAI: true,
+              response: exchange.response || null
+            };
+          });
           
-          // Set prepared speech info
-          if (data.preparedSpeech) {
-            setPreparedSpeechId(data.preparedSpeech.id);
-            if (data.preparedSpeech.transcript) {
-              setTranscript(data.preparedSpeech.transcript);
-            }
-          }
+          // Sort by ID to ensure order
+          formattedExchanges.sort((a: Exchange, b: Exchange) => a.id - b.id);
+          console.log("Sorted exchanges:", formattedExchanges);
+          setExchanges(formattedExchanges);
           
-          // Get extract info
-          if (data.extract) {
-            setExtractInfo({
-              title: data.extract.title,
-              author: data.extract.author
-            });
+          // Set current question index based on which questions have responses
+          const lastUnansweredIndex = formattedExchanges.findIndex((ex: Exchange) => !ex.response);
+          console.log("Last unanswered question index:", lastUnansweredIndex);
+          
+          if (lastUnansweredIndex >= 0) {
+            console.log(`Setting current question to index ${lastUnansweredIndex}`);
+            setCurrentQuestionIndex(lastUnansweredIndex);
+            
+            // Auto-read the first unanswered question after loading
+            setTimeout(() => {
+              if (formattedExchanges[lastUnansweredIndex]) {
+                console.log("Auto-reading question:", formattedExchanges[lastUnansweredIndex].question);
+                speakText(formattedExchanges[lastUnansweredIndex].question);
+              }
+            }, 1000);
+          } else if (formattedExchanges.length > 0) {
+            console.log(`All questions answered, setting to last question (${formattedExchanges.length - 1})`);
+            setCurrentQuestionIndex(formattedExchanges.length - 1);
+          } else {
+            console.warn("No exchanges found in the discussion data");
           }
         } else {
-          toast({
-            title: "Error",
-            description: "Failed to load discussion data",
-            variant: "destructive"
+          console.warn("No exchanges array in data or invalid format:", data.exchanges);
+        }
+        
+        // Set prepared speech info
+        if (data.preparedSpeech) {
+          console.log("Setting prepared speech info:", data.preparedSpeech);
+          setPreparedSpeechId(data.preparedSpeech.id);
+          if (data.preparedSpeech.transcript) {
+            setTranscript(data.preparedSpeech.transcript);
+          }
+        }
+        
+        // Get extract info
+        if (data.extract) {
+          console.log("Setting extract info:", data.extract);
+          setExtractInfo({
+            title: data.extract.title,
+            author: data.extract.author
           });
         }
       } catch (error) {
         console.error("Error loading data:", error);
         toast({
           title: "Error",
-          description: "Failed to load discussion data",
+          description: error instanceof Error ? error.message : "Failed to load discussion data",
           variant: "destructive"
         });
       } finally {
