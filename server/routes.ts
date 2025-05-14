@@ -1514,7 +1514,8 @@ Keep your response focused and concise (around 100-150 words).
   app.post("/api/discussion-exchanges/:id/response", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id, 10);
-      const { response, transcript } = req.body;
+      const { response, transcript, difficultyLevel } = req.body;
+      const level = difficultyLevel || 'b2'; // Default to B2 (Normal) if not provided
       
       console.log(`[DISCUSSION ENHANCEMENT] Processing response for exchange ${id}`);
       

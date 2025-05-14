@@ -71,6 +71,7 @@ export default function SimpleDiscussionPage() {
   const [userResponse, setUserResponse] = useState("");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [extractInfo, setExtractInfo] = useState<{ title: string; author: string } | null>(null);
+  const [difficultyLevel, setDifficultyLevel] = useState<'b1' | 'b2'>('b2'); // Default to B2 (Normal)
   
   // Voice and recording states
   const [isRecording, setIsRecording] = useState(false);
@@ -612,6 +613,7 @@ export default function SimpleDiscussionPage() {
       const fileExtension = audioType.includes('mp4') ? 'mp4' : 'webm';
       formData.append('audio', audioBlob, `recording.${fileExtension}`);
       formData.append('sessionId', sessionId.toString());
+      formData.append('difficultyLevel', difficultyLevel);
       
       // Send to server for transcription
       const response = await fetch('/api/transcribe', {
@@ -716,6 +718,7 @@ export default function SimpleDiscussionPage() {
     }
     
     const currentExchange = exchanges[currentQuestionIndex];
+    // Save difficulty level to include in the request
     
     setIsSendingResponse(true);
     
@@ -727,7 +730,8 @@ export default function SimpleDiscussionPage() {
         },
         body: JSON.stringify({
           response: userResponse.trim(),
-          transcript: userResponse.trim() // Using the same for both to simplify
+          transcript: userResponse.trim(), // Using the same for both to simplify
+          difficultyLevel: difficultyLevel // Pass B1 (Easy) or B2 (Normal) level
         })
       });
       
@@ -843,25 +847,42 @@ export default function SimpleDiscussionPage() {
               </CardDescription>
             </div>
             <div className="flex gap-3 items-center">
-              {voicesLoaded && availableVoices.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <select
-                    value={selectedVoiceId}
-                    onChange={(e) => {
-                      setSelectedVoiceId(e.target.value);
-                      localStorage.setItem('selected-voice-id', e.target.value);
-                    }}
-                    className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
-                    title="Select voice for text-to-speech"
-                  >
-                    {availableVoices.map((voice) => (
-                      <option key={voice.voiceURI} value={voice.voiceURI}>
-                        {voice.name} ({voice.lang})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div className="flex gap-4 items-center">
+                {voicesLoaded && availableVoices.length > 0 && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={selectedVoiceId}
+                        onChange={(e) => {
+                          setSelectedVoiceId(e.target.value);
+                          localStorage.setItem('selected-voice-id', e.target.value);
+                        }}
+                        className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                        title="Select voice for text-to-speech"
+                      >
+                        {availableVoices.map((voice) => (
+                          <option key={voice.voiceURI} value={voice.voiceURI}>
+                            {voice.name} ({voice.lang})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">Difficulty:</span>
+                      <select
+                        value={difficultyLevel}
+                        onChange={(e) => setDifficultyLevel(e.target.value as 'b1' | 'b2')}
+                        className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                        title="Select difficulty level"
+                      >
+                        <option value="b1">Easy (B1)</option>
+                        <option value="b2">Normal (B2)</option>
+                      </select>
+                    </div>
+                  </>
+                )}
+              </div>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
