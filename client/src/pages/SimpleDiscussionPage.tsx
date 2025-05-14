@@ -1138,7 +1138,20 @@ export default function SimpleDiscussionPage() {
                               )}
                             </div>
                           </div>
-                          <p className="text-sm">{exchange.question}</p>
+                          <div className="flex flex-col gap-2">
+                            <div className="flex items-center gap-1.5">
+                              {index % 3 === 0 ? (
+                                <Badge className="px-2 py-0 text-xs bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
+                                  Main Question
+                                </Badge>
+                              ) : (
+                                <Badge className="px-2 py-0 text-xs bg-secondary/10 text-secondary hover:bg-secondary/20 border-secondary/20">
+                                  Follow-up Question
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-sm">{exchange.question}</p>
+                          </div>
                         </div>
                       </div>
                       
