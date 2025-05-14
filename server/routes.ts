@@ -58,6 +58,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Audio transcription endpoint for simple uploader
   app.post("/api/transcribe", upload.single('audio'), async (req: Request, res: Response) => {
     try {
+      // Get difficulty level from the form data
+      const difficultyLevel = req.body.difficultyLevel || 'b2';
+      console.log(`[TRANSCRIPTION] Processing audio with difficulty level: ${difficultyLevel}`);
+      
       // Check if file was uploaded
       if (!req.file) {
         return res.status(400).json({ error: "No audio file provided" });
@@ -1518,7 +1522,7 @@ Keep your response focused and concise (around 100-150 words).
       const { response, transcript, difficultyLevel } = req.body;
       const level = difficultyLevel || 'b2'; // Default to B2 (Normal) if not provided
       
-      console.log(`[DISCUSSION ENHANCEMENT] Processing response for exchange ${id}`);
+      console.log(`[DISCUSSION ENHANCEMENT] Processing response for exchange ${id} with difficulty level: ${level}`);
       
       if (!response && !transcript) {
         return res.status(400).json({ error: "Response or transcript is required" });
@@ -1683,6 +1687,9 @@ Keep your response focused and concise (around 100-150 words).
       const id = parseInt(req.params.id, 10);
       const { difficultyLevel } = req.body;
       const level = difficultyLevel || 'b2'; // Default to B2 (Normal) if not provided
+      
+      console.log(`[DISCUSSION ENHANCEMENT] Regenerating questions for session ${id} with difficulty level: ${level}`);
+      
       const session = await storage.getDiscussionSession(id);
       
       if (!session) {
