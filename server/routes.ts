@@ -1633,7 +1633,7 @@ Keep your response focused and concise (around 100-150 words).
           Return ONLY the question text without any preamble, explanation or formatting.
           `;
           
-          const followUpQuestion = await openaiService.generateResponse(promptForFollowUp);
+          const followUpQuestion = await openaiService.generateResponse(promptForFollowUp, []);
           
           if (followUpQuestion) {
             // Create a new exchange with this question

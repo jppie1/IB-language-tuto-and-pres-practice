@@ -344,7 +344,7 @@ class OpenAIService {
             model: OPENAI_MODEL,
             messages: [
               { role: "system", content: systemPrompt },
-              ...conversationHistory,
+              ...(conversationHistory || []),
               { role: "user", content: message }
             ],
             max_tokens: 200, // Increased token limit for better responses
