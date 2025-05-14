@@ -1706,26 +1706,38 @@ Keep your response focused and concise (around 100-150 words).
           
           console.log(`Generated new ${questionType}:`, newExchange);
           
-          // Return the updated exchange with a flag indicating a new question was created
+          // Return the updated exchange with flags indicating a new question was created
+          // and whether it's a new topic or follow-up
           return res.status(200).json({
             ...updatedExchange,
             newQuestionCreated: true,
+            isNewTopic: newTopicNeeded, // Include flag to indicate if this is a new main question
             newQuestion: newExchange
           });
         } catch (error) {
           console.error("Error generating follow-up question:", error);
           // Create a simple fallback question related to the extract
-          const fallbackQuestions = [
-            "What do you think about the pig's head in this story?",
-            "How do you feel about what happened to Simon?",
-            "Do the boys remind you of people you know?",
-            "What does the conch shell mean in the story?",
-            "Why do you think the boys are afraid of the Beast?"
-          ];
+          // Choose different fallback questions depending on whether we need a new topic or follow-up
+          const fallbackQuestions = newTopicNeeded
+            ? [
+                "What do you think about the island setting in this story?",
+                "Can you describe Ralph's character in your own words?",
+                "What message do you think Golding is trying to convey?",
+                "What themes did you notice in this extract?",
+                "How would you explain the conflict between the boys?"
+              ]
+            : [
+                "What do you think about the pig's head in this story?",
+                "How do you feel about what happened to Simon?",
+                "Do the boys remind you of people you know?",
+                "What does the conch shell mean in the story?",
+                "Why do you think the boys are afraid of the Beast?"
+              ];
+          
           const fallbackQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
           
           // Create a new exchange with the fallback question
-          console.log("Using fallback question due to generation failure");
+          console.log(`Using fallback ${questionType} due to generation failure`);
           const newExchange = await storage.createDiscussionExchange({
             sessionId,
             question: fallbackQuestion,
@@ -1737,6 +1749,7 @@ Keep your response focused and concise (around 100-150 words).
           return res.status(200).json({
             ...updatedExchange,
             newQuestionCreated: true,
+            isNewTopic: newTopicNeeded, // Include flag for the client
             newQuestion: newExchange
           });
         }

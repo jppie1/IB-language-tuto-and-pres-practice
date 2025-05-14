@@ -708,25 +708,25 @@ export default function SimpleDiscussionPage() {
       
       setExchanges(updatedExchanges);
       
-      // Check if we've reached the maximum number of questions
-      if (responseData.noMoreQuestions) {
-        // We've reached the maximum questions limit
-        toast({
-          title: "Discussion complete",
-          description: "You've reached the maximum of 3 questions for this discussion.",
-        });
-        
-        // End the session formally
-        if (sessionId) {
-          endDiscussionSession(sessionId, elapsedTime);
-        }
-      }
       // If we have a new follow-up question, move to it
-      else if (responseData.newQuestionCreated) {
+      if (responseData.newQuestionCreated) {
         // Move to the new question that was just added
         setCurrentQuestionIndex(updatedExchanges.length - 1);
         
-        // Speak the new follow-up question after a short delay
+        // Show different toast messages depending on if this is a new main question or follow-up
+        if (responseData.isNewTopic) {
+          toast({
+            title: "New topic",
+            description: "Moving to a new aspect of the literary extract.",
+          });
+        } else {
+          toast({
+            title: "Follow-up question",
+            description: "Continuing with a follow-up to your response.",
+          });
+        }
+        
+        // Speak the new question after a short delay
         setTimeout(() => {
           speakText(responseData.newQuestion.question);
         }, 1000);
@@ -754,6 +754,18 @@ export default function SimpleDiscussionPage() {
         
         // Trigger the regeneration of questions
         saveAndRegenerateQuestions();
+      }
+      // If timer has expired, end the discussion
+      else {
+        toast({
+          title: "Discussion complete",
+          description: "You've completed the 4-minute discussion.",
+        });
+        
+        // End the session formally
+        if (sessionId) {
+          endDiscussionSession(sessionId, elapsedTime);
+        }
       }
       
       toast({
