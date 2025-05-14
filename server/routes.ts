@@ -1716,6 +1716,7 @@ Keep your response focused and concise (around 100-150 words).
       const existingExchanges = await storage.getDiscussionExchangesBySessionId(id);
       
       // Generate new questions based on transcript
+      console.log(`[DISCUSSION ENHANCEMENT] Regenerating questions for session ${id} with ${existingExchanges.length} existing exchanges`);
       if (openaiService.isInitialized() && preparedSpeech.transcript && extract) {
         try {
           // Create a prompt that uses existing exchanges for context
@@ -1750,38 +1751,12 @@ Keep your response focused and concise (around 100-150 words).
           Return ONLY the question text without any preamble, explanation, or JSON formatting.
           `;
 
-          // Add retry logic to ensure we get a good question
-          let generatedQuestion = null;
-          let retryCount = 0;
-          const maxRetries = 3;
+          // Use new reliable method for generating questions with built-in retry
+          let generatedQuestion = await openaiService.generateDiscussionQuestion(promptForQuestions);
           
-          while (!generatedQuestion && retryCount < maxRetries) {
-            try {
-              const response = await openaiService.client.chat.completions.create({
-                model: "gpt-4o",
-                messages: [
-                  { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
-                  { role: "user", content: promptForQuestions }
-                ]
-              });
-              
-              generatedQuestion = response.choices[0].message.content?.trim();
-              
-              if (!generatedQuestion) {
-                console.log(`Failed to generate discussion question (attempt ${retryCount + 1}/${maxRetries}), retrying...`);
-                retryCount++;
-                await new Promise(resolve => setTimeout(resolve, 1000));
-              }
-            } catch (err) {
-              console.error(`Error generating discussion question (attempt ${retryCount + 1}/${maxRetries}):`, err);
-              retryCount++;
-              await new Promise(resolve => setTimeout(resolve, 1000));
-            }
-          }
-          
-          // If we still failed after retries, use a fallback question
+          // If generation failed, use a fallback question
           if (!generatedQuestion) {
-            console.log("All retries failed, using fallback question");
+            console.log("[DISCUSSION ENHANCEMENT] Using fallback question after all generation attempts failed");
             
             // Pick one of several fallback questions based on extract content
             const fallbackQuestions = [

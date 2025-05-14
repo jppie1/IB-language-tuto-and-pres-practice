@@ -699,6 +699,84 @@ class OpenAIService {
       throw new Error("Failed to generate feedback. Please try again.");
     }
   }
+  
+  async generateAnalysis(
+    analysisPrompt: string
+  ): Promise<any | null> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+    
+    try {
+      console.log("[AI ANALYSIS] Generating literary extract analysis");
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: "You are a literary analysis expert. Respond in JSON format only." },
+          { role: "user", content: analysisPrompt }
+        ],
+        response_format: { type: "json_object" }
+      });
+      
+      const content = response.choices[0].message.content;
+      if (!content) {
+        throw new Error("Empty response from OpenAI");
+      }
+      
+      return JSON.parse(content);
+    } catch (err) {
+      console.error("[AI ANALYSIS] Error generating analysis:", err);
+      return null;
+    }
+  }
+  
+  async generateDiscussionQuestion(
+    prompt: string,
+    maxRetries: number = 3
+  ): Promise<string | null> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+    
+    let retryCount = 0;
+    let error = null;
+    
+    while (retryCount < maxRetries) {
+      try {
+        console.log(`[DISCUSSION ENHANCEMENT] Generating discussion question (attempt ${retryCount + 1}/${maxRetries})`);
+        const response = await this.client.chat.completions.create({
+          model: OPENAI_MODEL,
+          messages: [
+            { 
+              role: "system", 
+              content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." 
+            },
+            { role: "user", content: prompt }
+          ]
+        });
+        
+        const question = response.choices[0].message.content?.trim();
+        if (!question) {
+          throw new Error("Empty response from OpenAI");
+        }
+        
+        console.log(`[DISCUSSION ENHANCEMENT] Successfully generated question: ${question}`);
+        return question;
+      } catch (err) {
+        error = err;
+        console.error(`[DISCUSSION ENHANCEMENT] Error generating question (attempt ${retryCount + 1}/${maxRetries}):`, err);
+        retryCount++;
+        
+        // Add delay between retries
+        if (retryCount < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+      }
+    }
+    
+    console.error(`[DISCUSSION ENHANCEMENT] All ${maxRetries} attempts failed`);
+    return null;
+  }
 }
 
 export const openaiService = new OpenAIService();
