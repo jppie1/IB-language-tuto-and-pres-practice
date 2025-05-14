@@ -689,7 +689,14 @@ export default function SimpleDiscussionPage() {
       }
       
       const responseData = await response.json();
-      console.log("Response data:", responseData);
+      console.log("DISCUSSION RESPONSE DATA:", responseData);
+      
+      // Check specifically for new question
+      if (responseData.newQuestionCreated) {
+        console.log("NEW FOLLOW-UP QUESTION DETECTED:", responseData.newQuestion);
+      } else {
+        console.log("No new follow-up question was generated");
+      }
       
       // Update local state
       const updatedExchanges = [...exchanges];

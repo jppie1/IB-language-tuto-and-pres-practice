@@ -1548,6 +1548,8 @@ Keep your response focused and concise (around 100-150 words).
       const id = parseInt(req.params.id, 10);
       const { response, transcript } = req.body;
       
+      console.log(`[DISCUSSION ENHANCEMENT] Processing response for exchange ${id}`);
+      
       if (!response && !transcript) {
         return res.status(400).json({ error: "Response or transcript is required" });
       }
@@ -1564,7 +1566,7 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(404).json({ error: "Discussion exchange not found" });
       }
       
-      console.log(`Updated exchange ${id} with response and transcript:`, updatedExchange);
+      console.log(`[DISCUSSION ENHANCEMENT] Updated exchange ${id} with response and transcript:`, updatedExchange);
       
       // Check if this is the last question in the session
       const exchange = await storage.getDiscussionExchange(id);
@@ -1577,6 +1579,9 @@ Keep your response focused and concise (around 100-150 words).
       
       // If this was the last question, generate a new follow-up question
       const isLastQuestion = exchanges.every(ex => ex.id <= id || ex.response !== null);
+      
+      console.log(`[DISCUSSION ENHANCEMENT] Is this the last question? ${isLastQuestion}`);
+      console.log(`[DISCUSSION ENHANCEMENT] OpenAI service initialized? ${openaiService.isInitialized()}`);
       
       if (isLastQuestion && openaiService.isInitialized()) {
         try {
