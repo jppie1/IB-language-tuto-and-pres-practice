@@ -1551,8 +1551,19 @@ Keep your response focused and concise (around 100-150 words).
       const sessionId = exchange.sessionId;
       const exchanges = await storage.getDiscussionExchangesBySessionId(sessionId);
       
-      // Always generate a follow-up question for a more conversational flow
+      // Generate a follow-up question only if we haven't reached the limit (max 2 follow-up questions)
       console.log(`[DISCUSSION ENHANCEMENT] OpenAI service initialized? ${openaiService.isInitialized()}`);
+      
+      // Count the number of exchanges - limit to a maximum of 3 total questions (initial + 2 follow-ups)
+      const MAX_QUESTIONS = 3;
+      if (exchanges.length >= MAX_QUESTIONS) {
+        console.log(`[DISCUSSION ENHANCEMENT] Reached maximum of ${MAX_QUESTIONS} questions. No more follow-ups will be generated.`);
+        return res.status(200).json({
+          ...updatedExchange,
+          noMoreQuestions: true,
+          message: "Maximum number of questions reached"
+        });
+      }
       
       if (openaiService.isInitialized()) {
         try {
@@ -1775,8 +1786,9 @@ Keep your response focused and concise (around 100-150 words).
           5. ${difficultyLevel === 'b1' 
               ? "Uses simple language and vocabulary suitable for an intermediate (B1) English speaker" 
               : "Uses more varied vocabulary appropriate for an upper-intermediate (B2) English speaker"}
-          6. ${previousQA ? "Builds on the discussion so far" : "Relates to themes or ideas mentioned in the student's speech"}
-          7. Starts with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
+          6. ${previousQA ? "Directly references and explores the student's previous answer" : "Relates to ideas mentioned in the student's speech"}
+          7. ${previousQA ? "Asks the student to explain, justify, or expand on something they just mentioned" : "Starts with phrases like 'What do you think about...'"}
+          8. Uses questions like "Why do you think...", "Can you explain more about...", or "How would you interpret..."
 
           ## Output Format:
           Return ONLY the question text without any preamble, explanation, or JSON formatting.
@@ -1791,11 +1803,11 @@ Keep your response focused and concise (around 100-150 words).
             
             // Pick one of several fallback questions based on extract content
             const fallbackQuestions = [
-              `What themes from "${extract.title}" by ${extract.author} do you find most relevant today?`,
-              `How does the author use language and literary devices in this extract to convey meaning?`,
+              `What parts of "${extract.title}" by ${extract.author} do you find most interesting or important?`,
+              `How does the author make you feel when reading this extract?`,
               `What connections can you make between this extract and your own experiences or understanding?`,
-              `How does the author explore identity or relationships in this extract?`,
-              `What do you think the author's purpose was in writing this particular passage?`
+              `How do you think the characters are feeling in this moment of the story?`,
+              `What do you think the author wants readers to understand from this passage?`
             ];
             
             generatedQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
