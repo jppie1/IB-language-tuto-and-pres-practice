@@ -1758,7 +1758,9 @@ Keep your response focused and concise (around 100-150 words).
           const fallbackQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
           
           // Create a new exchange with the fallback question
-          console.log(`Using fallback ${questionType} due to generation failure`);
+          // Define the question type for this context
+          const fallbackQuestionType = newTopicNeeded ? "new main question" : "follow-up question";
+          console.log(`Using fallback ${fallbackQuestionType} due to generation failure`);
           const newExchange = await storage.createDiscussionExchange({
             sessionId,
             question: fallbackQuestion,

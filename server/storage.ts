@@ -1,7 +1,7 @@
 import { 
   users, sessions, messages, feedback, customTopics, 
   literaryExtracts, preparedSpeechSessions, preparedSpeechFeedback,
-  discussionSessions, discussionExchanges, discussionFeedback,
+  discussionSessions, discussionExchanges, discussionFeedback, discussionSessionMetadata,
   type User, type InsertUser, 
   type Session, type InsertSession, 
   type Message, type InsertMessage, 
@@ -504,6 +504,50 @@ export class DatabaseStorage implements IStorage {
     return discussionSessions.sort((a, b) => 
       new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
     );
+  }
+  
+  // Discussion Session Metadata methods
+  async getDiscussionSessionMetadata(sessionId: number, key: string): Promise<{value: string} | undefined> {
+    try {
+      const [metadata] = await db
+        .select({ value: discussionSessionMetadata.value })
+        .from(discussionSessionMetadata)
+        .where(eq(discussionSessionMetadata.sessionId, sessionId))
+        .where(eq(discussionSessionMetadata.key, key));
+      
+      return metadata;
+    } catch (error) {
+      console.error(`Error retrieving metadata ${key} for session ${sessionId}:`, error);
+      return undefined;
+    }
+  }
+  
+  async setDiscussionSessionMetadata(sessionId: number, key: string, value: string): Promise<void> {
+    try {
+      // Check if metadata already exists
+      const existingMetadata = await this.getDiscussionSessionMetadata(sessionId, key);
+      
+      if (existingMetadata) {
+        // Update existing metadata
+        await db
+          .update(discussionSessionMetadata)
+          .set({ value, timestamp: new Date() })
+          .where(eq(discussionSessionMetadata.sessionId, sessionId))
+          .where(eq(discussionSessionMetadata.key, key));
+      } else {
+        // Create new metadata
+        await db
+          .insert(discussionSessionMetadata)
+          .values({
+            sessionId,
+            key,
+            value,
+            timestamp: new Date()
+          });
+      }
+    } catch (error) {
+      console.error(`Error setting metadata ${key}=${value} for session ${sessionId}:`, error);
+    }
   }
 
   // Discussion Exchange methods
