@@ -1713,8 +1713,9 @@ Keep your response focused and concise (around 100-150 words).
             .filter(ex => ex.response) // Only include exchanges with responses
             .map(ex => `Q: ${ex.question}\nA: ${ex.response}`)
             .join('\n\n');
-          // Add difficulty level information
-          const languageLevel = level === 'b1' ? 'B1 (intermediate)' : 'B2 (upper intermediate)';
+          // Add difficulty level information - use the difficultyLevel parameter from request
+          const difficultyLevel = req.body.difficultyLevel || 'b2';
+          const languageLevel = difficultyLevel === 'b1' ? 'B1 (intermediate)' : 'B2 (upper intermediate)';
           
           const promptForQuestions = `
           ## Task: Generate a new follow-up question for an IB English B discussion.
@@ -1738,7 +1739,7 @@ Keep your response focused and concise (around 100-150 words).
           2. ${previousQA ? "Doesn't repeat any previous questions" : "Makes a good starting point for discussion"}
           3. Encourages deeper analysis of the extract's themes, characters, or literary devices
           4. Is specific to the content of the extract, not generic
-          5. ${level === 'b1' 
+          5. ${difficultyLevel === 'b1' 
               ? "Uses simple language and vocabulary suitable for an intermediate (B1) English speaker" 
               : "Uses more varied vocabulary appropriate for an upper-intermediate (B2) English speaker"}
           6. ${previousQA ? "Builds on the discussion so far" : "Relates to themes or ideas mentioned in the student's speech"}
