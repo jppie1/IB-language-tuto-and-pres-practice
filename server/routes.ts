@@ -995,17 +995,12 @@ Keep your response focused and concise (around 100-150 words).
               Content: ${extract.content}
               `;
               
-              const response = await openaiService.client.chat.completions.create({
-                model: "gpt-4o",
-                messages: [
-                  { role: "system", content: "You are a literary analysis expert. Respond in JSON format only." },
-                  { role: "user", content: analysisPrompt }
-                ],
-                response_format: { type: "json_object" }
-              });
+              // Use the dedicated method instead of direct client access
+              const analysis = await openaiService.generateAnalysis(analysisPrompt);
               
-              // Parse the JSON response
-              const analysis = JSON.parse(response.choices[0].message.content);
+              if (!analysis) {
+                throw new Error("Failed to generate analysis");
+              }
               
               // Update the extract with the analysis results
               await storage.updateLiteraryExtract(extract.id, {
@@ -1267,18 +1262,12 @@ Keep your response focused and concise (around 100-150 words).
         }
         `;
 
-        // Get feedback from OpenAI
-        const response = await openaiService.client.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            { role: "system", content: "You are an expert IB English examiner. Evaluate the student's speech according to IB rubrics." },
-            { role: "user", content: promptForGPT }
-          ],
-          response_format: { type: "json_object" }
-        });
-
-        // Parse the AI-generated feedback
-        const feedbackContent = JSON.parse(response.choices[0].message.content);
+        // Get feedback from OpenAI using the dedicated method
+        const feedbackContent = await openaiService.generatePreparedSpeechFeedback(promptForGPT);
+        
+        if (!feedbackContent) {
+          return res.status(500).json({ error: "Failed to generate feedback" });
+        }
         
         // Create feedback record
         const feedback = await storage.createPreparedSpeechFeedback({
@@ -1441,16 +1430,8 @@ Keep your response focused and concise (around 100-150 words).
           Return ONLY the question text without any preamble, explanation, or JSON formatting.
           `;
 
-          const response = await openaiService.client.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              { role: "system", content: "You are an IB English B examiner. Generate one contextual follow-up question based on the student's prepared speech and the literary extract." },
-              { role: "user", content: promptForQuestions }
-            ]
-          });
-
-          // Get the question from the response
-          const initialQuestion = response.choices[0].message.content?.trim() || 
+          // Use the dedicated method for generating initial questions
+          const initialQuestion = await openaiService.generateInitialDiscussionQuestion(promptForQuestions) || 
             "Can you elaborate on the main themes you identified in the extract?";
           
           console.log("Generated initial discussion question:", initialQuestion);

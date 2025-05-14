@@ -700,6 +700,36 @@ class OpenAIService {
     }
   }
   
+  async generatePreparedSpeechFeedback(
+    promptForGPT: string
+  ): Promise<any | null> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+    
+    try {
+      console.log("[AI FEEDBACK] Generating prepared speech feedback");
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: "You are an expert IB English examiner. Evaluate the student's speech according to IB rubrics." },
+          { role: "user", content: promptForGPT }
+        ],
+        response_format: { type: "json_object" }
+      });
+      
+      const content = response.choices[0].message.content;
+      if (!content) {
+        throw new Error("Empty response from OpenAI");
+      }
+      
+      return JSON.parse(content);
+    } catch (err) {
+      console.error("[AI FEEDBACK] Error generating prepared speech feedback:", err);
+      return null;
+    }
+  }
+  
   async generateAnalysis(
     analysisPrompt: string
   ): Promise<any | null> {
@@ -726,6 +756,39 @@ class OpenAIService {
       return JSON.parse(content);
     } catch (err) {
       console.error("[AI ANALYSIS] Error generating analysis:", err);
+      return null;
+    }
+  }
+  
+  async generateInitialDiscussionQuestion(
+    prompt: string
+  ): Promise<string | null> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+    
+    try {
+      console.log("[DISCUSSION ENHANCEMENT] Generating initial discussion question");
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an IB English B examiner. Generate one contextual follow-up question based on the student's prepared speech and the literary extract." 
+          },
+          { role: "user", content: prompt }
+        ]
+      });
+      
+      const question = response.choices[0].message.content?.trim();
+      if (!question) {
+        throw new Error("Empty response from OpenAI");
+      }
+      
+      console.log("[DISCUSSION ENHANCEMENT] Successfully generated initial question:", question);
+      return question;
+    } catch (err) {
+      console.error("[DISCUSSION ENHANCEMENT] Error generating initial question:", err);
       return null;
     }
   }
