@@ -1406,7 +1406,7 @@ Keep your response focused and concise (around 100-150 words).
       // Get the literary extract
       const extract = await storage.getLiteraryExtract(preparedSpeech.extractId);
       
-      // Generate initial discussion questions using OpenAI if available
+      // Generate initial single discussion question using OpenAI if available
       if (openaiService.isInitialized() && extract) {
         try {
           // Generate contextual questions based on the speech and extract
@@ -1564,13 +1564,10 @@ Keep your response focused and concise (around 100-150 words).
       const sessionId = exchange.sessionId;
       const exchanges = await storage.getDiscussionExchangesBySessionId(sessionId);
       
-      // If this was the last question, generate a new follow-up question
-      const isLastQuestion = exchanges.every(ex => ex.id <= id || ex.response !== null);
-      
-      console.log(`[DISCUSSION ENHANCEMENT] Is this the last question? ${isLastQuestion}`);
+      // Always generate a follow-up question for a more conversational flow
       console.log(`[DISCUSSION ENHANCEMENT] OpenAI service initialized? ${openaiService.isInitialized()}`);
       
-      if (isLastQuestion && openaiService.isInitialized()) {
+      if (openaiService.isInitialized()) {
         try {
           // Get the session, prepared speech and extract
           const session = await storage.getDiscussionSession(sessionId);
