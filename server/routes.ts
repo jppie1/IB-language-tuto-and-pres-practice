@@ -1425,16 +1425,17 @@ Keep your response focused and concise (around 100-150 words).
           The student's speech transcript is not available. Generate questions based only on the literary extract.`}
 
           ## Instructions:
-          Generate 3 ${hasTranscript ? 'contextual follow-up' : 'analytical'} questions that:
-          ${hasTranscript ? `1. Build on key points from the student's speech
-          2. Require critical thinking and analysis
-          3. Encourage the student to expand their ideas
-          4. Relate to themes, characters, or literary devices in the extract` : 
-          `1. Focus on key themes in the extract
-          2. Explore literary devices and their effects
-          3. Require critical analysis of characters, settings, or narrative techniques
-          4. Prompt discussion about the extract's significance in its broader context`}
-          5. Are appropriate for IB English B Individual Oral examination
+          Generate 3 ${hasTranscript ? 'conversational follow-up' : 'simple, approachable'} questions that:
+          ${hasTranscript ? `1. Build on key points from the student's speech in a friendly, supportive tone
+          2. Are simple and direct, avoiding overly complex academic language
+          3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
+          4. Relate to the five IB English B themes (Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet)` : 
+          `1. Focus on key themes in the extract using simple language
+          2. Ask about characters and their actions in a conversational way
+          3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
+          4. Connect to at least one of the five IB English B themes (Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet)`}
+          5. Are appropriate for intermediate language learners (CEFR B1-B2 level)
+          6. Avoid using specialized literary terminology that might confuse students
 
           Format the questions as a JSON array with exactly 3 items.
           `;
@@ -1612,12 +1613,13 @@ Keep your response focused and concise (around 100-150 words).
           ${preparedSpeech.transcript}
 
           ## Instructions:
-          Generate 3 contextual follow-up questions that:
-          1. Build on key points from the student's speech
-          2. Require critical thinking and analysis
-          3. Encourage the student to expand their ideas
-          4. Relate to themes, characters, or literary devices in the extract
-          5. Are appropriate for IB English B Individual Oral examination
+          Generate 3 conversational follow-up questions that:
+          1. Build on key points from the student's speech in a friendly, supportive tone
+          2. Are simple and direct, avoiding overly complex academic language
+          3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
+          4. Relate to the five IB English B themes (Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet)
+          5. Are appropriate for intermediate language learners (CEFR B1-B2 level)
+          6. Avoid using specialized literary terminology that might confuse students
 
           Format the questions as a JSON array with exactly 3 items.
           `;

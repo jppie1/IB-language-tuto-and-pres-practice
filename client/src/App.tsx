@@ -30,9 +30,9 @@ function Router() {
           <ProtectedRoute path="/topics" component={TopicsPage} />
           <ProtectedRoute path="/literary-extracts" component={LiteraryExtractsPage} />
           <ProtectedRoute path="/prepared-speech/:id" component={PreparedSpeechPage} />
-          <ProtectedRoute path="/discussion/:id" component={DiscussionPage} />
+          <ProtectedRoute path="/discussion/:id" component={SimpleDiscussionPage} />
           <ProtectedRoute path="/simple-transcript/:discussionId" component={SimpleTranscriptPage} />
-          <ProtectedRoute path="/simple-discussion/:id" component={SimpleDiscussionPage} />
+          <ProtectedRoute path="/legacy-discussion/:id" component={DiscussionPage} />
           <ProtectedRoute path="/ai-discussion/:id" component={AIDiscussionPage} />
           <ProtectedRoute path="/recorder-test" component={RecorderTest} />
           <Route component={NotFound} />
