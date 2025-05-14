@@ -106,18 +106,33 @@ export default function SimpleDiscussionPage() {
         if (voices.length > 0) {
           console.log("Voices loaded successfully:", voices.length);
           
-          // Filter for natural-sounding English voices
+          // Filter for natural-sounding English voices, explicitly exclude Japanese voices
           const englishVoices = voices.filter(voice => 
-            voice.lang.includes('en') && !voice.name.includes('Google')
+            voice.lang.includes('en') && 
+            !voice.name.includes('Google') && 
+            !voice.lang.includes('ja') &&
+            !voice.name.includes('Japan')
           );
           
-          setAvailableVoices(englishVoices.length > 0 ? englishVoices : voices);
+          // Prioritize en-US and en-GB voices
+          const prioritizedVoices = englishVoices.sort((a, b) => {
+            // Prioritize en-US and en-GB voices
+            if ((a.lang === 'en-US' || a.lang === 'en-GB') && (b.lang !== 'en-US' && b.lang !== 'en-GB')) {
+              return -1;
+            }
+            if ((b.lang === 'en-US' || b.lang === 'en-GB') && (a.lang !== 'en-US' && a.lang !== 'en-GB')) {
+              return 1;
+            }
+            return 0;
+          });
+          
+          setAvailableVoices(prioritizedVoices.length > 0 ? prioritizedVoices : voices);
           setVoicesLoaded(true);
           
           // Set a default voice if none is selected
-          if (!selectedVoiceId && englishVoices.length > 0) {
-            setSelectedVoiceId(englishVoices[0].voiceURI);
-            localStorage.setItem('selected-voice-id', englishVoices[0].voiceURI);
+          if (!selectedVoiceId && prioritizedVoices.length > 0) {
+            setSelectedVoiceId(prioritizedVoices[0].voiceURI);
+            localStorage.setItem('selected-voice-id', prioritizedVoices[0].voiceURI);
           }
         }
       };
@@ -444,7 +459,7 @@ export default function SimpleDiscussionPage() {
         // Show completion message
         toast({
           title: "Discussion Complete",
-          description: "You've completed the 4-minute discussion session.",
+          description: "You've completed the 5-minute discussion session.",
         });
       }
     }, 1000);
@@ -785,22 +800,43 @@ export default function SimpleDiscussionPage() {
                 )}
               </CardDescription>
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => sessionId && setLocation(`/discussion/${sessionId}`)}
-                size="sm"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Discussion
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setLocation("/")}
-                size="sm"
-              >
-                Back to Home
-              </Button>
+            <div className="flex gap-3 items-center">
+              {voicesLoaded && availableVoices.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <select
+                    value={selectedVoiceId}
+                    onChange={(e) => {
+                      setSelectedVoiceId(e.target.value);
+                      localStorage.setItem('selected-voice-id', e.target.value);
+                    }}
+                    className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                    title="Select voice for text-to-speech"
+                  >
+                    {availableVoices.map((voice) => (
+                      <option key={voice.voiceURI} value={voice.voiceURI}>
+                        {voice.name} ({voice.lang})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => sessionId && setLocation(`/discussion/${sessionId}`)}
+                  size="sm"
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Discussion
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setLocation("/")}
+                  size="sm"
+                >
+                  Back to Home
+                </Button>
+              </div>
             </div>
           </div>
         </CardHeader>
