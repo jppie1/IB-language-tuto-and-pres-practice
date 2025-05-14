@@ -1352,7 +1352,8 @@ Keep your response focused and concise (around 100-150 words).
 
   app.post("/api/discussion-sessions", async (req: Request, res: Response) => {
     try {
-      const { preparedSpeechId } = req.body;
+      const { preparedSpeechId, difficultyLevel } = req.body;
+      const level = difficultyLevel || 'b2'; // Default to B2 (Normal) if not provided
       
       if (!preparedSpeechId) {
         return res.status(400).json({ error: "Prepared speech ID is required" });
@@ -1578,6 +1579,9 @@ Keep your response focused and concise (around 100-150 words).
           
           // Generate a follow-up question
           console.log("Generating follow-up question based on previous responses");
+          // Add difficulty level information based on the parameter
+          const languageLevel = level === 'b1' ? 'B1 (intermediate)' : 'B2 (upper intermediate)';
+          
           const promptForFollowUp = `
           ## Task: Generate a contextual follow-up question for an IB English B discussion.
 
@@ -1596,10 +1600,11 @@ Keep your response focused and concise (around 100-150 words).
           Generate 1 follow-up question that:
           1. Directly follows from the student's previous answer
           2. Builds on concepts or themes already discussed
-          3. Is simple and direct, avoiding overly complex academic language
-          4. Encourages the student to expand on their thinking
-          5. Starts with phrases like "Tell me more about...", "Can you expand on...", or "How do you think..."
-          6. Connects to elements, characters, or themes from the literary extract
+          3. Uses language appropriate for a ${languageLevel} English speaker
+          4. ${level === 'b1' ? 'Is simple and uses basic vocabulary and sentence structures' : 'Uses more varied vocabulary and sentence structures'}
+          5. Encourages the student to expand on their thinking
+          6. Starts with phrases like "Tell me more about...", "Can you expand on...", or "How do you think..."
+          7. Connects to elements, characters, or themes from the literary extract
 
           Return ONLY the question text without any preamble, explanation or formatting.
           `;
@@ -1706,6 +1711,9 @@ Keep your response focused and concise (around 100-150 words).
             .filter(ex => ex.response) // Only include exchanges with responses
             .map(ex => `Q: ${ex.question}\nA: ${ex.response}`)
             .join('\n\n');
+          // Add difficulty level information
+          const languageLevel = level === 'b1' ? 'B1 (intermediate)' : 'B2 (upper intermediate)';
+          
           const promptForQuestions = `
           ## Task: Generate a new follow-up question for an IB English B discussion.
 
@@ -1719,13 +1727,18 @@ Keep your response focused and concise (around 100-150 words).
           
           ${previousQA ? `## Previous Questions and Answers:\n${previousQA}\n` : ''}
 
+          ## Language Level:
+          The student is at ${languageLevel} level in English.
+
           ## Instructions:
           Generate 1 new question that:
           1. Is connected to the literary extract
           2. ${previousQA ? "Doesn't repeat any previous questions" : "Makes a good starting point for discussion"}
           3. Encourages deeper analysis of the extract's themes, characters, or literary devices
           4. Is specific to the content of the extract, not generic
-          5. Is simple and direct, avoiding overly complex academic language
+          5. ${level === 'b1' 
+              ? "Uses simple language and vocabulary suitable for an intermediate (B1) English speaker" 
+              : "Uses more varied vocabulary appropriate for an upper-intermediate (B2) English speaker"}
           6. ${previousQA ? "Builds on the discussion so far" : "Relates to themes or ideas mentioned in the student's speech"}
           7. Starts with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
 
