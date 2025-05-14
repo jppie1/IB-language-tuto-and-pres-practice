@@ -72,6 +72,7 @@ export default function SimpleDiscussionPage() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [extractInfo, setExtractInfo] = useState<{ title: string; author: string } | null>(null);
   const [difficultyLevel, setDifficultyLevel] = useState<'b1' | 'b2'>('b2'); // Default to B2 (Normal)
+  const [hasStartedDiscussion, setHasStartedDiscussion] = useState(false);
   
   // Voice and recording states
   const [isRecording, setIsRecording] = useState(false);
@@ -1038,11 +1039,34 @@ export default function SimpleDiscussionPage() {
                       <p className="text-sm">
                         Thank you for your prepared speech on the literary extract. I'd like to have a conversation with you about the text. I'll ask follow-up questions based on your responses to explore your analysis further. Let's discuss the themes, characters, and literary devices in more depth.
                       </p>
+
+                      {!hasStartedDiscussion && (
+                        <div className="mt-4">
+                          <Button 
+                            onClick={() => {
+                              setHasStartedDiscussion(true);
+                              // Start the timer when discussion begins
+                              setTimerActive(true);
+                              // Auto-speak the first question
+                              if (exchanges.length > 0) {
+                                speakText(exchanges[0].question);
+                              }
+                              toast({
+                                title: "Discussion started",
+                                description: `Using ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty level`,
+                              });
+                            }}
+                            className="w-full"
+                          >
+                            Start Discussion
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
                   
                   {/* Show conversation history up to current index */}
-                  {exchanges.slice(0, currentQuestionIndex + 1).map((exchange, index) => (
+                  {hasStartedDiscussion && exchanges.slice(0, currentQuestionIndex + 1).map((exchange, index) => (
                     <div key={exchange.id} className="space-y-4">
                       {/* Teacher question */}
                       <div className="flex items-start gap-2.5">
