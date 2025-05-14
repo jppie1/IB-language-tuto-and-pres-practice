@@ -1413,7 +1413,7 @@ Keep your response focused and concise (around 100-150 words).
           const hasTranscript = !!preparedSpeech.transcript && preparedSpeech.transcript.trim().length > 0;
           
           const promptForQuestions = `
-          ## Task: Generate ${hasTranscript ? 'contextual follow-up' : 'analytical'} questions for an IB English B discussion.
+          ## Task: Generate one initial ${hasTranscript ? 'contextual follow-up' : 'analytical'} question for an IB English B discussion.
 
           ## Literary Extract:
           Title: ${extract.title}
@@ -1422,14 +1422,14 @@ Keep your response focused and concise (around 100-150 words).
 
           ${hasTranscript ? `## Student's Speech Transcript:
           ${preparedSpeech.transcript}` : `## Note:
-          The student's speech transcript is not available. Generate questions based only on the literary extract.`}
+          The student's speech transcript is not available. Generate a question based only on the literary extract.`}
 
           ## Instructions:
-          Generate 3 ${hasTranscript ? 'conversational follow-up' : 'simple, approachable'} questions that:
-          ${hasTranscript ? `1. Build directly on key points from the student's speech transcript
-          2. Are simple and direct, avoiding overly complex academic language
-          3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
-          4. Connect specifically to elements, characters, or themes mentioned in both the transcript and extract` : 
+          Generate 1 ${hasTranscript ? 'conversational follow-up' : 'simple, approachable'} question that:
+          ${hasTranscript ? `1. Builds directly on key points from the student's speech transcript
+          2. Is simple and direct, avoiding overly complex academic language
+          3. Starts with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
+          4. Connects specifically to elements, characters, or themes mentioned in both the transcript and extract` : 
           `1. Focus on key themes and elements directly from the extract
           2. Ask about characters and their actions in a conversational way
           3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
@@ -1437,55 +1437,42 @@ Keep your response focused and concise (around 100-150 words).
           5. Are appropriate for intermediate language learners (CEFR B1-B2 level)
           6. Avoid using specialized literary terminology that might confuse students
 
-          Format the questions as a JSON array with exactly 3 items.
+          ## Output Format:
+          Return ONLY the question text without any preamble, explanation, or JSON formatting.
           `;
 
           const response = await openaiService.client.chat.completions.create({
             model: "gpt-4o",
             messages: [
-              { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
+              { role: "system", content: "You are an IB English B examiner. Generate one contextual follow-up question based on the student's prepared speech and the literary extract." },
               { role: "user", content: promptForQuestions }
-            ],
-            response_format: { type: "json_object" }
+            ]
           });
 
-          // Parse the questions, with error handling and generate final list
-          let finalQuestions = [
-            "Can you elaborate on the main themes you identified in the extract?",
-            "How would you connect the literary devices in this extract to the author's overall message?",
-            "What do you think is the significance of this extract within the broader context of the work?"
-          ];
+          // Get the question from the response
+          const initialQuestion = response.choices[0].message.content?.trim() || 
+            "Can you elaborate on the main themes you identified in the extract?";
           
-          try {
-            const questionsData = JSON.parse(response.choices[0].message.content);
-            
-            // Check different possible formats OpenAI might return
-            if (Array.isArray(questionsData.questions) && questionsData.questions.length > 0) {
-              finalQuestions = questionsData.questions;
-            } else if (Array.isArray(questionsData) && questionsData.length > 0) {
-              finalQuestions = questionsData;
-            }
-                
-            console.log("Generated questions:", finalQuestions);
-          } catch (parseError) {
-            console.error("Error parsing questions data:", parseError);
-            console.log("Using default questions instead");
-          }
-              
-          console.log("Final questions to create:", finalQuestions);
+          console.log("Generated initial discussion question:", initialQuestion);
           
-          // Create discussion exchanges for each question
-          for (const question of finalQuestions) {
-            await storage.createDiscussionExchange({
-              sessionId: session.id,
-              question,
-              response: null,
-              transcript: null
-            });
-          }
+          // Create a single discussion exchange with the initial question
+          await storage.createDiscussionExchange({
+            sessionId: session.id,
+            question: initialQuestion,
+            response: null,
+            transcript: null
+          });
         } catch (error) {
-          console.error("Error generating discussion questions:", error);
-          // Continue even if we fail to generate questions
+          console.error("Error generating initial discussion question:", error);
+          
+          // Create a default question if generation fails
+          const defaultQuestion = "Can you elaborate on the main themes you identified in this extract?";
+          await storage.createDiscussionExchange({
+            sessionId: session.id,
+            question: defaultQuestion,
+            response: null,
+            transcript: null
+          });
         }
       }
       
@@ -1732,15 +1719,15 @@ Keep your response focused and concise (around 100-150 words).
           });
 
           // Get the question from the response
-          const initialQuestion = response.choices[0].message.content?.trim() || 
+          const generatedQuestion = response.choices[0].message.content?.trim() || 
             "How does this extract explore the central themes presented in your speech?";
           
-          console.log("Generated initial discussion question:", initialQuestion);
+          console.log("Generated discussion question:", generatedQuestion);
           
-          // Create a single initial discussion exchange
+          // Create a single discussion exchange with the generated question
           await storage.createDiscussionExchange({
             sessionId: session.id,
-            question: initialQuestion,
+            question: generatedQuestion,
             response: null,
             transcript: null
           });
