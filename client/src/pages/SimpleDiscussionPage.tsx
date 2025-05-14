@@ -84,7 +84,7 @@ export default function SimpleDiscussionPage() {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [timerDisplay, setTimerDisplay] = useState('00:00');
   const [timerActive, setTimerActive] = useState(false);
-  const MAX_DISCUSSION_TIME = 300; // 5 minutes in seconds
+  const MAX_DISCUSSION_TIME = 240; // 4 minutes in seconds
   
   // Audio recording refs
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -668,12 +668,23 @@ export default function SimpleDiscussionPage() {
         },
         body: JSON.stringify({
           response: transcribedText.trim(),
-          transcript: transcribedText.trim() // Using the same for both to simplify
+          transcript: transcribedText.trim(), // Using the same for both to simplify
+          difficultyLevel: difficultyLevel // Pass B1 (Easy) or B2 (Normal) level
         })
       });
       
       if (!response.ok) {
         throw new Error("Failed to submit response");
+      }
+      
+      const responseData = await response.json();
+      console.log("DISCUSSION RESPONSE DATA:", responseData);
+      
+      // Check specifically for new question
+      if (responseData.newQuestionCreated) {
+        console.log("NEW FOLLOW-UP QUESTION DETECTED:", responseData.newQuestion);
+      } else {
+        console.log("No new follow-up question was generated");
       }
       
       // Update local state
@@ -684,10 +695,35 @@ export default function SimpleDiscussionPage() {
         transcript: transcribedText.trim()
       };
       
+      // Check if a new follow-up question was generated
+      if (responseData.newQuestionCreated && responseData.newQuestion) {
+        console.log("New follow-up question received:", responseData.newQuestion);
+        
+        // Add the new question to our exchanges
+        updatedExchanges.push({
+          ...responseData.newQuestion,
+          isAI: true
+        });
+        
+        toast({
+          title: "New follow-up question",
+          description: "A follow-up question has been generated based on your response.",
+        });
+      }
+      
       setExchanges(updatedExchanges);
       
-      // Move to next question if available
-      if (currentQuestionIndex < exchanges.length - 1) {
+      // If we have a new follow-up question or there's another question, move to it
+      if (responseData.newQuestionCreated) {
+        // Move to the new question that was just added
+        setCurrentQuestionIndex(updatedExchanges.length - 1);
+        
+        // Speak the new follow-up question after a short delay
+        setTimeout(() => {
+          speakText(responseData.newQuestion.question);
+        }, 1000);
+      } else if (currentQuestionIndex < exchanges.length - 1) {
+        // Move to the next pre-existing question
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         
         // Speak the next question after a short delay
@@ -696,6 +732,16 @@ export default function SimpleDiscussionPage() {
             speakText(exchanges[currentQuestionIndex + 1].question);
           }
         }, 1000);
+      } else if (elapsedTime < MAX_DISCUSSION_TIME) {
+        // No more questions, but the timer hasn't reached 4 minutes yet
+        // Try to regenerate questions to continue the conversation
+        toast({
+          title: "Generating more questions",
+          description: "Please wait while we generate new questions to continue the discussion...",
+        });
+        
+        // Trigger the regeneration of questions
+        saveAndRegenerateQuestions();
       }
       
       toast({
@@ -799,7 +845,7 @@ export default function SimpleDiscussionPage() {
           }
         }, 1000);
       } else if (elapsedTime < MAX_DISCUSSION_TIME) {
-        // No more questions, but the timer hasn't reached 5 minutes yet
+        // No more questions, but the timer hasn't reached 4 minutes yet
         // Try to regenerate questions to continue the conversation
         toast({
           title: "Generating more questions",
@@ -809,10 +855,10 @@ export default function SimpleDiscussionPage() {
         // Trigger the regeneration of questions
         saveAndRegenerateQuestions();
       } else {
-        // No more questions and timer has reached 5 minutes
+        // No more questions and timer has reached 4 minutes
         toast({
           title: "Discussion complete",
-          description: "You have completed the 5-minute discussion session.",
+          description: "You have completed the 4-minute discussion session.",
         });
       }
       
