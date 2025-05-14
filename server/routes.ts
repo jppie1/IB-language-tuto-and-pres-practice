@@ -1426,14 +1426,14 @@ Keep your response focused and concise (around 100-150 words).
 
           ## Instructions:
           Generate 3 ${hasTranscript ? 'conversational follow-up' : 'simple, approachable'} questions that:
-          ${hasTranscript ? `1. Build on key points from the student's speech in a friendly, supportive tone
+          ${hasTranscript ? `1. Build directly on key points from the student's speech transcript
           2. Are simple and direct, avoiding overly complex academic language
           3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
-          4. Relate to the five IB English B themes (Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet)` : 
-          `1. Focus on key themes in the extract using simple language
+          4. Connect specifically to elements, characters, or themes mentioned in both the transcript and extract` : 
+          `1. Focus on key themes and elements directly from the extract
           2. Ask about characters and their actions in a conversational way
           3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
-          4. Connect to at least one of the five IB English B themes (Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet)`}
+          4. Relate to specific scenes, quotes, or literary elements from the extract`}
           5. Are appropriate for intermediate language learners (CEFR B1-B2 level)
           6. Avoid using specialized literary terminology that might confuse students
 
@@ -1614,10 +1614,10 @@ Keep your response focused and concise (around 100-150 words).
 
           ## Instructions:
           Generate 3 conversational follow-up questions that:
-          1. Build on key points from the student's speech in a friendly, supportive tone
+          1. Build directly on key points from the student's speech transcript
           2. Are simple and direct, avoiding overly complex academic language
           3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
-          4. Relate to the five IB English B themes (Identities, Experiences, Human Ingenuity, Social Organization, Sharing the Planet)
+          4. Connect specifically to elements, characters, or themes mentioned in both the transcript and extract
           5. Are appropriate for intermediate language learners (CEFR B1-B2 level)
           6. Avoid using specialized literary terminology that might confuse students
 
