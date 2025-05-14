@@ -999,6 +999,18 @@ class MemStorage implements IStorage {
     return updatedSession;
   }
   
+  // Discussion Session Metadata methods
+  async getDiscussionSessionMetadata(sessionId: number, key: string): Promise<{value: string} | undefined> {
+    const metadataKey = `${sessionId}:${key}`;
+    const value = this.discussionSessionMetadata.get(metadataKey);
+    return value ? { value } : undefined;
+  }
+  
+  async setDiscussionSessionMetadata(sessionId: number, key: string, value: string): Promise<void> {
+    const metadataKey = `${sessionId}:${key}`;
+    this.discussionSessionMetadata.set(metadataKey, value);
+  }
+  
   async getUserDiscussionSessions(userId: number): Promise<DiscussionSession[]> {
     // First get the user's prepared speech sessions
     const preparedSessions = await this.getPreparedSpeechSessionsByUserId(userId);

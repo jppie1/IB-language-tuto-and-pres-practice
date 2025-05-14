@@ -1560,42 +1560,21 @@ Keep your response focused and concise (around 100-150 words).
       // 3. Move to a new main question
       
       // Count consecutive questions in the current topic
-      let followUpCount = 0;
       let newTopicNeeded = false;
       
-      // Retrieve metadata about previous questions
+      // Retrieve all exchanges to analyze the pattern
       const allExchanges = await storage.getDiscussionExchangesBySessionId(sessionId);
       
       if (allExchanges && allExchanges.length > 0) {
-        // We'll track "topics" by counting consecutive follow-ups since the last main question
-        // For simplicity, we'll use a counter and reset it when we generate a new main question
-        
-        // Query the database for the topicCounter (or create if it doesn't exist)
-        let topicCounter;
-        try {
-          // Try to get the topic counter from the session metadata
-          const sessionMetadata = await storage.getDiscussionSessionMetadata(sessionId, 'topicCounter');
-          topicCounter = sessionMetadata ? parseInt(sessionMetadata.value, 10) : 0;
-          console.log(`[DISCUSSION ENHANCEMENT] Current topic counter: ${topicCounter}`);
-        } catch (error) {
-          // If not found, initialize it
-          console.log("[DISCUSSION ENHANCEMENT] Initializing topic counter");
-          topicCounter = 0;
-          await storage.setDiscussionSessionMetadata(sessionId, 'topicCounter', '0');
-        }
-        
-        // Increment the counter - this represents how many follow-up questions we've had
-        topicCounter++;
-        await storage.setDiscussionSessionMetadata(sessionId, 'topicCounter', topicCounter.toString());
-        
-        // After 2 follow-ups, switch to a new topic
-        if (topicCounter >= 2) {
-          console.log(`[DISCUSSION ENHANCEMENT] We've had ${topicCounter} follow-up questions. Time for a new main topic.`);
+        // Simple approach: every third question should be a new main question
+        // Check if this is the first exchange or if we've had 2 follow-ups already
+        if (allExchanges.length % 3 === 0) {
+          // Time for a new main topic
+          console.log(`[DISCUSSION ENHANCEMENT] We've had ${allExchanges.length} exchanges. Time for a new main topic.`);
           newTopicNeeded = true;
-          // Reset the counter when we switch to a new topic
-          await storage.setDiscussionSessionMetadata(sessionId, 'topicCounter', '0');
         } else {
-          console.log(`[DISCUSSION ENHANCEMENT] Follow-up #${topicCounter} - continuing current topic`);
+          // Continue with follow-up questions
+          console.log(`[DISCUSSION ENHANCEMENT] Follow-up #${allExchanges.length % 3} - continuing current topic`);
         }
       }
       
