@@ -1601,14 +1601,15 @@ Keep your response focused and concise (around 100-150 words).
           ${previousExchanges.map(ex => `Q: ${ex.question}\nA: ${ex.response}`).join('\n\n')}
 
           ## Instructions:
-          Generate 1 follow-up question that:
-          1. Directly follows from the student's previous answer
-          2. Builds on concepts or themes already discussed
-          3. Uses language appropriate for a ${languageLevel} English speaker
-          4. ${level === 'b1' ? 'Is simple and uses basic vocabulary and sentence structures' : 'Uses more varied vocabulary and sentence structures'}
-          5. Encourages the student to expand on their thinking
-          6. Starts with phrases like "Tell me more about...", "Can you expand on...", or "How do you think..."
-          7. Connects to elements, characters, or themes from the literary extract
+          Generate 1 simple, conversational follow-up question that:
+          1. DIRECTLY responds to what the student just said in their most recent answer
+          2. Uses very simple language appropriate for a ${languageLevel} English speaker
+          3. ${level === 'b1' ? 'Uses extremely basic vocabulary and simple sentence structures' : 'Uses straightforward vocabulary and clear sentence structures'}
+          4. Asks about the student's personal opinion or experiences related to the topic
+          5. Is short (no more than 10-15 words)
+          6. AVOIDS complex literary analysis unless the student has already demonstrated high proficiency
+          7. NEVER asks a similar question to one already asked
+          8. If the student's response indicates they didn't understand or like the previous question, asks something completely different
 
           Return ONLY the question text without any preamble, explanation or formatting.
           `;
@@ -1636,13 +1637,13 @@ Keep your response focused and concise (around 100-150 words).
           if (!followUpQuestion) {
             console.log("[DISCUSSION ENHANCEMENT] Using fallback question after all generation attempts failed");
             
-            // Pick one of several contextual fallback questions
+            // Pick one of several contextual fallback questions - using simplified language
             const fallbackQuestions = [
-              "Can you tell me more about your thoughts on this extract?",
-              "How do you think this extract connects to the wider themes in the story?",
-              "What do you find most interesting about the characters in this extract?",
-              "How does the author's style influence your understanding of the extract?",
-              "How would you relate this extract to real-life situations?"
+              "What did you like most about this story?",
+              "Did you enjoy reading this extract?",
+              "Which character do you like the most?",
+              "Have you read similar stories before?",
+              "Would you recommend this book to a friend?"
             ];
             
             followUpQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
@@ -1669,13 +1670,13 @@ Keep your response focused and concise (around 100-150 words).
           });
         } catch (error) {
           console.error("Error generating follow-up question:", error);
-          // Create a fallback question to ensure the conversation continues
+          // Create a simple fallback question to ensure the conversation continues
           const fallbackQuestions = [
-            "Could you tell me more about your thoughts on this topic?",
-            "How would you relate this to other literary works you've read?",
-            "What aspects of the author's style stood out to you the most?",
-            "How do you think the characters develop throughout the extract?",
-            "What themes do you find most compelling in this literary work?"
+            "What was your favorite part of the story?",
+            "Do you like reading books like this one?",
+            "Who was your favorite character?",
+            "Have you read other stories by this author?",
+            "Would you like to talk about a different part of the story?"
           ];
           const fallbackQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
           
