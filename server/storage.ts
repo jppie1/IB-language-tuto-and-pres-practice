@@ -68,6 +68,10 @@ export interface IStorage {
   updateDiscussionSession(id: number, data: Partial<DiscussionSession>): Promise<DiscussionSession | undefined>;
   getUserDiscussionSessions(userId: number): Promise<DiscussionSession[]>;
   
+  // Discussion Session Metadata methods
+  getDiscussionSessionMetadata(sessionId: number, key: string): Promise<{value: string} | undefined>;
+  setDiscussionSessionMetadata(sessionId: number, key: string, value: string): Promise<void>;
+  
   // Discussion Exchange methods
   createDiscussionExchange(exchange: InsertDiscussionExchange): Promise<DiscussionExchange>;
   getDiscussionExchangesBySessionId(sessionId: number): Promise<DiscussionExchange[]>;

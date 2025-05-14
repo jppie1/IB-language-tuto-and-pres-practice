@@ -236,6 +236,23 @@ export const discussionSessions = pgTable("discussion_sessions", {
   duration: integer("duration"), // in seconds
 });
 
+// Discussion session metadata for tracking conversation state
+export const discussionSessionMetadata = pgTable("discussion_session_metadata", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").references(() => discussionSessions.id).notNull(),
+  key: text("key").notNull(), // metadata key (e.g., "topicCounter")
+  value: text("value").notNull(), // metadata value
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const insertDiscussionSessionMetadataSchema = createInsertSchema(discussionSessionMetadata).omit({
+  id: true,
+  timestamp: true,
+});
+
+export type InsertDiscussionSessionMetadata = z.infer<typeof insertDiscussionSessionMetadataSchema>;
+export type DiscussionSessionMetadata = typeof discussionSessionMetadata.$inferSelect;
+
 export const insertDiscussionSessionSchema = createInsertSchema(discussionSessions).omit({
   id: true,
   startTime: true,

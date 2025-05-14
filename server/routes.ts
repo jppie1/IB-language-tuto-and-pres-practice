@@ -1554,7 +1554,6 @@ Keep your response focused and concise (around 100-150 words).
       // Generate a follow-up question only if we haven't reached the limit (max 2 follow-up questions)
       console.log(`[DISCUSSION ENHANCEMENT] OpenAI service initialized? ${openaiService.isInitialized()}`);
       
-      // Count the number of follow-up questions in the current topic
       // In the IB English B format, we want to follow a pattern of:
       // 1. Main question
       // 2. 1-2 follow-up questions based on response
@@ -1564,17 +1563,39 @@ Keep your response focused and concise (around 100-150 words).
       let followUpCount = 0;
       let newTopicNeeded = false;
       
-      if (exchanges.length >= 3) { // We have enough exchanges to analyze patterns
-        // Check the pattern of the last few questions to see if we've had 2 follow-ups already
-        // This is a simple pattern detection - in a real app, we might tag questions with topic IDs
-        const recentExchanges = exchanges.slice(-3); // Look at the last 3 exchanges
+      // Retrieve metadata about previous questions
+      const allExchanges = await storage.getDiscussionExchangesBySessionId(sessionId);
+      
+      if (allExchanges && allExchanges.length > 0) {
+        // We'll track "topics" by counting consecutive follow-ups since the last main question
+        // For simplicity, we'll use a counter and reset it when we generate a new main question
         
-        // Simple heuristic: if we've had 2 follow-ups on the same topic, time for a new main question
-        followUpCount = Math.min(2, exchanges.length - 1); // Count at most 2 follow-ups
+        // Query the database for the topicCounter (or create if it doesn't exist)
+        let topicCounter;
+        try {
+          // Try to get the topic counter from the session metadata
+          const sessionMetadata = await storage.getDiscussionSessionMetadata(sessionId, 'topicCounter');
+          topicCounter = sessionMetadata ? parseInt(sessionMetadata.value, 10) : 0;
+          console.log(`[DISCUSSION ENHANCEMENT] Current topic counter: ${topicCounter}`);
+        } catch (error) {
+          // If not found, initialize it
+          console.log("[DISCUSSION ENHANCEMENT] Initializing topic counter");
+          topicCounter = 0;
+          await storage.setDiscussionSessionMetadata(sessionId, 'topicCounter', '0');
+        }
         
-        if (followUpCount >= 2) {
-          console.log(`[DISCUSSION ENHANCEMENT] We've had ${followUpCount} follow-up questions already. Time for a new main topic.`);
+        // Increment the counter - this represents how many follow-up questions we've had
+        topicCounter++;
+        await storage.setDiscussionSessionMetadata(sessionId, 'topicCounter', topicCounter.toString());
+        
+        // After 2 follow-ups, switch to a new topic
+        if (topicCounter >= 2) {
+          console.log(`[DISCUSSION ENHANCEMENT] We've had ${topicCounter} follow-up questions. Time for a new main topic.`);
           newTopicNeeded = true;
+          // Reset the counter when we switch to a new topic
+          await storage.setDiscussionSessionMetadata(sessionId, 'topicCounter', '0');
+        } else {
+          console.log(`[DISCUSSION ENHANCEMENT] Follow-up #${topicCounter} - continuing current topic`);
         }
       }
       
