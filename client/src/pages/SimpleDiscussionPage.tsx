@@ -456,6 +456,33 @@ export default function SimpleDiscussionPage() {
           stopRecording();
         }
         
+        // Officially end the discussion session
+        if (sessionId && !discussionSession?.endTime) {
+          try {
+            const response = await fetch(`/api/discussion-sessions/${sessionId}/end`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                duration: MAX_DISCUSSION_TIME
+              })
+            });
+            
+            if (response.ok) {
+              console.log("Discussion session officially ended on server");
+              // Update local state
+              setDiscussionSession(prev => prev ? {
+                ...prev,
+                endTime: new Date().toISOString(),
+                duration: MAX_DISCUSSION_TIME
+              } : null);
+            }
+          } catch (error) {
+            console.error("Error ending discussion session:", error);
+          }
+        }
+        
         // Show completion message
         toast({
           title: "Discussion Complete",
