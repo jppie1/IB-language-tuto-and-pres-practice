@@ -1712,14 +1712,19 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(404).json({ error: "Literary extract not found" });
       }
       
-      // Delete existing exchanges
-      await storage.deleteDiscussionExchangesBySessionId(id);
+      // Instead of deleting all exchanges, get existing ones for context
+      const existingExchanges = await storage.getDiscussionExchangesBySessionId(id);
       
       // Generate new questions based on transcript
       if (openaiService.isInitialized() && preparedSpeech.transcript && extract) {
         try {
+          // Create a prompt that uses existing exchanges for context
+          const previousQA = existingExchanges
+            .filter(ex => ex.response) // Only include exchanges with responses
+            .map(ex => `Q: ${ex.question}\nA: ${ex.response}`)
+            .join('\n\n');
           const promptForQuestions = `
-          ## Task: Generate one initial question for an IB English B discussion.
+          ## Task: Generate a new follow-up question for an IB English B discussion.
 
           ## Literary Extract:
           Title: ${extract.title}
@@ -1728,31 +1733,67 @@ Keep your response focused and concise (around 100-150 words).
 
           ## Student's Speech Transcript:
           ${preparedSpeech.transcript}
+          
+          ${previousQA ? `## Previous Questions and Answers:\n${previousQA}\n` : ''}
 
           ## Instructions:
-          Generate 1 conversational question that:
-          1. Connects directly to the literary extract
-          2. Relates to themes or ideas mentioned in the student's speech
-          3. Encourages deeper analysis and personal reflection
-          4. Is simple and direct, avoiding overly complex academic language
-          5. Starts with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
-          6. Would make a good starting point for a discussion about the extract
+          Generate 1 new question that:
+          1. Is connected to the literary extract
+          2. ${previousQA ? "Doesn't repeat any previous questions" : "Makes a good starting point for discussion"}
+          3. Encourages deeper analysis of the extract's themes, characters, or literary devices
+          4. Is specific to the content of the extract, not generic
+          5. Is simple and direct, avoiding overly complex academic language
+          6. ${previousQA ? "Builds on the discussion so far" : "Relates to themes or ideas mentioned in the student's speech"}
+          7. Starts with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
 
           ## Output Format:
           Return ONLY the question text without any preamble, explanation, or JSON formatting.
           `;
 
-          const response = await openaiService.client.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
-              { role: "user", content: promptForQuestions }
-            ]
-          });
-
-          // Get the question from the response
-          const generatedQuestion = response.choices[0].message.content?.trim() || 
-            "How does this extract explore the central themes presented in your speech?";
+          // Add retry logic to ensure we get a good question
+          let generatedQuestion = null;
+          let retryCount = 0;
+          const maxRetries = 3;
+          
+          while (!generatedQuestion && retryCount < maxRetries) {
+            try {
+              const response = await openaiService.client.chat.completions.create({
+                model: "gpt-4o",
+                messages: [
+                  { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
+                  { role: "user", content: promptForQuestions }
+                ]
+              });
+              
+              generatedQuestion = response.choices[0].message.content?.trim();
+              
+              if (!generatedQuestion) {
+                console.log(`Failed to generate discussion question (attempt ${retryCount + 1}/${maxRetries}), retrying...`);
+                retryCount++;
+                await new Promise(resolve => setTimeout(resolve, 1000));
+              }
+            } catch (err) {
+              console.error(`Error generating discussion question (attempt ${retryCount + 1}/${maxRetries}):`, err);
+              retryCount++;
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          }
+          
+          // If we still failed after retries, use a fallback question
+          if (!generatedQuestion) {
+            console.log("All retries failed, using fallback question");
+            
+            // Pick one of several fallback questions based on extract content
+            const fallbackQuestions = [
+              `What themes from "${extract.title}" by ${extract.author} do you find most relevant today?`,
+              `How does the author use language and literary devices in this extract to convey meaning?`,
+              `What connections can you make between this extract and your own experiences or understanding?`,
+              `How does the author explore identity or relationships in this extract?`,
+              `What do you think the author's purpose was in writing this particular passage?`
+            ];
+            
+            generatedQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
+          }
           
           console.log("Generated discussion question:", generatedQuestion);
           
@@ -1771,9 +1812,30 @@ Keep your response focused and concise (around 100-150 words).
           
         } catch (error) {
           console.error("Error regenerating discussion questions:", error);
-          return res.status(500).json({ 
-            error: "Failed to regenerate discussion questions",
-            details: error instanceof Error ? error.message : "Unknown error"
+          
+          // Use fallback question even if the generation fails
+          const fallbackQuestion = "What do you think is the main message of this literary extract?";
+          
+          console.log("Using fallback question due to error:", fallbackQuestion);
+          
+          // Create a new exchange with the fallback question
+          const newExchange = await storage.createDiscussionExchange({
+            sessionId: id,
+            question: fallbackQuestion,
+            response: null,
+            transcript: null
+          });
+          
+          // Get updated session and exchanges
+          const updatedSession = await storage.getDiscussionSession(id);
+          const updatedExchanges = await storage.getDiscussionExchangesBySessionId(id);
+          
+          // Return success despite the error, since we used a fallback
+          return res.status(200).json({
+            session: updatedSession,
+            exchanges: updatedExchanges,
+            success: true,
+            fallback: true
           });
         }
       } else {
