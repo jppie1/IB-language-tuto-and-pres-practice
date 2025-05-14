@@ -1770,7 +1770,7 @@ Keep your response focused and concise (around 100-150 words).
           Generate 1 new question that:
           1. Is connected to the literary extract
           2. ${previousQA ? "Doesn't repeat any previous questions" : "Makes a good starting point for discussion"}
-          3. Encourages deeper analysis of the extract's themes, characters, or literary devices
+          3. Encourages deeper thinking about the extract's meaning and the author's intentions
           4. Is specific to the content of the extract, not generic
           5. ${difficultyLevel === 'b1' 
               ? "Uses simple language and vocabulary suitable for an intermediate (B1) English speaker" 

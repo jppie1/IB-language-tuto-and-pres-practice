@@ -774,7 +774,7 @@ class OpenAIService {
         messages: [
           { 
             role: "system", 
-            content: "You are an IB English B examiner. Generate one contextual follow-up question based on the student's prepared speech and the literary extract." 
+            content: "You are an IB English B examiner. Generate one contextual follow-up question about the extract's meaning and the author's intentions. Focus on understanding the text rather than literary devices. Keep your question focused on what the text means and what the author wants readers to think about." 
           },
           { role: "user", content: prompt }
         ]
@@ -812,7 +812,7 @@ class OpenAIService {
           messages: [
             { 
               role: "system", 
-              content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." 
+              content: "You are an IB English B examiner. Generate a contextual follow-up question about the extract's meaning and the author's intentions. Focus on understanding the text rather than literary devices. Ask about what the text means and what the author wants readers to think about. Keep questions simple and avoid terminology like 'literary devices', 'themes', or 'symbolism'." 
             },
             { role: "user", content: prompt }
           ]

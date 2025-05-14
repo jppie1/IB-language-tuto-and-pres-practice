@@ -1031,7 +1031,7 @@ export default function SimpleDiscussionPage() {
                     <div className="flex flex-col w-full p-4 border border-muted rounded-lg bg-background">
                       <div className="text-sm font-semibold">AI English Teacher</div>
                       <p className="text-sm">
-                        Thank you for your prepared speech on the literary extract. I'd like to have a conversation with you about the text. I'll ask follow-up questions based on your responses to explore your analysis further. Let's discuss the themes, characters, and literary devices in more depth.
+                        Thank you for your prepared speech on the literary extract. I'd like to have a conversation with you about the text. I'll ask follow-up questions based on your responses to explore your understanding further. Let's discuss what the extract means and what the author might want readers to think about.
                       </p>
 
                       {!hasStartedDiscussion && (
