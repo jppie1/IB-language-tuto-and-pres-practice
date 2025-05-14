@@ -653,6 +653,7 @@ class MemStorage implements IStorage {
   private discussionSessions: Map<number, DiscussionSession>;
   private discussionExchanges: Map<number, DiscussionExchange>;
   private discussionFeedbacks: Map<number, DiscussionFeedback>;
+  private discussionSessionMetadata: Map<string, string>; // Format: "sessionId:key" -> "value"
   
   currentUserId: number;
   currentSessionId: number;
@@ -678,6 +679,7 @@ class MemStorage implements IStorage {
     this.discussionSessions = new Map();
     this.discussionExchanges = new Map();
     this.discussionFeedbacks = new Map();
+    this.discussionSessionMetadata = new Map();
     
     this.currentUserId = 1;
     this.currentSessionId = 1;
