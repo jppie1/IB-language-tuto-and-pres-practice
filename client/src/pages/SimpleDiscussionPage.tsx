@@ -275,13 +275,7 @@ export default function SimpleDiscussionPage() {
             console.log(`Setting current question to index ${lastUnansweredIndex}`);
             setCurrentQuestionIndex(lastUnansweredIndex);
             
-            // Auto-read the first unanswered question after loading
-            setTimeout(() => {
-              if (formattedExchanges[lastUnansweredIndex]) {
-                console.log("Auto-reading question:", formattedExchanges[lastUnansweredIndex].question);
-                speakText(formattedExchanges[lastUnansweredIndex].question);
-              }
-            }, 1000);
+            // Question will be auto-read when the user clicks Start Discussion button
           } else if (formattedExchanges.length > 0) {
             console.log(`All questions answered, setting to last question (${formattedExchanges.length - 1})`);
             setCurrentQuestionIndex(formattedExchanges.length - 1);
@@ -1139,7 +1133,7 @@ export default function SimpleDiscussionPage() {
             </CardContent>
             
             {/* Response input */}
-            {exchanges.length > 0 && currentQuestionIndex < exchanges.length && !exchanges[currentQuestionIndex].response && (
+            {hasStartedDiscussion && exchanges.length > 0 && currentQuestionIndex < exchanges.length && !exchanges[currentQuestionIndex].response && (
               <CardFooter className="flex flex-col gap-3">
                 <div className="flex gap-2 w-full">
                   <Textarea
