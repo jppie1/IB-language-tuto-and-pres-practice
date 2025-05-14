@@ -112,6 +112,9 @@ export default function PreparedSpeechPage() {
   const discussionIdMatch = window.location.href.match(/discussionId=(\d+)/);
   const discussionId = discussionIdMatch ? parseInt(discussionIdMatch[1], 10) : null;
   
+  // Difficulty level for discussion questions
+  const [difficultyLevel, setDifficultyLevel] = useState<'b1' | 'b2'>('b2'); // Default to B2 (Normal)
+  
   // Set initial active tab based on query params - if editTranscript is true,
   // automatically open the transcript tab
   const [activeTab, setActiveTab] = useState(editTranscript ? "transcript" : "extract");
@@ -664,7 +667,10 @@ export default function PreparedSpeechPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ preparedSpeechId: sessionId }),
+        body: JSON.stringify({ 
+          preparedSpeechId: sessionId,
+          difficultyLevel: difficultyLevel 
+        }),
       });
       
       if (!response.ok) {
@@ -686,7 +692,7 @@ export default function PreparedSpeechPage() {
       const data = await response.json();
       toast({
         title: "Success!",
-        description: "Discussion session created. Redirecting...",
+        description: `Discussion session created with ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty. Redirecting...`,
       });
       navigate(`/discussion/${data.session.id}`);
       
@@ -805,14 +811,62 @@ export default function PreparedSpeechPage() {
               </Button>
             )}
             {hasFeedback && (
-              <Button 
-                variant="default"
-                onClick={startDiscussion}
-                className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all duration-300 animate-pulse"
-              >
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Start Discussion Phase
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-4 items-center">
+                <div className="flex items-center gap-2 bg-background/50 rounded-lg p-2 border">
+                  <div className="flex items-center">
+                    <span className="text-sm font-medium">Difficulty:</span>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Info className="h-4 w-4 ml-1 text-muted-foreground hover:text-primary cursor-pointer" />
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Difficulty Levels</DialogTitle>
+                          <DialogDescription>
+                            Choose the appropriate difficulty level for the discussion questions:
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="space-y-2">
+                            <h3 className="font-medium">B1 (Easy)</h3>
+                            <p className="text-sm text-muted-foreground">Simpler vocabulary and sentence structures. Suitable for intermediate English speakers. Questions will be more direct and easier to understand.</p>
+                          </div>
+                          <div className="space-y-2">
+                            <h3 className="font-medium">B2 (Normal)</h3>
+                            <p className="text-sm text-muted-foreground">More varied vocabulary and complex questions. Suitable for upper-intermediate English speakers. Questions will explore deeper literary analysis.</p>
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                  <div className="flex border rounded-md overflow-hidden">
+                    <button 
+                      onClick={() => setDifficultyLevel('b1')}
+                      className={`px-3 py-1 text-xs font-medium ${difficultyLevel === 'b1' 
+                        ? 'bg-primary text-primary-foreground' 
+                        : 'bg-muted hover:bg-muted/80'}`}
+                    >
+                      B1 (Easy)
+                    </button>
+                    <button 
+                      onClick={() => setDifficultyLevel('b2')}
+                      className={`px-3 py-1 text-xs font-medium ${difficultyLevel === 'b2' 
+                        ? 'bg-primary text-primary-foreground' 
+                        : 'bg-muted hover:bg-muted/80'}`}
+                    >
+                      B2 (Normal)
+                    </button>
+                  </div>
+                </div>
+                <Button 
+                  variant="default"
+                  onClick={startDiscussion}
+                  className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all duration-300 animate-pulse"
+                >
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  Start Discussion Phase
+                </Button>
+              </div>
             )}
           </div>
         </div>
