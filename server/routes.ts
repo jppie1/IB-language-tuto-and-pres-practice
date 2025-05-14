@@ -1554,15 +1554,28 @@ Keep your response focused and concise (around 100-150 words).
       // Generate a follow-up question only if we haven't reached the limit (max 2 follow-up questions)
       console.log(`[DISCUSSION ENHANCEMENT] OpenAI service initialized? ${openaiService.isInitialized()}`);
       
-      // Count the number of exchanges - limit to a maximum of 3 total questions (initial + 2 follow-ups)
-      const MAX_QUESTIONS = 3;
-      if (exchanges.length >= MAX_QUESTIONS) {
-        console.log(`[DISCUSSION ENHANCEMENT] Reached maximum of ${MAX_QUESTIONS} questions. No more follow-ups will be generated.`);
-        return res.status(200).json({
-          ...updatedExchange,
-          noMoreQuestions: true,
-          message: "Maximum number of questions reached"
-        });
+      // Count the number of follow-up questions in the current topic
+      // In the IB English B format, we want to follow a pattern of:
+      // 1. Main question
+      // 2. 1-2 follow-up questions based on response
+      // 3. Move to a new main question
+      
+      // Count consecutive questions in the current topic
+      let followUpCount = 0;
+      let newTopicNeeded = false;
+      
+      if (exchanges.length >= 3) { // We have enough exchanges to analyze patterns
+        // Check the pattern of the last few questions to see if we've had 2 follow-ups already
+        // This is a simple pattern detection - in a real app, we might tag questions with topic IDs
+        const recentExchanges = exchanges.slice(-3); // Look at the last 3 exchanges
+        
+        // Simple heuristic: if we've had 2 follow-ups on the same topic, time for a new main question
+        followUpCount = Math.min(2, exchanges.length - 1); // Count at most 2 follow-ups
+        
+        if (followUpCount >= 2) {
+          console.log(`[DISCUSSION ENHANCEMENT] We've had ${followUpCount} follow-up questions already. Time for a new main topic.`);
+          newTopicNeeded = true;
+        }
       }
       
       if (openaiService.isInitialized()) {
@@ -1597,8 +1610,12 @@ Keep your response focused and concise (around 100-150 words).
           // Add difficulty level information based on the parameter
           const languageLevel = level === 'b1' ? 'B1 (intermediate)' : 'B2 (upper intermediate)';
           
-          const promptForFollowUp = `
-          ## Task: Generate a contextual follow-up question for an IB English B discussion.
+          // Define the question type - is this a fresh topic or a follow-up to existing exchange?
+          const questionType = newTopicNeeded ? "new main question" : "follow-up question";
+          console.log(`[DISCUSSION ENHANCEMENT] Generating a ${questionType}`);
+          
+          const promptForQuestion = `
+          ## Task: Generate a contextual ${questionType} for an IB English B discussion.
 
           ## Literary Extract:
           Title: ${extract.title}
@@ -1612,8 +1629,16 @@ Keep your response focused and concise (around 100-150 words).
           ${previousExchanges.map(ex => `Q: ${ex.question}\nA: ${ex.response}`).join('\n\n')}
 
           ## Instructions:
-          Generate 1 simple, conversational follow-up question that:
-          1. DIRECTLY relates to the literary extract and responds to what the student just said
+          ${newTopicNeeded 
+            ? `Generate 1 NEW MAIN QUESTION about a different aspect of the extract than previously discussed. The question should open a new topic of conversation.` 
+            : `Generate 1 FOLLOW-UP QUESTION that directly builds on the student's previous response.`
+          }
+          
+          The question should:
+          1. ${newTopicNeeded 
+              ? 'Introduce a NEW ASPECT of the literary extract not yet discussed' 
+              : 'DIRECTLY relate to what the student just said in their response'
+            }
           2. Uses very simple language appropriate for a ${languageLevel} English speaker
           3. ${level === 'b1' ? 'Uses extremely basic vocabulary and simple sentence structures' : 'Uses straightforward vocabulary and clear sentence structures'}
           4. MUST reference specific elements, characters, or themes from the extract (like Simon, the Beast, the Lord of the Flies, fear, civilization vs. savagery, etc.)
@@ -1625,18 +1650,18 @@ Keep your response focused and concise (around 100-150 words).
           Return ONLY the question text without any preamble, explanation or formatting.
           `;
           
-          // Add retries to ensure we get a follow-up question
-          let followUpQuestion = null;
+          // Add retries to ensure we get a question
+          let newQuestion = null;
           let retryCount = 0;
           const maxRetries = 3;
           
-          while (!followUpQuestion && retryCount < maxRetries) {
-            console.log("Attempting to generate follow-up question...");
-            followUpQuestion = await openaiService.generateResponse(promptForFollowUp, []);
-            console.log("Follow-up question result:", followUpQuestion ? "Success" : "Failed");
+          while (!newQuestion && retryCount < maxRetries) {
+            console.log(`Attempting to generate ${questionType}...`);
+            newQuestion = await openaiService.generateResponse(promptForQuestion, []);
+            console.log(`${questionType} result:`, newQuestion ? "Success" : "Failed");
             
-            if (!followUpQuestion) {
-              console.log(`Failed to generate follow-up question (attempt ${retryCount + 1}/${maxRetries}), retrying...`);
+            if (!newQuestion) {
+              console.log(`Failed to generate ${questionType} (attempt ${retryCount + 1}/${maxRetries}), retrying...`);
               retryCount++;
               
               // Short delay before retry
@@ -1644,34 +1669,42 @@ Keep your response focused and concise (around 100-150 words).
             }
           }
           
-          // If we couldn't generate a follow-up, use a fallback question
-          if (!followUpQuestion) {
+          // If we couldn't generate a question, use a fallback question
+          if (!newQuestion) {
             console.log("[DISCUSSION ENHANCEMENT] Using fallback question after all generation attempts failed");
             
             // Pick one of several contextual fallback questions that reference the extract
-            const fallbackQuestions = [
-              "What did you think about Simon in this extract?",
-              "Why do you think the Lord of the Flies spoke to Simon?",
-              "Do you find the Beast scary in this story?",
-              "How would you describe the island in this extract?",
-              "What do you think about Ralph's leadership in the story?"
-            ];
+            const fallbackQuestions = newTopicNeeded
+              ? [
+                  "What do you think about the island setting in this story?",
+                  "How would you describe Ralph's character in this extract?",
+                  "What does the Lord of the Flies represent in this story?",
+                  "Why is Simon important in this extract?",
+                  "What themes do you see in this extract?"
+                ]
+              : [
+                  "What did you think about Simon in this extract?",
+                  "Why do you think the Lord of the Flies spoke to Simon?",
+                  "Do you find the Beast scary in this story?",
+                  "How would you describe the island in this extract?",
+                  "What do you think about Ralph's leadership in the story?"
+                ];
             
-            followUpQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
-            console.log("Using fallback question:", followUpQuestion);
+            newQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
+            console.log(`Using fallback ${questionType}:`, newQuestion);
           } else {
-            console.log("Successfully generated follow-up question after", retryCount > 0 ? `${retryCount} retries` : "first attempt");
+            console.log(`Successfully generated ${questionType} after`, retryCount > 0 ? `${retryCount} retries` : "first attempt");
           }
           
           // Create a new exchange with this question
           const newExchange = await storage.createDiscussionExchange({
             sessionId,
-            question: followUpQuestion.trim(),
+            question: newQuestion.trim(),
             response: null,
             transcript: null
           });
           
-          console.log("Generated follow-up question:", newExchange);
+          console.log(`Generated new ${questionType}:`, newExchange);
           
           // Return the updated exchange with a flag indicating a new question was created
           return res.status(200).json({
