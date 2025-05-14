@@ -1619,7 +1619,9 @@ Keep your response focused and concise (around 100-150 words).
           const maxRetries = 3;
           
           while (!followUpQuestion && retryCount < maxRetries) {
+            console.log("Attempting to generate follow-up question...");
             followUpQuestion = await openaiService.generateResponse(promptForFollowUp, []);
+            console.log("Follow-up question result:", followUpQuestion ? "Success" : "Failed");
             
             if (!followUpQuestion) {
               console.log(`Failed to generate follow-up question (attempt ${retryCount + 1}/${maxRetries}), retrying...`);
@@ -1630,29 +1632,52 @@ Keep your response focused and concise (around 100-150 words).
             }
           }
           
-          if (followUpQuestion) {
+          // If we couldn't generate a follow-up, use a fallback question
+          if (!followUpQuestion) {
+            console.log("[DISCUSSION ENHANCEMENT] Using fallback question after all generation attempts failed");
+            
+            // Pick one of several contextual fallback questions
+            const fallbackQuestions = [
+              "Can you tell me more about your thoughts on this extract?",
+              "How do you think this extract connects to the wider themes in the story?",
+              "What do you find most interesting about the characters in this extract?",
+              "How does the author's style influence your understanding of the extract?",
+              "How would you relate this extract to real-life situations?"
+            ];
+            
+            followUpQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
+            console.log("Using fallback question:", followUpQuestion);
+          } else {
             console.log("Successfully generated follow-up question after", retryCount > 0 ? `${retryCount} retries` : "first attempt");
-            // Create a new exchange with this question
-            const newExchange = await storage.createDiscussionExchange({
-              sessionId,
-              question: followUpQuestion.trim(),
-              response: null,
-              transcript: null
-            });
-            
-            console.log("Generated follow-up question:", newExchange);
-            
-            // Return the updated exchange with a flag indicating a new question was created
-            return res.status(200).json({
-              ...updatedExchange,
-              newQuestionCreated: true,
-              newQuestion: newExchange
-            });
           }
+          
+          // Create a new exchange with this question
+          const newExchange = await storage.createDiscussionExchange({
+            sessionId,
+            question: followUpQuestion.trim(),
+            response: null,
+            transcript: null
+          });
+          
+          console.log("Generated follow-up question:", newExchange);
+          
+          // Return the updated exchange with a flag indicating a new question was created
+          return res.status(200).json({
+            ...updatedExchange,
+            newQuestionCreated: true,
+            newQuestion: newExchange
+          });
         } catch (error) {
           console.error("Error generating follow-up question:", error);
           // Create a fallback question to ensure the conversation continues
-          const fallbackQuestion = "Could you tell me more about your thoughts on this topic?";
+          const fallbackQuestions = [
+            "Could you tell me more about your thoughts on this topic?",
+            "How would you relate this to other literary works you've read?",
+            "What aspects of the author's style stood out to you the most?",
+            "How do you think the characters develop throughout the extract?",
+            "What themes do you find most compelling in this literary work?"
+          ];
+          const fallbackQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
           
           // Create a new exchange with the fallback question
           console.log("Using fallback question due to generation failure");
