@@ -1660,10 +1660,29 @@ Keep your response focused and concise (around 100-150 words).
           }
         } catch (error) {
           console.error("Error generating follow-up question:", error);
-          // Don't fail the request if follow-up generation fails
+          // Create a fallback question to ensure the conversation continues
+          const fallbackQuestion = "Could you tell me more about your thoughts on this topic?";
+          
+          // Create a new exchange with the fallback question
+          console.log("Using fallback question due to generation failure");
+          const newExchange = await storage.createDiscussionExchange({
+            sessionId,
+            question: fallbackQuestion,
+            response: null,
+            transcript: null
+          });
+          
+          // Return the updated exchange with the fallback question
+          return res.status(200).json({
+            ...updatedExchange,
+            newQuestionCreated: true,
+            newQuestion: newExchange
+          });
         }
       }
       
+      // This case should never be reached with our retry logic and fallback,
+      // but we'll keep it as a last resort
       return res.status(200).json(updatedExchange);
     } catch (error) {
       console.error("Error recording discussion response:", error);

@@ -759,11 +759,21 @@ export default function SimpleDiscussionPage() {
             speakText(exchanges[currentQuestionIndex + 1].question);
           }
         }, 1000);
-      } else {
-        // No more questions
+      } else if (elapsedTime < MAX_DISCUSSION_TIME) {
+        // No more questions, but the timer hasn't reached 5 minutes yet
+        // Try to regenerate questions to continue the conversation
         toast({
-          title: "All questions answered",
-          description: "You have completed the discussion.",
+          title: "Generating more questions",
+          description: "Please wait while we generate new questions to continue the discussion...",
+        });
+        
+        // Trigger the regeneration of questions
+        saveAndRegenerateQuestions();
+      } else {
+        // No more questions and timer has reached 5 minutes
+        toast({
+          title: "Discussion complete",
+          description: "You have completed the 5-minute discussion session.",
         });
       }
       
