@@ -371,7 +371,10 @@ export default function SimpleDiscussionPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
-        }
+        },
+        body: JSON.stringify({
+          difficultyLevel: difficultyLevel
+        })
       });
       
       if (!regenerateResponse.ok) {

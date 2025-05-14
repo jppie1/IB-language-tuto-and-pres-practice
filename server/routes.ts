@@ -1681,6 +1681,8 @@ Keep your response focused and concise (around 100-150 words).
   app.post("/api/discussion-sessions/:id/regenerate-questions", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id, 10);
+      const { difficultyLevel } = req.body;
+      const level = difficultyLevel || 'b2'; // Default to B2 (Normal) if not provided
       const session = await storage.getDiscussionSession(id);
       
       if (!session) {
