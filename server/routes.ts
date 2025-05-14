@@ -1700,7 +1700,7 @@ Keep your response focused and concise (around 100-150 words).
       if (openaiService.isInitialized() && preparedSpeech.transcript && extract) {
         try {
           const promptForQuestions = `
-          ## Task: Generate contextual follow-up questions for an IB English B discussion.
+          ## Task: Generate one initial question for an IB English B discussion.
 
           ## Literary Extract:
           Title: ${extract.title}
@@ -1711,15 +1711,16 @@ Keep your response focused and concise (around 100-150 words).
           ${preparedSpeech.transcript}
 
           ## Instructions:
-          Generate 3 conversational follow-up questions that:
-          1. Build directly on key points from the student's speech transcript
-          2. Are simple and direct, avoiding overly complex academic language
-          3. Start with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
-          4. Connect specifically to elements, characters, or themes mentioned in both the transcript and extract
-          5. Are appropriate for intermediate language learners (CEFR B1-B2 level)
-          6. Avoid using specialized literary terminology that might confuse students
+          Generate 1 conversational question that:
+          1. Connects directly to the literary extract
+          2. Relates to themes or ideas mentioned in the student's speech
+          3. Encourages deeper analysis and personal reflection
+          4. Is simple and direct, avoiding overly complex academic language
+          5. Starts with phrases like "Tell me about...", "What do you think about...", or "How do you feel about..."
+          6. Would make a good starting point for a discussion about the extract
 
-          Format the questions as a JSON array with exactly 3 items.
+          ## Output Format:
+          Return ONLY the question text without any preamble, explanation, or JSON formatting.
           `;
 
           const response = await openaiService.client.chat.completions.create({
@@ -1727,42 +1728,22 @@ Keep your response focused and concise (around 100-150 words).
             messages: [
               { role: "system", content: "You are an IB English B examiner. Generate contextual follow-up questions based on the student's prepared speech and the literary extract." },
               { role: "user", content: promptForQuestions }
-            ],
-            response_format: { type: "json_object" }
+            ]
           });
 
-          // Parse the questions, with error handling and generate final list
-          let finalQuestions = [
-            "How does this extract explore the central themes of the literary work?",
-            "What literary devices does the author use to convey their message in this extract?",
-            "How does this extract develop the characters and advance the narrative?"
-          ];
+          // Get the question from the response
+          const initialQuestion = response.choices[0].message.content?.trim() || 
+            "How does this extract explore the central themes presented in your speech?";
           
-          try {
-            const questionsData = JSON.parse(response.choices[0].message.content);
-            
-            // Check different possible formats OpenAI might return
-            if (Array.isArray(questionsData.questions) && questionsData.questions.length > 0) {
-              finalQuestions = questionsData.questions;
-            } else if (Array.isArray(questionsData) && questionsData.length > 0) {
-              finalQuestions = questionsData;
-            }
-                
-            console.log("Regenerated questions:", finalQuestions);
-          } catch (parseError) {
-            console.error("Error parsing regenerated questions data:", parseError);
-            console.log("Using default questions instead");
-          }
+          console.log("Generated initial discussion question:", initialQuestion);
           
-          // Create discussion exchanges for each question
-          for (const question of finalQuestions) {
-            await storage.createDiscussionExchange({
-              sessionId: session.id,
-              question,
-              response: null,
-              transcript: null
-            });
-          }
+          // Create a single initial discussion exchange
+          await storage.createDiscussionExchange({
+            sessionId: session.id,
+            question: initialQuestion,
+            response: null,
+            transcript: null
+          });
           
           return res.status(200).json({ 
             success: true, 
