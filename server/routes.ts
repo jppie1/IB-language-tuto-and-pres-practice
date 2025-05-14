@@ -1622,9 +1622,25 @@ Keep your response focused and concise (around 100-150 words).
           Return ONLY the question text without any preamble, explanation or formatting.
           `;
           
-          const followUpQuestion = await openaiService.generateResponse(promptForFollowUp, []);
+          // Add retries to ensure we get a follow-up question
+          let followUpQuestion = null;
+          let retryCount = 0;
+          const maxRetries = 3;
+          
+          while (!followUpQuestion && retryCount < maxRetries) {
+            followUpQuestion = await openaiService.generateResponse(promptForFollowUp, []);
+            
+            if (!followUpQuestion) {
+              console.log(`Failed to generate follow-up question (attempt ${retryCount + 1}/${maxRetries}), retrying...`);
+              retryCount++;
+              
+              // Short delay before retry
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          }
           
           if (followUpQuestion) {
+            console.log("Successfully generated follow-up question after", retryCount > 0 ? `${retryCount} retries` : "first attempt");
             // Create a new exchange with this question
             const newExchange = await storage.createDiscussionExchange({
               sessionId,
