@@ -458,29 +458,7 @@ export default function SimpleDiscussionPage() {
         
         // Officially end the discussion session
         if (sessionId && !discussionSession?.endTime) {
-          try {
-            const response = await fetch(`/api/discussion-sessions/${sessionId}/end`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                duration: MAX_DISCUSSION_TIME
-              })
-            });
-            
-            if (response.ok) {
-              console.log("Discussion session officially ended on server");
-              // Update local state
-              setDiscussionSession(prev => prev ? {
-                ...prev,
-                endTime: new Date().toISOString(),
-                duration: MAX_DISCUSSION_TIME
-              } : null);
-            }
-          } catch (error) {
-            console.error("Error ending discussion session:", error);
-          }
+          endDiscussionSession(sessionId, MAX_DISCUSSION_TIME);
         }
         
         // Show completion message
@@ -490,6 +468,33 @@ export default function SimpleDiscussionPage() {
         });
       }
     }, 1000);
+  };
+  
+  // Helper function to end the discussion session
+  const endDiscussionSession = async (id: number, duration: number) => {
+    try {
+      const response = await fetch(`/api/discussion-sessions/${id}/end`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          duration: duration
+        })
+      });
+      
+      if (response.ok) {
+        console.log("Discussion session officially ended on server");
+        // Update local state
+        setDiscussionSession(prev => prev ? {
+          ...prev,
+          endTime: new Date().toISOString(),
+          duration: duration
+        } : null);
+      }
+    } catch (error) {
+      console.error("Error ending discussion session:", error);
+    }
   };
   
   // Stop timer
