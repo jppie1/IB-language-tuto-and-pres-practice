@@ -1602,14 +1602,14 @@ Keep your response focused and concise (around 100-150 words).
 
           ## Instructions:
           Generate 1 simple, conversational follow-up question that:
-          1. DIRECTLY responds to what the student just said in their most recent answer
+          1. DIRECTLY relates to the literary extract and responds to what the student just said
           2. Uses very simple language appropriate for a ${languageLevel} English speaker
           3. ${level === 'b1' ? 'Uses extremely basic vocabulary and simple sentence structures' : 'Uses straightforward vocabulary and clear sentence structures'}
-          4. Asks about the student's personal opinion or experiences related to the topic
+          4. MUST reference specific elements, characters, or themes from the extract (like Simon, the Beast, the Lord of the Flies, fear, civilization vs. savagery, etc.)
           5. Is short (no more than 10-15 words)
           6. AVOIDS complex literary analysis unless the student has already demonstrated high proficiency
           7. NEVER asks a similar question to one already asked
-          8. If the student's response indicates they didn't understand or like the previous question, asks something completely different
+          8. If the student's response indicates they didn't understand or like the previous question, asks something completely different but still about the extract
 
           Return ONLY the question text without any preamble, explanation or formatting.
           `;
@@ -1637,13 +1637,13 @@ Keep your response focused and concise (around 100-150 words).
           if (!followUpQuestion) {
             console.log("[DISCUSSION ENHANCEMENT] Using fallback question after all generation attempts failed");
             
-            // Pick one of several contextual fallback questions - using simplified language
+            // Pick one of several contextual fallback questions that reference the extract
             const fallbackQuestions = [
-              "What did you like most about this story?",
-              "Did you enjoy reading this extract?",
-              "Which character do you like the most?",
-              "Have you read similar stories before?",
-              "Would you recommend this book to a friend?"
+              "What did you think about Simon in this extract?",
+              "Why do you think the Lord of the Flies spoke to Simon?",
+              "Do you find the Beast scary in this story?",
+              "How would you describe the island in this extract?",
+              "What do you think about Ralph's leadership in the story?"
             ];
             
             followUpQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
@@ -1670,13 +1670,13 @@ Keep your response focused and concise (around 100-150 words).
           });
         } catch (error) {
           console.error("Error generating follow-up question:", error);
-          // Create a simple fallback question to ensure the conversation continues
+          // Create a simple fallback question related to the extract
           const fallbackQuestions = [
-            "What was your favorite part of the story?",
-            "Do you like reading books like this one?",
-            "Who was your favorite character?",
-            "Have you read other stories by this author?",
-            "Would you like to talk about a different part of the story?"
+            "What do you think about the pig's head in this story?",
+            "How do you feel about what happened to Simon?",
+            "Do the boys remind you of people you know?",
+            "What does the conch shell mean in the story?",
+            "Why do you think the boys are afraid of the Beast?"
           ];
           const fallbackQuestion = fallbackQuestions[Math.floor(Math.random() * fallbackQuestions.length)];
           
