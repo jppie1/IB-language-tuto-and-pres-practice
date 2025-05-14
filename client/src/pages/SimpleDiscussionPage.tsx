@@ -688,6 +688,9 @@ export default function SimpleDiscussionPage() {
         throw new Error("Failed to submit response");
       }
       
+      const responseData = await response.json();
+      console.log("Response data:", responseData);
+      
       // Update local state
       const updatedExchanges = [...exchanges];
       updatedExchanges[currentQuestionIndex] = {
@@ -696,11 +699,36 @@ export default function SimpleDiscussionPage() {
         transcript: userResponse.trim()
       };
       
+      // Check if a new follow-up question was generated
+      if (responseData.newQuestionCreated && responseData.newQuestion) {
+        console.log("New follow-up question received:", responseData.newQuestion);
+        
+        // Add the new question to our exchanges
+        updatedExchanges.push({
+          ...responseData.newQuestion,
+          isAI: true
+        });
+        
+        toast({
+          title: "New follow-up question",
+          description: "A follow-up question has been generated based on your response.",
+        });
+      }
+      
       setExchanges(updatedExchanges);
       setUserResponse("");
       
-      // Move to next question if available
-      if (currentQuestionIndex < exchanges.length - 1) {
+      // If we have a new follow-up question or there's another question, move to it
+      if (responseData.newQuestionCreated) {
+        // Move to the new question that was just added
+        setCurrentQuestionIndex(updatedExchanges.length - 1);
+        
+        // Speak the new follow-up question after a short delay
+        setTimeout(() => {
+          speakText(responseData.newQuestion.question);
+        }, 1000);
+      } else if (currentQuestionIndex < exchanges.length - 1) {
+        // Move to the next pre-existing question
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         
         // Speak the next question after a short delay
@@ -709,6 +737,12 @@ export default function SimpleDiscussionPage() {
             speakText(exchanges[currentQuestionIndex + 1].question);
           }
         }, 1000);
+      } else {
+        // No more questions
+        toast({
+          title: "All questions answered",
+          description: "You have completed the discussion.",
+        });
       }
       
       toast({

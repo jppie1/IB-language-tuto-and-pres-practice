@@ -214,7 +214,7 @@ class OpenAIService {
 
   async generateResponse(
     message: string, 
-    conversationHistory: { role: "user" | "assistant"; content: string }[],
+    conversationHistory?: { role: "user" | "assistant"; content: string }[],
     difficultyLevel: string = "intermediate",
     customInstructions?: string
   ): Promise<string> {

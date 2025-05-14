@@ -1566,6 +1566,99 @@ Keep your response focused and concise (around 100-150 words).
       
       console.log(`Updated exchange ${id} with response and transcript:`, updatedExchange);
       
+      // Check if this is the last question in the session
+      const exchange = await storage.getDiscussionExchange(id);
+      if (!exchange) {
+        return res.status(404).json({ error: "Discussion exchange not found" });
+      }
+      
+      const sessionId = exchange.sessionId;
+      const exchanges = await storage.getDiscussionExchangesBySessionId(sessionId);
+      
+      // If this was the last question, generate a new follow-up question
+      const isLastQuestion = exchanges.every(ex => ex.id <= id || ex.response !== null);
+      
+      if (isLastQuestion && openaiService.isInitialized()) {
+        try {
+          // Get the session, prepared speech and extract
+          const session = await storage.getDiscussionSession(sessionId);
+          if (!session) {
+            console.warn("Session not found when trying to generate follow-up");
+            return res.status(200).json(updatedExchange);
+          }
+          
+          const preparedSpeech = await storage.getPreparedSpeechSession(session.preparedSpeechId);
+          if (!preparedSpeech || !preparedSpeech.transcript) {
+            console.warn("Prepared speech or transcript not found");
+            return res.status(200).json(updatedExchange);
+          }
+          
+          const extract = await storage.getLiteraryExtract(preparedSpeech.extractId);
+          if (!extract) {
+            console.warn("Literary extract not found");
+            return res.status(200).json(updatedExchange);
+          }
+          
+          // Get all previous exchanges for context
+          const previousExchanges = exchanges.map(ex => ({
+            question: ex.question,
+            response: ex.response || ""
+          }));
+          
+          // Generate a follow-up question
+          console.log("Generating follow-up question based on previous responses");
+          const promptForFollowUp = `
+          ## Task: Generate a contextual follow-up question for an IB English B discussion.
+
+          ## Literary Extract:
+          Title: ${extract.title}
+          Author: ${extract.author}
+          Extract: ${extract.content.substring(0, 500)}${extract.content.length > 500 ? '...' : ''}
+
+          ## Student's Speech Transcript:
+          ${preparedSpeech.transcript}
+
+          ## Previous Questions and Answers:
+          ${previousExchanges.map(ex => `Q: ${ex.question}\nA: ${ex.response}`).join('\n\n')}
+
+          ## Instructions:
+          Generate 1 follow-up question that:
+          1. Directly follows from the student's previous answer
+          2. Builds on concepts or themes already discussed
+          3. Is simple and direct, avoiding overly complex academic language
+          4. Encourages the student to expand on their thinking
+          5. Starts with phrases like "Tell me more about...", "Can you expand on...", or "How do you think..."
+          6. Connects to elements, characters, or themes from the literary extract
+
+          Return ONLY the question text without any preamble, explanation or formatting.
+          `;
+          
+          const followUpQuestion = await openaiService.generateResponse(promptForFollowUp);
+          
+          if (followUpQuestion) {
+            // Create a new exchange with this question
+            const newExchange = await storage.createDiscussionExchange({
+              sessionId,
+              question: followUpQuestion.trim(),
+              response: null,
+              transcript: null
+            });
+            
+            console.log("Generated follow-up question:", newExchange);
+            
+            // Return the updated exchange with a flag indicating a new question was created
+            return res.status(200).json({
+              ...updatedExchange,
+              newQuestionCreated: true,
+              newQuestion: newExchange
+            });
+          }
+        } catch (error) {
+          console.error("Error generating follow-up question:", error);
+          // Don't fail the request if follow-up generation fails
+        }
+      }
+      
       return res.status(200).json(updatedExchange);
     } catch (error) {
       console.error("Error recording discussion response:", error);

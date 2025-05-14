@@ -517,6 +517,15 @@ export class DatabaseStorage implements IStorage {
     return exchange;
   }
 
+  async getDiscussionExchange(id: number): Promise<DiscussionExchange | undefined> {
+    const [exchange] = await db
+      .select()
+      .from(discussionExchanges)
+      .where(eq(discussionExchanges.id, id));
+    
+    return exchange;
+  }
+
   async getDiscussionExchangesBySessionId(sessionId: number): Promise<DiscussionExchange[]> {
     return await db
       .select()
