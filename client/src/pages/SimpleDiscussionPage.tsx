@@ -888,13 +888,13 @@ export default function SimpleDiscussionPage() {
                     <div className="flex flex-col w-full p-4 border border-muted rounded-lg bg-background">
                       <div className="text-sm font-semibold">AI English Teacher</div>
                       <p className="text-sm">
-                        Thank you for your prepared speech on the literary extract. I'd like to ask you some follow-up questions to explore your analysis further. Let's discuss the themes, characters, and literary devices in more depth.
+                        Thank you for your prepared speech on the literary extract. I'd like to have a conversation with you about the text. I'll ask follow-up questions based on your responses to explore your analysis further. Let's discuss the themes, characters, and literary devices in more depth.
                       </p>
                     </div>
                   </div>
                   
-                  {/* Show all exchanges */}
-                  {exchanges.map((exchange, index) => (
+                  {/* Show conversation history up to current index */}
+                  {exchanges.slice(0, currentQuestionIndex + 1).map((exchange, index) => (
                     <div key={exchange.id} className="space-y-4">
                       {/* Teacher question */}
                       <div className="flex items-start gap-2.5">
@@ -907,7 +907,6 @@ export default function SimpleDiscussionPage() {
                           <div className="flex justify-between items-center mb-1">
                             <div className="text-sm font-semibold">AI English Teacher</div>
                             <div className="flex items-center gap-2">
-                              <div className="text-xs text-muted-foreground">Question {index + 1}</div>
                               {index === currentQuestionIndex && !exchange.response && (
                                 <Button 
                                   variant="ghost" 
@@ -1005,7 +1004,9 @@ export default function SimpleDiscussionPage() {
                 <div className="flex justify-between w-full items-center">
                   <div className="flex flex-col gap-1">
                     <div className="text-xs text-muted-foreground">
-                      Answer question {currentQuestionIndex + 1} of {exchanges.length}.
+                      {currentQuestionIndex === exchanges.length - 1 ? 
+                        "Responding to follow-up question" : 
+                        `Responding to question ${currentQuestionIndex + 1} of ${exchanges.length}`}
                     </div>
                     {elapsedTime >= 180 && (
                       <Badge variant="outline" className="text-xs text-green-600 dark:text-green-400">
