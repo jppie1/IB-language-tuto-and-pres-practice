@@ -1568,13 +1568,43 @@ Keep your response focused and concise (around 100-150 words).
       if (allExchanges && allExchanges.length > 0) {
         // Simple approach: every third question should be a new main question
         // Check if this is the first exchange or if we've had 2 follow-ups already
+        // Get the latest exchange with a response
+        const latestExchangeWithResponse = [...allExchanges].reverse().find(ex => ex.response);
+        
+        // Check for potential follow-up based on content, not just count
+        let hasSubstantialResponse = false;
+        let containsInterestingContent = false;
+        
+        if (latestExchangeWithResponse && latestExchangeWithResponse.response) {
+          const responseText = latestExchangeWithResponse.response;
+          const wordCount = responseText.split(/\s+/).length;
+          
+          // Check if the response is substantial enough for a follow-up
+          hasSubstantialResponse = wordCount >= 15;
+          
+          // Check if the response contains specific details or opinions that would be good for follow-up
+          containsInterestingContent = 
+            responseText.includes("because") || 
+            responseText.includes("I think") || 
+            responseText.includes("example") ||
+            responseText.includes("such as") ||
+            responseText.match(/\b(but|however|although|though|yet)\b/i) !== null;
+            
+          console.log(`[DISCUSSION ENHANCEMENT] Latest response: ${wordCount} words, substantial: ${hasSubstantialResponse}, interesting: ${containsInterestingContent}`);
+        }
+        
+        // Normal pattern: every third exchange is a new topic, but we can override based on response quality
         if (allExchanges.length % 3 === 0) {
-          // Time for a new main topic
+          // Time for a new main topic by default
           console.log(`[DISCUSSION ENHANCEMENT] We've had ${allExchanges.length} exchanges. Time for a new main topic.`);
+          newTopicNeeded = true;
+        } else if (!hasSubstantialResponse || !containsInterestingContent) {
+          // If response wasn't substantial or interesting, switch to a new topic instead of forcing a follow-up
+          console.log(`[DISCUSSION ENHANCEMENT] Response not suitable for follow-up. Switching to new topic.`);
           newTopicNeeded = true;
         } else {
           // Continue with follow-up questions
-          console.log(`[DISCUSSION ENHANCEMENT] Follow-up #${allExchanges.length % 3} - continuing current topic`);
+          console.log(`[DISCUSSION ENHANCEMENT] Follow-up #${allExchanges.length % 3} - continuing current topic with substantial response`);
         }
       }
       
@@ -1630,14 +1660,14 @@ Keep your response focused and concise (around 100-150 words).
 
           ## Instructions:
           ${newTopicNeeded 
-            ? `Generate 1 NEW MAIN QUESTION about a different aspect of the extract than previously discussed. The question should open a new topic of conversation.` 
-            : `Generate 1 FOLLOW-UP QUESTION that directly builds on the student's previous response.`
+            ? `Generate 1 NEW MAIN QUESTION about a different aspect of the extract than previously discussed. Your question should open a new topic of conversation.` 
+            : `Generate a CONVERSATIONAL RESPONSE followed by 1 NATURAL FOLLOW-UP QUESTION. The response should acknowledge what the student just said, and the question should flow naturally from that acknowledgment. Make it feel like a genuine human conversation where you're truly interested and responding to their specific thoughts.`
           }
           
           The question should:
           1. ${newTopicNeeded 
               ? 'Introduce a NEW ASPECT of the literary extract not yet discussed' 
-              : 'DIRECTLY relate to what the student just said in their response'
+              : 'PICK UP on specific details, examples, opinions, or ideas the student just mentioned in their response. QUOTE a specific phrase they used if possible.'
             }
           2. Uses very simple language appropriate for a ${languageLevel} English speaker
           3. ${level === 'b1' ? 'Uses extremely basic vocabulary and simple sentence structures' : 'Uses straightforward vocabulary and clear sentence structures'}
@@ -1645,19 +1675,53 @@ Keep your response focused and concise (around 100-150 words).
           5. Is short (no more than 10-15 words)
           6. AVOIDS complex literary analysis unless the student has already demonstrated high proficiency
           7. NEVER asks a similar question to one already asked
-          8. If the student's response indicates they didn't understand or like the previous question, asks something completely different but still about the extract
+          8. ${newTopicNeeded 
+              ? 'Introduces a fresh perspective on the extract'
+              : 'Ask about WHY or HOW something happens/works/matters based on what they just said, encouraging deeper reflection'
+            }
+          9. If the student's response is very brief, noncommittal, or indicates they didn't understand, shift to a slightly different but related aspect they might engage with better
 
-          Return ONLY the question text without any preamble, explanation or formatting.
+          ${newTopicNeeded 
+            ? 'Return ONLY the question text without any preamble, explanation or formatting.' 
+            : 'For follow-up questions, format your response as follows:\n"RESPONSE: [Your brief conversational response acknowledging what they said]\nQUESTION: [Your natural follow-up question]"\n\nI will extract only the QUESTION part for the formal conversation, but the RESPONSE part helps create a more natural flow.'
+          }
           `;
           
           // Add retries to ensure we get a question
+          let aiResponse = null;
           let newQuestion = null;
           let retryCount = 0;
           const maxRetries = 3;
+          let conversationalResponse = null;
           
           while (!newQuestion && retryCount < maxRetries) {
             console.log(`Attempting to generate ${questionType}...`);
-            newQuestion = await openaiService.generateResponse(promptForQuestion, []);
+            aiResponse = await openaiService.generateResponse(promptForQuestion, []);
+            
+            if (aiResponse) {
+              if (!newTopicNeeded && aiResponse.includes("QUESTION:")) {
+                // For follow-up questions, extract conversational response and question
+                const responseRegex = new RegExp("RESPONSE:\\s*(.*?)(?=\\nQUESTION:|$)", "");
+                const questionRegex = new RegExp("QUESTION:\\s*(.*?)$", "");
+                
+                const responsePart = aiResponse.match(responseRegex);
+                const questionPart = aiResponse.match(questionRegex);
+                
+                if (responsePart && responsePart[1]) {
+                  conversationalResponse = responsePart[1].trim();
+                  console.log("Extracted conversational response:", conversationalResponse);
+                }
+                
+                if (questionPart && questionPart[1]) {
+                  newQuestion = questionPart[1].trim();
+                  console.log("Extracted question:", newQuestion);
+                }
+              } else {
+                // For main questions or if format isn't followed
+                newQuestion = aiResponse.trim();
+              }
+            }
+            
             console.log(`${questionType} result:`, newQuestion ? "Success" : "Failed");
             
             if (!newQuestion) {
@@ -1701,7 +1765,13 @@ Keep your response focused and concise (around 100-150 words).
             sessionId,
             question: newQuestion.trim(),
             response: null,
-            transcript: null
+            transcript: null,
+            metadata: conversationalResponse ? JSON.stringify({
+              conversationalResponse,
+              questionType: newTopicNeeded ? 'main' : 'followup' 
+            }) : JSON.stringify({
+              questionType: newTopicNeeded ? 'main' : 'followup'
+            })
           });
           
           console.log(`Generated new ${questionType}:`, newExchange);
