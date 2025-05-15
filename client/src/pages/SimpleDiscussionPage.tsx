@@ -920,7 +920,23 @@ export default function SimpleDiscussionPage() {
         
         // Speak the new follow-up question after a short delay
         setTimeout(() => {
-          speakText(responseData.newQuestion.question);
+          // Get the conversational response from the new question
+          let conversationalResponse = null;
+          try {
+            if (responseData.newQuestion.metadata) {
+              const metadata = JSON.parse(responseData.newQuestion.metadata);
+              conversationalResponse = metadata.conversationalResponse;
+            }
+          } catch (error) {
+            console.error("Error parsing new question metadata:", error);
+          }
+          
+          // If there's a conversational response, include it before the question
+          if (conversationalResponse) {
+            speakText(`${conversationalResponse}. ${responseData.newQuestion.question}`);
+          } else {
+            speakText(responseData.newQuestion.question);
+          }
         }, 1000);
       } 
       // Move to next question if there is one
@@ -931,7 +947,15 @@ export default function SimpleDiscussionPage() {
         // Speak the next question after a short delay
         setTimeout(() => {
           if (currentQuestionIndex + 1 < exchanges.length) {
-            speakText(exchanges[currentQuestionIndex + 1].question);
+            const nextExchange = exchanges[currentQuestionIndex + 1];
+            const conversationalResponse = getConversationalResponse(nextExchange);
+            
+            // If there's a conversational response, include it before the question
+            if (conversationalResponse) {
+              speakText(`${conversationalResponse}. ${nextExchange.question}`);
+            } else {
+              speakText(nextExchange.question);
+            }
           }
         }, 1000);
       } 
@@ -1142,7 +1166,15 @@ export default function SimpleDiscussionPage() {
                               setTimerActive(true);
                               // Auto-speak the first question
                               if (exchanges.length > 0) {
-                                speakText(exchanges[0].question);
+                                const firstExchange = exchanges[0];
+                                const conversationalResponse = getConversationalResponse(firstExchange);
+                                
+                                // If there's a conversational response, include it before the question
+                                if (conversationalResponse) {
+                                  speakText(`${conversationalResponse}. ${firstExchange.question}`);
+                                } else {
+                                  speakText(firstExchange.question);
+                                }
                               }
                               toast({
                                 title: "Discussion started",
