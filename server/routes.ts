@@ -1661,7 +1661,13 @@ Keep your response focused and concise (around 100-150 words).
           ## Instructions:
           ${newTopicNeeded 
             ? `Generate 1 NEW MAIN QUESTION about a different aspect of the extract than previously discussed. Your question should open a new topic of conversation.` 
-            : `Generate a CONVERSATIONAL RESPONSE followed by 1 NATURAL FOLLOW-UP QUESTION. The response should acknowledge what the student just said, and the question should flow naturally from that acknowledgment. Make it feel like a genuine human conversation where you're truly interested and responding to their specific thoughts.`
+            : `Generate a CONVERSATIONAL RESPONSE followed by 1 NATURAL FOLLOW-UP QUESTION using this exact format:
+            
+            RESPONSE: [Your response acknowledging what the student said, showing interest, and reflecting on their thoughts]
+            
+            QUESTION: [Your natural follow-up question that flows from the response]
+            
+            The response should acknowledge what the student just said, and the question should flow naturally from that acknowledgment. Make it feel like a genuine human conversation where you're truly interested and responding to their specific thoughts.`
           }
           
           The question should:
