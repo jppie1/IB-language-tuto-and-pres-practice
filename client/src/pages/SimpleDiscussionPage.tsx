@@ -763,7 +763,23 @@ export default function SimpleDiscussionPage() {
         
         // Speak the new question after a short delay
         setTimeout(() => {
-          speakText(responseData.newQuestion.question);
+          // Get the conversational response from the new question
+          let conversationalResponse = null;
+          try {
+            if (responseData.newQuestion.metadata) {
+              const metadata = JSON.parse(responseData.newQuestion.metadata);
+              conversationalResponse = metadata.conversationalResponse;
+            }
+          } catch (error) {
+            console.error("Error parsing new question metadata:", error);
+          }
+          
+          // If there's a conversational response, include it before the question
+          if (conversationalResponse) {
+            speakText(`${conversationalResponse}. ${responseData.newQuestion.question}`);
+          } else {
+            speakText(responseData.newQuestion.question);
+          }
         }, 1000);
       }
       // Move to the next question if there is one
@@ -1187,8 +1203,8 @@ export default function SimpleDiscussionPage() {
                             </div>
                             {/* Display conversational response if available */}
                             {getConversationalResponse(exchange) && (
-                              <div className="bg-secondary/10 p-2 rounded-md mb-2 border border-secondary/20">
-                                <p className="text-sm text-secondary-foreground">
+                              <div className="bg-secondary/20 p-2 rounded-md mb-3 border border-secondary/30 shadow-sm">
+                                <p className="text-sm text-secondary-foreground font-medium">
                                   {getConversationalResponse(exchange)}
                                 </p>
                               </div>
@@ -1290,7 +1306,17 @@ export default function SimpleDiscussionPage() {
                       size="sm"
                       onClick={() => {
                         if (currentQuestionIndex < exchanges.length) {
-                          speakText(exchanges[currentQuestionIndex].question);
+                          const currentExchange = exchanges[currentQuestionIndex];
+                          const conversationalResponse = getConversationalResponse(currentExchange);
+                          
+                          // If there's a conversational response, speak it followed by the question
+                          if (conversationalResponse) {
+                            // Combine the conversational response and question with a brief pause between
+                            speakText(`${conversationalResponse}. ${currentExchange.question}`);
+                          } else {
+                            // Just speak the question if no conversational response
+                            speakText(currentExchange.question);
+                          }
                         }
                       }}
                       disabled={isSendingResponse || isRecording || isSpeaking}
