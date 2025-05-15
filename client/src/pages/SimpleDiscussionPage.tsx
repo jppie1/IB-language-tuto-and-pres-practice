@@ -41,6 +41,7 @@ interface Exchange {
   response: string | null;
   transcript: string | null;
   timestamp: string;
+  metadata?: string;
   isAI?: boolean;
   isUser?: boolean;
 }
@@ -234,7 +235,9 @@ export default function SimpleDiscussionPage() {
           console.warn("No session data returned from API");
         }
         
-        // Process exchanges
+      
+
+  // Process exchanges
         if (data.exchanges && Array.isArray(data.exchanges)) {
           console.log(`Processing ${data.exchanges.length} exchanges`);
           // Create formatted exchanges
