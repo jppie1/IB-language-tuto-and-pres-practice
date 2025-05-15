@@ -1209,7 +1209,14 @@ export default function SimpleDiscussionPage() {
                                   variant="ghost" 
                                   size="icon" 
                                   className="h-6 w-6" 
-                                  onClick={() => speakText(exchange.question)}
+                                  onClick={() => {
+                                    const conversationalResponse = getConversationalResponse(exchange);
+                                    if (conversationalResponse) {
+                                      speakText(`${conversationalResponse}. ${exchange.question}`);
+                                    } else {
+                                      speakText(exchange.question);
+                                    }
+                                  }}
                                   disabled={isSpeaking}
                                 >
                                   {isSpeaking ? (
