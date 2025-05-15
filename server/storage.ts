@@ -559,6 +559,7 @@ export class DatabaseStorage implements IStorage {
         question: insertExchange.question,
         response: insertExchange.response || null,
         transcript: insertExchange.transcript || null,
+        metadata: insertExchange.metadata || null,
       })
       .returning();
     
@@ -1039,6 +1040,7 @@ class MemStorage implements IStorage {
       question: insertExchange.question,
       response: insertExchange.response || null,
       transcript: insertExchange.transcript || null,
+      metadata: insertExchange.metadata || null,
       timestamp: new Date(),
     };
     this.discussionExchanges.set(id, exchange);
