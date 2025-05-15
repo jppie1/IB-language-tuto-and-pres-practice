@@ -1707,11 +1707,25 @@ Keep your response focused and concise (around 100-150 words).
             if (aiResponse) {
               if (!newTopicNeeded && aiResponse.includes("QUESTION:")) {
                 // For follow-up questions, extract conversational response and question
-                const responseRegex = new RegExp("RESPONSE:\\s*(.*?)(?=\\nQUESTION:|$)", "");
-                const questionRegex = new RegExp("QUESTION:\\s*(.*?)$", "");
+                // Use a more robust pattern with global flag and multiline support
+                console.log("DEBUG: Raw AI response:", aiResponse);
                 
-                const responsePart = aiResponse.match(responseRegex);
-                const questionPart = aiResponse.match(questionRegex);
+                // Simple, basic extraction as a fallback
+                const responseLine = aiResponse.split("\n").find(line => line.startsWith("RESPONSE:"));
+                const questionLine = aiResponse.split("\n").find(line => line.startsWith("QUESTION:"));
+                
+                let responsePart = null;
+                let questionPart = null;
+                
+                if (responseLine) {
+                  responsePart = [responseLine, responseLine.replace("RESPONSE:", "").trim()];
+                  console.log("DEBUG: Extracted response using line method:", responsePart[1]);
+                }
+                
+                if (questionLine) {
+                  questionPart = [questionLine, questionLine.replace("QUESTION:", "").trim()];
+                  console.log("DEBUG: Extracted question using line method:", questionPart[1]);
+                }
                 
                 if (responsePart && responsePart[1]) {
                   conversationalResponse = responsePart[1].trim();
@@ -1766,18 +1780,28 @@ Keep your response focused and concise (around 100-150 words).
             console.log(`Successfully generated ${questionType} after`, retryCount > 0 ? `${retryCount} retries` : "first attempt");
           }
           
+          // Debug the extracted conversational response
+          console.log("➡️ DEBUG: Conversational response extracted:", conversationalResponse);
+          
+          // Create metadata JSON with the conversational response if available
+          const metadata = conversationalResponse 
+            ? JSON.stringify({
+                conversationalResponse,
+                questionType: newTopicNeeded ? 'main' : 'followup' 
+              }) 
+            : JSON.stringify({
+                questionType: newTopicNeeded ? 'main' : 'followup'
+              });
+          
+          console.log("➡️ DEBUG: Metadata being stored:", metadata);
+          
           // Create a new exchange with this question
           const newExchange = await storage.createDiscussionExchange({
             sessionId,
             question: newQuestion.trim(),
             response: null,
             transcript: null,
-            metadata: conversationalResponse ? JSON.stringify({
-              conversationalResponse,
-              questionType: newTopicNeeded ? 'main' : 'followup' 
-            }) : JSON.stringify({
-              questionType: newTopicNeeded ? 'main' : 'followup'
-            })
+            metadata
           });
           
           console.log(`Generated new ${questionType}:`, newExchange);
