@@ -1661,13 +1661,13 @@ Keep your response focused and concise (around 100-150 words).
           ## Instructions:
           ${newTopicNeeded 
             ? `Generate 1 NEW MAIN QUESTION about a different aspect of the extract than previously discussed. Your question should open a new topic of conversation.` 
-            : `Generate a CONVERSATIONAL RESPONSE followed by 1 NATURAL FOLLOW-UP QUESTION using this exact format:
-            
-            RESPONSE: [Your response acknowledging what the student said, showing interest, and reflecting on their thoughts]
-            
-            QUESTION: [Your natural follow-up question that flows from the response]
-            
-            The response should acknowledge what the student just said, and the question should flow naturally from that acknowledgment. Make it feel like a genuine human conversation where you're truly interested and responding to their specific thoughts.`
+            : `Generate a CONVERSATIONAL RESPONSE followed by 1 NATURAL FOLLOW-UP QUESTION using EXACTLY this format (the format is critical):
+
+RESPONSE: [Write 1-2 sentences directly responding to what the student just said about the extract. Show interest in their perspective, acknowledge specific points they made, and offer a brief insight.]
+
+QUESTION: [Ask a single follow-up question that flows naturally from your response above. Keep it brief (10-15 words max).]
+
+You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this is how the system will process your output.`
           }
           
           The question should:
@@ -1710,21 +1710,43 @@ Keep your response focused and concise (around 100-150 words).
                 // Use a more robust pattern with global flag and multiline support
                 console.log("DEBUG: Raw AI response:", aiResponse);
                 
-                // Simple, basic extraction as a fallback
-                const responseLine = aiResponse.split("\n").find(line => line.startsWith("RESPONSE:"));
-                const questionLine = aiResponse.split("\n").find(line => line.startsWith("QUESTION:"));
+                // Use multiple extraction methods to ensure we get the response
+                console.log("DEBUG: Extracting from raw response:", aiResponse);
+                
+                // Method 1: Simple line-based extraction
+                const lines = aiResponse.split("\n").filter(line => line.trim() !== "");
+                const responseLineIndex = lines.findIndex(line => line.trim().startsWith("RESPONSE:"));
+                const questionLineIndex = lines.findIndex(line => line.trim().startsWith("QUESTION:"));
+                
+                // Method 2: Section-based extraction for multi-line responses
+                const responseSectionMatch = aiResponse.match(/RESPONSE:([\s\S]*?)(?=QUESTION:|$)/i);
+                const questionSectionMatch = aiResponse.match(/QUESTION:([\s\S]*?)(?=$)/i);
                 
                 let responsePart = null;
                 let questionPart = null;
                 
-                if (responseLine) {
-                  responsePart = [responseLine, responseLine.replace("RESPONSE:", "").trim()];
+                // First try line-based extraction
+                if (responseLineIndex >= 0) {
+                  const responseLine = lines[responseLineIndex];
+                  responsePart = [responseLine, responseLine.replace(/RESPONSE:\s*/i, "").trim()];
                   console.log("DEBUG: Extracted response using line method:", responsePart[1]);
+                } 
+                // Then try section-based extraction
+                else if (responseSectionMatch && responseSectionMatch[1]) {
+                  responsePart = [responseSectionMatch[0], responseSectionMatch[1].trim()];
+                  console.log("DEBUG: Extracted response using section method:", responsePart[1]);
                 }
                 
-                if (questionLine) {
-                  questionPart = [questionLine, questionLine.replace("QUESTION:", "").trim()];
+                // First try line-based extraction for question
+                if (questionLineIndex >= 0) {
+                  const questionLine = lines[questionLineIndex];
+                  questionPart = [questionLine, questionLine.replace(/QUESTION:\s*/i, "").trim()];
                   console.log("DEBUG: Extracted question using line method:", questionPart[1]);
+                } 
+                // Then try section-based extraction for question
+                else if (questionSectionMatch && questionSectionMatch[1]) {
+                  questionPart = [questionSectionMatch[0], questionSectionMatch[1].trim()];
+                  console.log("DEBUG: Extracted question using section method:", questionPart[1]);
                 }
                 
                 if (responsePart && responsePart[1]) {
@@ -1794,6 +1816,29 @@ Keep your response focused and concise (around 100-150 words).
               });
           
           console.log("➡️ DEBUG: Metadata being stored:", metadata);
+          
+          // Generate a contextual introduction for main topic questions
+          if (newTopicNeeded && !conversationalResponse) {
+            // Simple intro messages for main questions to make them feel more natural
+            const introOptions = [
+              "Let's explore another aspect of this extract.",
+              "Let's shift our focus to a different element of this text.",
+              "Now, I'd like to ask you about another important aspect of this piece.",
+              "Moving to another theme in this extract..."
+            ];
+            
+            // Randomly select an intro
+            const randomIntro = introOptions[Math.floor(Math.random() * introOptions.length)];
+            conversationalResponse = randomIntro;
+            
+            // Update metadata to include this intro text
+            metadata = JSON.stringify({
+              conversationalResponse,
+              questionType: 'main' 
+            });
+            
+            console.log("➡️ DEBUG: Added intro for main question:", conversationalResponse);
+          }
           
           // Create a new exchange with this question
           const newExchange = await storage.createDiscussionExchange({
