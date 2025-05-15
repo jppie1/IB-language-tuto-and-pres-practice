@@ -1875,11 +1875,53 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
           // Define the question type for this context
           const fallbackQuestionType = newTopicNeeded ? "new main question" : "follow-up question";
           console.log(`Using fallback ${fallbackQuestionType} due to generation failure`);
+          
+          // Generate a contextual introduction for fallback main questions
+          let fallbackMetadata = null;
+          if (newTopicNeeded) {
+            // Simple intro messages for main questions to make them feel more natural
+            const introOptions = [
+              "Let's explore another aspect of this extract.",
+              "Let's shift our focus to a different element of this text.",
+              "Now, I'd like to ask you about another important aspect of this piece.",
+              "Moving to another theme in this extract..."
+            ];
+            
+            // Randomly select an intro
+            const randomIntro = introOptions[Math.floor(Math.random() * introOptions.length)];
+            
+            // Create metadata with the intro as conversational response
+            fallbackMetadata = JSON.stringify({
+              conversationalResponse: randomIntro,
+              questionType: 'main'
+            });
+            
+            console.log("➡️ DEBUG: Added intro for fallback main question:", randomIntro);
+          } else {
+            // For follow-up questions, include some acknowledgment
+            const followUpResponses = [
+              "That's an interesting perspective.",
+              "Thank you for sharing your thoughts.",
+              "I see your point about that aspect of the story.",
+              "That's a thoughtful observation."
+            ];
+            
+            const randomResponse = followUpResponses[Math.floor(Math.random() * followUpResponses.length)];
+            
+            fallbackMetadata = JSON.stringify({
+              conversationalResponse: randomResponse,
+              questionType: 'followup'
+            });
+            
+            console.log("➡️ DEBUG: Added response for fallback follow-up:", randomResponse);
+          }
+          
           const newExchange = await storage.createDiscussionExchange({
             sessionId,
             question: fallbackQuestion,
             response: null,
-            transcript: null
+            transcript: null,
+            metadata: fallbackMetadata
           });
           
           // Return the updated exchange with the fallback question
@@ -2019,12 +2061,32 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
           
           console.log("Using fallback question due to error:", fallbackQuestion);
           
+          // Create an introductory message
+          const introOptions = [
+            "Let's start with an important question about this extract.",
+            "I'd like to begin our discussion with a fundamental question.",
+            "Let's explore the core message of this literary piece.",
+            "To begin our conversation about this extract..."
+          ];
+          
+          // Randomly select an intro
+          const randomIntro = introOptions[Math.floor(Math.random() * introOptions.length)];
+          
+          // Create metadata with the intro as conversational response
+          const fallbackMetadata = JSON.stringify({
+            conversationalResponse: randomIntro,
+            questionType: 'main'
+          });
+          
+          console.log("➡️ DEBUG: Added intro for regenerated fallback question:", randomIntro);
+          
           // Create a new exchange with the fallback question
           const newExchange = await storage.createDiscussionExchange({
             sessionId: id,
             question: fallbackQuestion,
             response: null,
-            transcript: null
+            transcript: null,
+            metadata: fallbackMetadata
           });
           
           // Get updated session and exchanges
