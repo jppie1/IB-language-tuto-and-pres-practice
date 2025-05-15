@@ -82,6 +82,38 @@ export default function SimpleDiscussionPage() {
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
   
+  // Helper function to get conversational response from metadata
+  const getConversationalResponse = (exchange: Exchange): string | null => {
+    if (!exchange || !exchange.metadata) return null;
+    
+    try {
+      const metadata = JSON.parse(exchange.metadata);
+      return metadata.conversationalResponse || null;
+    } catch (error) {
+      console.error("Error parsing exchange metadata:", error);
+      return null;
+    }
+  };
+  
+  // Helper function to get question type from metadata
+  const getQuestionType = (exchange: Exchange): 'main' | 'followup' => {
+    if (!exchange || !exchange.metadata) {
+      // Default to old behavior if metadata doesn't exist
+      const index = exchanges.findIndex(e => e.id === exchange.id);
+      return index % 3 === 0 ? 'main' : 'followup';
+    }
+    
+    try {
+      const metadata = JSON.parse(exchange.metadata);
+      return metadata.questionType || 'followup';
+    } catch (error) {
+      console.error("Error parsing exchange metadata:", error);
+      // Default to old behavior if parsing fails
+      const index = exchanges.findIndex(e => e.id === exchange.id);
+      return index % 3 === 0 ? 'main' : 'followup';
+    }
+  };
+  
   // Timer state
   const [elapsedTime, setElapsedTime] = useState(0);
   const [timerDisplay, setTimerDisplay] = useState('00:00');
@@ -1143,7 +1175,7 @@ export default function SimpleDiscussionPage() {
                           </div>
                           <div className="flex flex-col gap-2">
                             <div className="flex items-center gap-1.5">
-                              {index % 3 === 0 ? (
+                              {getQuestionType(exchange) === 'main' ? (
                                 <Badge className="px-2 py-0 text-xs bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
                                   Main Question
                                 </Badge>
@@ -1153,7 +1185,13 @@ export default function SimpleDiscussionPage() {
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-sm">{exchange.question}</p>
+                            {/* Display conversational response if available */}
+                            {getConversationalResponse(exchange) && (
+                              <p className="text-sm text-gray-700 mb-2 italic">
+                                {getConversationalResponse(exchange)}
+                              </p>
+                            )}
+                            <p className="text-sm font-medium">{exchange.question}</p>
                           </div>
                         </div>
                       </div>

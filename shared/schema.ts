@@ -270,6 +270,7 @@ export const discussionExchanges = pgTable("discussion_exchanges", {
   question: text("question").notNull(),
   response: text("response"),
   transcript: text("transcript"),
+  metadata: text("metadata"), // Store conversational response and other metadata
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
