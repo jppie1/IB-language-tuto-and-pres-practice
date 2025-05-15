@@ -1805,18 +1805,6 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
           // Debug the extracted conversational response
           console.log("➡️ DEBUG: Conversational response extracted:", conversationalResponse);
           
-          // Create metadata JSON with the conversational response if available
-          const metadata = conversationalResponse 
-            ? JSON.stringify({
-                conversationalResponse,
-                questionType: newTopicNeeded ? 'main' : 'followup' 
-              }) 
-            : JSON.stringify({
-                questionType: newTopicNeeded ? 'main' : 'followup'
-              });
-          
-          console.log("➡️ DEBUG: Metadata being stored:", metadata);
-          
           // Generate a contextual introduction for main topic questions
           if (newTopicNeeded && !conversationalResponse) {
             // Simple intro messages for main questions to make them feel more natural
@@ -1831,14 +1819,16 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
             const randomIntro = introOptions[Math.floor(Math.random() * introOptions.length)];
             conversationalResponse = randomIntro;
             
-            // Update metadata to include this intro text
-            metadata = JSON.stringify({
-              conversationalResponse,
-              questionType: 'main' 
-            });
-            
             console.log("➡️ DEBUG: Added intro for main question:", conversationalResponse);
           }
+          
+          // Create metadata JSON with the conversational response if available
+          const metadata = JSON.stringify({
+            conversationalResponse: conversationalResponse || null,
+            questionType: newTopicNeeded ? 'main' : 'followup'
+          });
+          
+          console.log("➡️ DEBUG: Metadata being stored:", metadata);
           
           // Create a new exchange with this question
           const newExchange = await storage.createDiscussionExchange({

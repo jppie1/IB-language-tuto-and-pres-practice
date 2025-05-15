@@ -1187,9 +1187,11 @@ export default function SimpleDiscussionPage() {
                             </div>
                             {/* Display conversational response if available */}
                             {getConversationalResponse(exchange) && (
-                              <p className="text-sm text-gray-700 mb-2 italic">
-                                {getConversationalResponse(exchange)}
-                              </p>
+                              <div className="bg-secondary/10 p-2 rounded-md mb-2 border border-secondary/20">
+                                <p className="text-sm text-secondary-foreground">
+                                  {getConversationalResponse(exchange)}
+                                </p>
+                              </div>
                             )}
                             <p className="text-sm font-medium">{exchange.question}</p>
                           </div>
