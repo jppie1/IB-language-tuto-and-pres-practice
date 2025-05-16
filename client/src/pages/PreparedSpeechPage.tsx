@@ -1139,7 +1139,7 @@ export default function PreparedSpeechPage() {
                   <div className="flex gap-2">
                     {!isRecording ? (
                       <Button 
-                        className="flex-1"
+                        className="flex-1 solid-green-button"
                         onClick={startRecording} // Directly start recording instead of showing dialog
                         disabled={hasFeedback || isProcessing}
                       >
