@@ -689,10 +689,8 @@ export default function PreparedSpeechPage() {
         });
         // Force refresh the current session data
         if (sessionId) {
-          const updatedSession = await fetchSession(sessionId);
-          if (updatedSession) {
-            setSession(updatedSession);
-          }
+          // Use query client to invalidate and refetch the session data
+          queryClient.invalidateQueries({ queryKey: [`/api/prepared-speech-sessions/${sessionId}`] });
         }
         setDiscSessionId(null);
       } else {
@@ -926,13 +924,25 @@ export default function PreparedSpeechPage() {
                     </button>
                   </div>
                 </div>
-                <Button 
-                  onClick={startDiscussion}
-                  className="solid-green-button"
-                >
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  Start Discussion Phase
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={startDiscussion}
+                    className="solid-green-button"
+                  >
+                    <MessageSquare className="mr-2 h-4 w-4" />
+                    Start Discussion Phase
+                  </Button>
+                  
+                  {discSessionId && (
+                    <Button 
+                      onClick={endDiscussion}
+                      variant="destructive"
+                    >
+                      <X className="mr-2 h-4 w-4" />
+                      End Discussion
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
           </div>
