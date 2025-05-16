@@ -1181,7 +1181,8 @@ export default function SimpleDiscussionPage() {
                                 description: `Using ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty level`,
                               });
                             }}
-                            className="w-full"
+                            className="w-full bg-green-600 hover:bg-green-700 text-white"
+                            variant="default"
                           >
                             Start Discussion
                           </Button>
