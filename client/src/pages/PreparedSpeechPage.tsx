@@ -663,9 +663,31 @@ export default function PreparedSpeechPage() {
     }
   };
 
+  // Check for a stored discussion ID on component mount
+  useEffect(() => {
+    const storedDiscussionId = localStorage.getItem('lastDiscussionId');
+    if (storedDiscussionId) {
+      setDiscSessionId(parseInt(storedDiscussionId, 10));
+    }
+  }, []);
+
   // End the current discussion session
   const endDiscussion = async () => {
-    if (!discussionId) {
+    // Check for active discussion ID - first try the state, then localStorage, then the URL parameter
+    let activeDiscId = discSessionId;
+    
+    if (!activeDiscId) {
+      const storedId = localStorage.getItem('lastDiscussionId');
+      if (storedId) {
+        activeDiscId = parseInt(storedId, 10);
+      }
+    }
+    
+    if (!activeDiscId && discussionId) {
+      activeDiscId = discussionId;
+    }
+    
+    if (!activeDiscId) {
       toast({
         title: "No active discussion",
         description: "There is no active discussion to end.",
@@ -675,7 +697,8 @@ export default function PreparedSpeechPage() {
     }
     
     try {
-      const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
+      // Try to end the discussion session
+      const response = await fetch(`/api/discussion-sessions/${activeDiscId}/end`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -754,8 +777,9 @@ export default function PreparedSpeechPage() {
       }
       
       const data = await response.json();
-      // Save the discussion session ID
+      // Save the discussion session ID both in state and localStorage
       setDiscSessionId(data.session.id);
+      localStorage.setItem('lastDiscussionId', data.session.id.toString());
       toast({
         title: "Success!",
         description: `Discussion session created with ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty. Opening discussion in new tab...`,

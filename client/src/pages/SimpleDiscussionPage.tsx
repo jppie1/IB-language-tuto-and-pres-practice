@@ -1066,6 +1066,14 @@ export default function SimpleDiscussionPage() {
                 >
                   Back to Home
                 </Button>
+                <Button
+                  variant="destructive"
+                  onClick={endDiscussionSession}
+                  size="sm"
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  End Discussion
+                </Button>
               </div>
             </div>
           </div>
