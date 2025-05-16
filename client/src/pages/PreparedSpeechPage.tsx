@@ -933,15 +933,13 @@ export default function PreparedSpeechPage() {
                     Start Discussion Phase
                   </Button>
                   
-                  {discSessionId && (
-                    <Button 
-                      onClick={endDiscussion}
-                      variant="destructive"
-                    >
-                      <X className="mr-2 h-4 w-4" />
-                      End Discussion
-                    </Button>
-                  )}
+                  <Button 
+                    onClick={endDiscussion}
+                    variant="destructive"
+                  >
+                    <X className="mr-2 h-4 w-4" />
+                    End Discussion
+                  </Button>
                 </div>
               </div>
             )}
