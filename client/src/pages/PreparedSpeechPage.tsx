@@ -115,6 +115,9 @@ export default function PreparedSpeechPage() {
   // Difficulty level for discussion questions
   const [difficultyLevel, setDifficultyLevel] = useState<'b1' | 'b2'>('b2'); // Default to B2 (Normal)
   
+  // Track active discussion session ID
+  const [discSessionId, setDiscSessionId] = useState<number | null>(discussionId);
+  
   // Set initial active tab based on query params - if editTranscript is true,
   // automatically open the transcript tab
   const [activeTab, setActiveTab] = useState(editTranscript ? "transcript" : "extract");
@@ -648,6 +651,69 @@ export default function PreparedSpeechPage() {
     }
   };
   
+  // Function to refresh session data
+  const fetchSession = async (id: number) => {
+    try {
+      const response = await fetch(`/api/prepared-speech-sessions/${id}`);
+      const data = await response.json();
+      return data.session;
+    } catch (error) {
+      console.error("Error fetching session:", error);
+      return null;
+    }
+  };
+
+  // End the current discussion session
+  const endDiscussion = async () => {
+    if (!discussionId) {
+      toast({
+        title: "No active discussion",
+        description: "There is no active discussion to end.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    try {
+      const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      
+      if (response.ok) {
+        toast({
+          title: "Discussion Ended",
+          description: "The discussion session has been completed.",
+        });
+        // Force refresh the current session data
+        if (sessionId) {
+          const updatedSession = await fetchSession(sessionId);
+          if (updatedSession) {
+            setSession(updatedSession);
+          }
+        }
+        setDiscSessionId(null);
+      } else {
+        throw new Error("Failed to end discussion session");
+      }
+    } catch (err) {
+      console.error("Error ending discussion:", err);
+      
+      let errorMessage = "Failed to end discussion session";
+      if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+      
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    }
+  };
+
   // Start a discussion session
   const startDiscussion = async () => {
     if (!sessionId) return;
@@ -690,6 +756,8 @@ export default function PreparedSpeechPage() {
       }
       
       const data = await response.json();
+      // Save the discussion session ID
+      setDiscSessionId(data.session.id);
       toast({
         title: "Success!",
         description: `Discussion session created with ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty. Redirecting...`,
