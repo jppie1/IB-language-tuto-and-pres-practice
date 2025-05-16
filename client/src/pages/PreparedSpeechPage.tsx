@@ -859,9 +859,8 @@ export default function PreparedSpeechPage() {
                   </div>
                 </div>
                 <Button 
-                  variant="default"
                   onClick={startDiscussion}
-                  className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all duration-300 animate-pulse"
+                  className="solid-green-button"
                 >
                   <MessageSquare className="mr-2 h-4 w-4" />
                   Start Discussion Phase
