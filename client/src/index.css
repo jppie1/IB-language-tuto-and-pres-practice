@@ -12,6 +12,18 @@
   }
 }
 
+/* Custom button styles */
+.solid-green-button {
+  background-color: #16a34a !important; /* Green-600 */
+  color: white !important;
+  transition: background-color 0.2s ease !important;
+  animation: none !important;
+}
+
+.solid-green-button:hover {
+  background-color: #15803d !important; /* Green-700 */
+}
+
 /* Enhanced conversation bubbles */
 .ai-bubble {
   border-radius: 1rem 1rem 1rem 0;
