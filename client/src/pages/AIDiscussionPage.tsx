@@ -306,6 +306,68 @@ export default function AIDiscussionPage() {
     setTimerActive(false);
   };
   
+  // End the discussion session
+  const endDiscussion = async () => {
+    try {
+      if (!discussionId) {
+        toast({
+          title: "Error",
+          description: "No active discussion session found",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      // Stop timer if running
+      stopTimer();
+      
+      // Stop recording if active
+      if (isRecording) {
+        stopRecording();
+      }
+      
+      // Stop speaking if active
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+      }
+
+      const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          duration: elapsedTime
+        }),
+      });
+      
+      if (response.ok) {
+        toast({
+          title: "Discussion Ended",
+          description: "The discussion session has been completed.",
+        });
+        
+        // Close current tab after small delay
+        setTimeout(() => {
+          window.close();
+          // If window doesn't close (which can happen due to browser settings), redirect to home
+          setTimeout(() => setLocation("/"), 1000);
+        }, 1500);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to end discussion session");
+      }
+    } catch (error) {
+      console.error("Error ending discussion:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to end discussion session",
+        variant: "destructive"
+      });
+    }
+  };
+  
   // Start recording audio
   const startRecording = async () => {
     if (isRecording || isSpeaking) return;
@@ -713,14 +775,27 @@ Keep your response under 80 words to ensure clear verbal communication.
                 </div>
               )}
               
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => discussionId && setLocation(`/discussion/${discussionId}`)}
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Discussion
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => discussionId && setLocation(`/discussion/${discussionId}`)}
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Discussion
+                </Button>
+                
+                {conversationStarted && (
+                  <Button 
+                    variant="destructive"
+                    size="sm"
+                    onClick={endDiscussion}
+                  >
+                    <Square className="mr-2 h-4 w-4" />
+                    End Discussion
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </CardHeader>
