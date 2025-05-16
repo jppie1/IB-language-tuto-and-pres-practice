@@ -1068,10 +1068,18 @@ export default function SimpleDiscussionPage() {
                 </Button>
                 <Button
                   variant="destructive"
-                  onClick={endDiscussionSession}
+                  onClick={() => {
+                    if (sessionId) {
+                      endDiscussionSession(sessionId, elapsedTime);
+                      // Close current tab after small delay
+                      setTimeout(() => {
+                        window.close();
+                      }, 1500);
+                    }
+                  }}
                   size="sm"
                 >
-                  <X className="mr-2 h-4 w-4" />
+                  <Square className="mr-2 h-4 w-4" />
                   End Discussion
                 </Button>
               </div>
