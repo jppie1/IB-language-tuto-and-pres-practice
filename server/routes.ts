@@ -2195,13 +2195,16 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
             feedback = await storage.createDiscussionFeedback(feedbackData);
             console.log("[DISCUSSION FEEDBACK] Successfully created feedback:", feedback.id);
             
-            // Add all feedback categories to the response
+            // Add all feedback categories to the response to ensure complete data
             feedback = {
               ...feedback,
               strengths: feedbackResult.strengths,
               languageFeedback: feedbackResult.languageFeedback,
               messageFeedback: feedbackResult.messageFeedback,
-              messageScore: feedbackResult.messageScore
+              messageScore: feedbackResult.messageScore,
+              // Ensure we have all required fields
+              interactiveSkillsFeedback: feedbackResult.interactiveSkillsFeedback,
+              interactiveSkillsScore: feedbackResult.interactiveSkillsScore
             };
           }
         }

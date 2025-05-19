@@ -376,7 +376,22 @@ export default function AIDiscussionPage() {
         // Check if we have feedback
         if (data.feedback) {
           console.log("Received discussion feedback:", data.feedback);
-          setDiscussionFeedback(data.feedback);
+          console.log("Full response data:", data);
+          
+          // Extract the fields from the feedback
+          const feedbackData = {
+            interactiveFeedback: data.feedback.interactiveFeedback,
+            interactiveScore: data.feedback.interactiveScore,
+            languageFeedback: data.feedback.languageFeedback || data.feedback.naturalFlow,
+            languageScore: data.feedback.languageScore,
+            messageFeedback: data.feedback.messageFeedback || data.feedback.criticalThinking,
+            messageScore: data.feedback.messageScore,
+            overallFeedback: data.feedback.overallFeedback,
+            improvementSuggestions: data.feedback.improvementSuggestions,
+            strengths: data.feedback.strengths
+          };
+          
+          setDiscussionFeedback(feedbackData);
           setShowFeedback(true);
           
           toast({
