@@ -2151,74 +2151,68 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
         return res.status(400).json({ error: "OpenAI API key not provided" });
       }
       
+      // Generate feedback if possible
+      let feedback = null;
+      
       try {
-        // Generate IB rubric-based feedback for interactive skills
-        const promptForFeedback = `
-        ## Task: Evaluate a student's discussion performance according to IB English B Individual Oral criterion C.
-
-        ## Literary Extract:
-        Title: ${extract.title}
-        Author: ${extract.author}
+        // Only generate feedback if we have exchanges with responses
+        const exchangesWithResponses = exchanges.filter(ex => ex.response);
         
-        ## Discussion Exchanges:
-        ${exchanges.map(e => 
-          `Question: ${e.question}
-           Response: ${e.response || 'No response recorded'}
-          `
-        ).join('\n\n')}
-
-        ## Criterion C: Interactive Skills - 10 points
-        - Evaluate the student's ability to interact effectively in the discussion
-        - Assess comprehension of questions and appropriate responses
-        - Rate critical thinking and ability to develop ideas
-        - Consider natural flow and spontaneity in responses
-        - Evaluate vocabulary usage and register appropriateness
-
-        Respond in JSON format with the following structure:
-        {
-          "interactiveFeedback": "Detailed feedback on interactive skills.",
-          "interactiveScore": 1-10,
-          "naturalFlow": "Feedback on natural flow and spontaneity.",
-          "criticalThinking": "Feedback on critical thinking and idea development.",
-          "vocabularyUsage": "Feedback on vocabulary and register.",
-          "overallFeedback": "Overall assessment summary.",
-          "improvementSuggestions": ["suggestion1", "suggestion2", "suggestion3"]
+        if (exchangesWithResponses.length > 0) {
+          console.log("[DISCUSSION FEEDBACK] Generating feedback for discussion session:", id);
+          
+          // Format the exchanges for the AI
+          const formattedExchanges = exchangesWithResponses.map(ex => ({
+            question: ex.question,
+            response: ex.response || "[No response]"
+          }));
+          
+          const difficultyLevel = req.body.difficultyLevel || 'b2';
+          
+          // Generate feedback using our new function
+          const feedbackResult = await openaiService.generateDiscussionFeedback(
+            formattedExchanges,
+            difficultyLevel,
+            extract.title,
+            extract.author
+          );
+          
+          if (feedbackResult) {
+            // Store the feedback in the database
+            const feedbackData = {
+              sessionId: id,
+              interactiveFeedback: feedbackResult.interactiveSkillsFeedback,
+              interactiveScore: feedbackResult.interactiveSkillsScore,
+              naturalFlow: "See overall feedback",
+              criticalThinking: "See overall feedback",
+              vocabularyUsage: "See overall feedback",
+              overallFeedback: feedbackResult.overallFeedback,
+              improvementSuggestions: feedbackResult.areasForImprovement
+            };
+            
+            feedback = await storage.createDiscussionFeedback(feedbackData);
+            console.log("[DISCUSSION FEEDBACK] Successfully created feedback:", feedback.id);
+            
+            // Add strengths to the response (not stored in database schema)
+            feedback = {
+              ...feedback,
+              strengths: feedbackResult.strengths
+            };
+          }
         }
-        `;
-
-        // Get feedback from OpenAI
-        const response = await openaiService.client.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            { role: "system", content: "You are an expert IB English examiner. Evaluate the student's discussion performance according to IB rubrics." },
-            { role: "user", content: promptForFeedback }
-          ],
-          response_format: { type: "json_object" }
-        });
-
-        // Parse the AI-generated feedback
-        const feedbackContent = JSON.parse(response.choices[0].message.content);
-        
-        // Create feedback record
-        const feedback = await storage.createDiscussionFeedback({
-          sessionId: id,
-          interactiveFeedback: feedbackContent.interactiveFeedback,
-          interactiveScore: feedbackContent.interactiveScore,
-          naturalFlow: feedbackContent.naturalFlow,
-          criticalThinking: feedbackContent.criticalThinking,
-          vocabularyUsage: feedbackContent.vocabularyUsage,
-          overallFeedback: feedbackContent.overallFeedback,
-          improvementSuggestions: feedbackContent.improvementSuggestions,
-        });
-        
-        return res.status(200).json({
-          session: updatedSession,
-          feedback
-        });
-      } catch (error) {
-        console.error("Error generating discussion feedback:", error);
-        return res.status(500).json({ error: "Failed to generate discussion feedback" });
+      } catch (feedbackError) {
+        console.error("[DISCUSSION FEEDBACK] Error generating feedback:", feedbackError);
+        // Continue without feedback - non-critical error
       }
+      
+      // Return the result with the feedback included
+      return res.status(200).json({
+        session: updatedSession,
+        exchanges,
+        preparedSpeech,
+        extract,
+        feedback
+      });
     } catch (error) {
       console.error("Error ending discussion session:", error);
       return res.status(500).json({ error: "Failed to end discussion session" });
