@@ -2194,10 +2194,11 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
             feedback = await storage.createDiscussionFeedback(feedbackData);
             console.log("[DISCUSSION FEEDBACK] Successfully created feedback:", feedback.id);
             
-            // Add strengths to the response (not stored in database schema)
+            // Add strengths and language feedback to the response
             feedback = {
               ...feedback,
-              strengths: feedbackResult.strengths
+              strengths: feedbackResult.strengths,
+              languageUseFeedback: feedbackResult.languageUseFeedback
             };
           }
         }

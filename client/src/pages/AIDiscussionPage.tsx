@@ -314,6 +314,8 @@ export default function AIDiscussionPage() {
   const [discussionFeedback, setDiscussionFeedback] = useState<{
     interactiveFeedback?: string;
     interactiveScore?: number;
+    languageUseFeedback?: string;
+    languageScore?: number;
     overallFeedback?: string;
     improvementSuggestions?: string[];
     strengths?: string[];
@@ -1022,7 +1024,15 @@ Keep your response under 80 words to ensure clear verbal communication.
                             discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 6 ? "bg-blue-100 text-blue-800" :
                             "bg-orange-100 text-orange-800"
                           }>
-                            Score: {discussionFeedback?.interactiveScore}/10
+                            Criterion B2: {discussionFeedback?.interactiveScore}/10
+                          </Badge>
+                          
+                          <Badge variant="outline" className={
+                            discussionFeedback?.languageScore && discussionFeedback.languageScore >= 8 ? "bg-green-100 text-green-800" :
+                            discussionFeedback?.languageScore && discussionFeedback.languageScore >= 6 ? "bg-blue-100 text-blue-800" :
+                            "bg-orange-100 text-orange-800"
+                          }>
+                            Criterion C: {discussionFeedback?.languageScore}/10
                           </Badge>
                         </div>
                       </div>
@@ -1031,14 +1041,19 @@ Keep your response under 80 words to ensure clear verbal communication.
                       
                       <div className="grid gap-4 md:grid-cols-2">
                         <div>
-                          <h4 className="font-semibold mb-2">Interactive Skills</h4>
+                          <h4 className="font-semibold mb-2">Criterion B2: Interactive Skills</h4>
                           <p className="text-sm text-muted-foreground">{discussionFeedback?.interactiveFeedback}</p>
                         </div>
                         
                         <div>
-                          <h4 className="font-semibold mb-2">Overall Assessment</h4>
-                          <p className="text-sm text-muted-foreground">{discussionFeedback?.overallFeedback}</p>
+                          <h4 className="font-semibold mb-2">Criterion C: Use of Language</h4>
+                          <p className="text-sm text-muted-foreground">{discussionFeedback?.languageUseFeedback}</p>
                         </div>
+                      </div>
+                      
+                      <div>
+                        <h4 className="font-semibold mb-2">Overall Assessment</h4>
+                        <p className="text-sm text-muted-foreground">{discussionFeedback?.overallFeedback}</p>
                       </div>
                       
                       <div className="grid gap-4 md:grid-cols-2">
