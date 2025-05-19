@@ -404,12 +404,11 @@ export default function AIDiscussionPage() {
             description: "The discussion session has been completed.",
           });
           
-          // Close current tab after delay only if no feedback
-          setTimeout(() => {
-            window.close();
-            // If window doesn't close (which can happen due to browser settings), redirect to home
-            setTimeout(() => setLocation("/"), 1000);
-          }, 1500);
+          // Show a message and stay on the page
+          toast({
+            title: "No Feedback Available",
+            description: "Discussion ended but no feedback was generated. Please try again."
+          });
         }
       } else {
         const errorData = await response.json().catch(() => ({}));
