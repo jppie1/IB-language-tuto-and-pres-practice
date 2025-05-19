@@ -35,6 +35,7 @@ function Router() {
           <ProtectedRoute path="/simple-transcript/:discussionId" component={SimpleTranscriptPage} />
           <ProtectedRoute path="/legacy-discussion/:id" component={DiscussionPage} />
           <ProtectedRoute path="/ai-discussion/:id" component={AIDiscussionPage} />
+          <ProtectedRoute path="/discussion-feedback/:id" component={DiscussionFeedbackPage} />
           <ProtectedRoute path="/recorder-test" component={RecorderTest} />
           <Route component={NotFound} />
         </Switch>
