@@ -333,6 +333,9 @@ export default function AIDiscussionPage() {
   // State to control the feedback display
   const [showFeedback, setShowFeedback] = useState(false);
   
+  // State for tracking when discussion is ending
+  const [endingDiscussion, setEndingDiscussion] = useState(false);
+  
   // End the discussion session
   const endDiscussion = async () => {
     try {
@@ -344,6 +347,9 @@ export default function AIDiscussionPage() {
         });
         return;
       }
+      
+      // Set flag to indicate we're ending the discussion
+      setEndingDiscussion(true);
       
       // Stop timer if running
       stopTimer();
@@ -359,6 +365,13 @@ export default function AIDiscussionPage() {
         setIsSpeaking(false);
       }
 
+      // Show loading toast
+      toast({
+        title: "Processing Feedback",
+        description: "Please wait while we generate your discussion feedback...",
+      });
+
+      console.log("Ending discussion session:", discussionId);
       const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
         method: "POST",
         headers: {
@@ -370,48 +383,65 @@ export default function AIDiscussionPage() {
         }),
       });
       
+      // Log the raw response
+      console.log("End discussion response status:", response.status);
+      
       if (response.ok) {
         const data = await response.json();
+        console.log("End discussion response data:", data);
         
         // Check if we have feedback
         if (data.feedback) {
-          console.log("Received discussion feedback:", data.feedback);
-          console.log("Full response data:", data);
+          console.log("FEEDBACK RECEIVED:", data.feedback);
           
-          // Extract the fields from the feedback
+          // Create a complete feedback object with fallbacks for all fields
           const feedbackData = {
-            interactiveFeedback: data.feedback.interactiveFeedback,
-            interactiveScore: data.feedback.interactiveScore,
-            languageFeedback: data.feedback.languageFeedback || data.feedback.naturalFlow,
-            languageScore: data.feedback.languageScore,
-            messageFeedback: data.feedback.messageFeedback || data.feedback.criticalThinking,
-            messageScore: data.feedback.messageScore,
-            overallFeedback: data.feedback.overallFeedback,
-            improvementSuggestions: data.feedback.improvementSuggestions,
-            strengths: data.feedback.strengths
+            interactiveFeedback: data.feedback.interactiveFeedback || 
+                                data.feedback.interactiveSkillsFeedback || 
+                                "No interactive feedback available",
+            interactiveScore: data.feedback.interactiveScore || 
+                             data.feedback.interactiveSkillsScore || 0,
+            languageFeedback: data.feedback.languageFeedback || 
+                             data.feedback.naturalFlow || 
+                             "No language feedback available",
+            languageScore: data.feedback.languageScore || 0,
+            messageFeedback: data.feedback.messageFeedback || 
+                            data.feedback.criticalThinking || 
+                            "No message feedback available",
+            messageScore: data.feedback.messageScore || 0,
+            overallFeedback: data.feedback.overallFeedback || 
+                            "Overall, you participated well in the discussion.",
+            improvementSuggestions: data.feedback.improvementSuggestions || 
+                                   data.feedback.areasForImprovement || 
+                                   ["Practice more with interactive discussions"],
+            strengths: data.feedback.strengths || 
+                      ["You completed the discussion successfully"]
           };
           
+          console.log("Processed feedback data:", feedbackData);
+          
+          // Set the feedback in state and show it
           setDiscussionFeedback(feedbackData);
           setShowFeedback(true);
           
           toast({
             title: "Discussion Feedback Ready",
-            description: "Your feedback is now available. Please review it before closing.",
+            description: "Your feedback is now available. Please review it.",
+            duration: 5000,
           });
         } else {
-          toast({
-            title: "Discussion Ended",
-            description: "The discussion session has been completed.",
-          });
-          
-          // Show a message and stay on the page
+          console.log("No feedback data in response");
           toast({
             title: "No Feedback Available",
-            description: "Discussion ended but no feedback was generated. Please try again."
+            description: "The discussion has ended, but no detailed feedback could be generated.",
+            variant: "destructive",
+            duration: 5000,
           });
         }
       } else {
+        console.error("Error response:", response.status);
         const errorData = await response.json().catch(() => ({}));
+        console.error("Error data:", errorData);
         throw new Error(errorData.error || "Failed to end discussion session");
       }
     } catch (error) {
@@ -419,8 +449,12 @@ export default function AIDiscussionPage() {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to end discussion session",
-        variant: "destructive"
+        variant: "destructive",
+        duration: 5000,
       });
+    } finally {
+      // Always reset the ending discussion flag
+      setEndingDiscussion(false);
     }
   };
   
@@ -1134,7 +1168,7 @@ Keep your response under 80 words to ensure clear verbal communication.
                           <Button 
                             variant="outline"
                             onClick={() => {
-                              // Simply return to home page instead of closing window
+                              // Just navigate back to home instead of closing window
                               setLocation("/");
                             }}
                           >

@@ -2195,23 +2195,36 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
             feedback = await storage.createDiscussionFeedback(feedbackData);
             console.log("[DISCUSSION FEEDBACK] Successfully created feedback:", feedback.id);
             
-            // Add all feedback categories to the response to ensure complete data
+            // Create a complete and consistent feedback object
             feedback = {
-              ...feedback,
-              strengths: feedbackResult.strengths,
+              id: feedback.id,
+              sessionId: feedback.sessionId,
+              // Use clear and consistent naming for all fields
+              interactiveFeedback: feedbackResult.interactiveSkillsFeedback,
+              interactiveScore: feedbackResult.interactiveSkillsScore,
               languageFeedback: feedbackResult.languageFeedback,
+              languageScore: feedbackResult.languageScore,
               messageFeedback: feedbackResult.messageFeedback,
               messageScore: feedbackResult.messageScore,
-              // Ensure we have all required fields
-              interactiveSkillsFeedback: feedbackResult.interactiveSkillsFeedback,
-              interactiveSkillsScore: feedbackResult.interactiveSkillsScore
+              overallFeedback: feedbackResult.overallFeedback,
+              strengths: feedbackResult.strengths,
+              improvementSuggestions: feedbackResult.areasForImprovement
             };
+            
+            console.log("[CRITICAL DEBUG] Final feedback structure:", feedback);
           }
         }
       } catch (feedbackError) {
         console.error("[DISCUSSION FEEDBACK] Error generating feedback:", feedbackError);
         // Continue without feedback - non-critical error
       }
+      
+      // Log what we're sending back
+      console.log("[DEBUG] End discussion response with feedback:", {
+        feedbackPresent: !!feedback,
+        feedbackId: feedback?.id,
+        feedbackData: feedback
+      });
       
       // Return the result with the feedback included
       return res.status(200).json({
