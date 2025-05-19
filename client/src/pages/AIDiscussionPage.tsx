@@ -30,7 +30,11 @@ import {
   Square,
   Clock,
   Flag,
-  AlertCircle
+  AlertCircle,
+  Check,
+  ArrowUpRight,
+  Volume2,
+  VolumeX
 } from "lucide-react";
 import {
   Alert,
@@ -1008,87 +1012,150 @@ Keep your response under 80 words to ensure clear verbal communication.
             <CardFooter className="border-t p-4">
               {conversationStarted && (
                 <div className="w-full space-y-4">
-                  {/* Microphone controls and status */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <div className={`w-3 h-3 rounded-full mr-2 ${
-                        isRecording ? 'bg-red-500 animate-pulse' : 
-                        isSpeaking ? 'bg-green-500' : 'bg-gray-300'
-                      }`}></div>
-                      <span className="text-sm text-muted-foreground">
-                        {isRecording ? 'Recording your response...' : 
-                        isSpeaking ? 'Teacher is speaking...' : 
-                        'Ready for conversation'}
-                      </span>
-                    </div>
-                    
-                    <div className="flex gap-2">
-                      {/* Microphone control */}
-                      <Button
-                        variant={isRecording ? "destructive" : "outline"}
-                        size="sm"
-                        onClick={() => isRecording ? stopRecording() : startRecording()}
-                        disabled={isSpeaking || isWaitingForResponse}
-                        className="gap-2"
-                      >
-                        {isRecording ? (
-                          <>
-                            <Square className="h-4 w-4" />
-                            Stop
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="h-4 w-4" />
-                            Record Response
-                          </>
-                        )}
-                      </Button>
+                  {showFeedback ? (
+                    <div className="flex flex-col space-y-6 bg-muted/30 p-6 rounded-lg">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xl font-bold">Your Discussion Feedback</h3>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className={
+                            discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 8 ? "bg-green-100 text-green-800" :
+                            discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 6 ? "bg-blue-100 text-blue-800" :
+                            "bg-orange-100 text-orange-800"
+                          }>
+                            Score: {discussionFeedback?.interactiveScore}/10
+                          </Badge>
+                        </div>
+                      </div>
                       
-                      {/* End discussion button */}
-                      {elapsedTime > 0 && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
+                      <Separator />
+                      
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <div>
+                          <h4 className="font-semibold mb-2">Interactive Skills</h4>
+                          <p className="text-sm text-muted-foreground">{discussionFeedback?.interactiveFeedback}</p>
+                        </div>
+                        
+                        <div>
+                          <h4 className="font-semibold mb-2">Overall Assessment</h4>
+                          <p className="text-sm text-muted-foreground">{discussionFeedback?.overallFeedback}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <div>
+                          <h4 className="font-semibold mb-2 flex items-center text-green-700">
+                            <Check className="mr-1 h-4 w-4" /> Strengths
+                          </h4>
+                          <ul className="text-sm list-disc pl-4 space-y-1">
+                            {discussionFeedback?.strengths?.map((strength, i) => (
+                              <li key={i}>{strength}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        
+                        <div>
+                          <h4 className="font-semibold mb-2 flex items-center text-orange-700">
+                            <ArrowUpRight className="mr-1 h-4 w-4" /> Areas for Improvement
+                          </h4>
+                          <ul className="text-sm list-disc pl-4 space-y-1">
+                            {discussionFeedback?.improvementSuggestions?.map((suggestion, i) => (
+                              <li key={i}>{suggestion}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-end mt-4">
+                        <Button 
                           onClick={() => {
-                            stopTimer();
-                            if (isRecording) {
-                              stopRecording();
-                            }
-                            toast({
-                              title: "Discussion Ended",
-                              description: `Discussion duration: ${formatTime(elapsedTime)}`,
-                              variant: "default"
-                            });
+                            setShowFeedback(false);
+                            // Close the window after showing feedback
+                            setTimeout(() => {
+                              window.close();
+                              // Fallback to navigation if window doesn't close
+                              setTimeout(() => setLocation("/"), 500);
+                            }, 500);
                           }}
-                          disabled={isWaitingForResponse}
-                          className="gap-2"
                         >
-                          <Flag className="h-4 w-4" />
-                          End Discussion
+                          Close Feedback
                         </Button>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {/* Text input as fallback */}
-                  <div className="flex gap-2">
-                    <Textarea
-                      placeholder="Type your response (optional fallback)..."
-                      value={userInput}
-                      onChange={(e) => setUserInput(e.target.value)}
-                      className="min-h-[60px] resize-none"
-                      disabled={isSending || isWaitingForResponse || isRecording || isSpeaking}
-                    />
-                    <Button 
-                      onClick={() => sendMessage()}
-                      disabled={!userInput.trim() || isSending || isWaitingForResponse || isRecording || isSpeaking}
-                      size="icon"
-                      className="self-end"
-                    >
-                      <SendHorizontal className="h-4 w-4" />
-                      <span className="sr-only">Send</span>
-                    </Button>
-                  </div>
+                  ) : (
+                    <>
+                      {/* Microphone controls and status */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <div className={`w-3 h-3 rounded-full mr-2 ${
+                            isRecording ? 'bg-red-500 animate-pulse' : 
+                            isSpeaking ? 'bg-green-500' : 'bg-gray-300'
+                          }`}></div>
+                          <span className="text-sm text-muted-foreground">
+                            {isRecording ? 'Recording your response...' : 
+                            isSpeaking ? 'Teacher is speaking...' : 
+                            'Ready for conversation'}
+                          </span>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          {/* Microphone control */}
+                          <Button
+                            variant={isRecording ? "destructive" : "outline"}
+                            size="sm"
+                            onClick={() => isRecording ? stopRecording() : startRecording()}
+                            disabled={isSpeaking || isWaitingForResponse}
+                            className="gap-2"
+                          >
+                            {isRecording ? (
+                              <>
+                                <Square className="h-4 w-4" />
+                                Stop
+                              </>
+                            ) : (
+                              <>
+                                <Mic className="h-4 w-4" />
+                                Record Response
+                              </>
+                            )}
+                          </Button>
+                          
+                          {/* End discussion button */}
+                          {elapsedTime > 0 && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={endDiscussion}
+                              disabled={isWaitingForResponse}
+                              className="gap-2"
+                            >
+                              <Flag className="h-4 w-4" />
+                              End Discussion
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      
+                      {/* Text input as fallback */}
+                      <div className="flex gap-2">
+                        <Textarea
+                          placeholder="Type your response (optional fallback)..."
+                          value={userInput}
+                          onChange={(e) => setUserInput(e.target.value)}
+                          className="min-h-[60px] resize-none"
+                          disabled={isSending || isWaitingForResponse || isRecording || isSpeaking}
+                        />
+                        <Button 
+                          onClick={() => sendMessage()}
+                          disabled={!userInput.trim() || isSending || isWaitingForResponse || isRecording || isSpeaking}
+                          size="icon"
+                          className="self-end"
+                        >
+                          <SendHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Send</span>
+                        </Button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </CardFooter>
