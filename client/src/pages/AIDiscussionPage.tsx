@@ -372,6 +372,13 @@ export default function AIDiscussionPage() {
       });
 
       console.log("Ending discussion session:", discussionId);
+      // Display a loading message
+      toast({
+        title: "Ending Discussion",
+        description: "Generating your feedback, please wait...",
+      });
+      
+      // Send request to end discussion
       const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
         method: "POST",
         headers: {
@@ -1160,19 +1167,19 @@ Keep your response under 80 words to ensure clear verbal communication.
                       </div>
                       
                       <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
-                        <h4 className="text-base font-semibold mb-2">Would you like to try again?</h4>
+                        <h4 className="text-base font-semibold mb-2">Ready for another practice?</h4>
                         <p className="text-sm text-muted-foreground mb-3">
-                          Practice makes perfect! Consider trying this discussion again to improve your score in the areas mentioned above.
+                          Practice makes perfect! Try this discussion again to improve your score or return to the home page.
                         </p>
                         <div className="flex justify-end gap-3 mt-4">
                           <Button 
                             variant="outline"
                             onClick={() => {
-                              // Just navigate back to home instead of closing window
-                              setLocation("/");
+                              // Navigate to home page
+                              window.location.href = "/";
                             }}
                           >
-                            Return to Home
+                            Return Home
                           </Button>
                           
                           <Button 
@@ -1189,6 +1196,11 @@ Keep your response under 80 words to ensure clear verbal communication.
                               if (preparedSpeechId && extractInfo) {
                                 startTeacherDiscussion();
                               }
+                              
+                              toast({
+                                title: "Discussion Reset",
+                                description: "Ready for a new attempt. Let's improve your score!"
+                              });
                             }}
                           >
                             Try Again
