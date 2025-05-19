@@ -306,6 +306,18 @@ export default function AIDiscussionPage() {
     setTimerActive(false);
   };
   
+  // State for feedback
+  const [discussionFeedback, setDiscussionFeedback] = useState<{
+    interactiveFeedback?: string;
+    interactiveScore?: number;
+    overallFeedback?: string;
+    improvementSuggestions?: string[];
+    strengths?: string[];
+  } | null>(null);
+  
+  // State to control the feedback display
+  const [showFeedback, setShowFeedback] = useState(false);
+  
   // End the discussion session
   const endDiscussion = async () => {
     try {
@@ -338,22 +350,37 @@ export default function AIDiscussionPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          duration: elapsedTime
+          duration: elapsedTime,
+          difficultyLevel: 'b2' // Default to B2 level
         }),
       });
       
       if (response.ok) {
-        toast({
-          title: "Discussion Ended",
-          description: "The discussion session has been completed.",
-        });
+        const data = await response.json();
         
-        // Close current tab after small delay
-        setTimeout(() => {
-          window.close();
-          // If window doesn't close (which can happen due to browser settings), redirect to home
-          setTimeout(() => setLocation("/"), 1000);
-        }, 1500);
+        // Check if we have feedback
+        if (data.feedback) {
+          console.log("Received discussion feedback:", data.feedback);
+          setDiscussionFeedback(data.feedback);
+          setShowFeedback(true);
+          
+          toast({
+            title: "Discussion Feedback Ready",
+            description: "Your feedback is now available. Please review it before closing.",
+          });
+        } else {
+          toast({
+            title: "Discussion Ended",
+            description: "The discussion session has been completed.",
+          });
+          
+          // Close current tab after delay only if no feedback
+          setTimeout(() => {
+            window.close();
+            // If window doesn't close (which can happen due to browser settings), redirect to home
+            setTimeout(() => setLocation("/"), 1000);
+          }, 1500);
+        }
       } else {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || "Failed to end discussion session");
