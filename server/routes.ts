@@ -2183,10 +2183,11 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
               sessionId: id,
               interactiveFeedback: feedbackResult.interactiveSkillsFeedback,
               interactiveScore: feedbackResult.interactiveSkillsScore,
-              naturalFlow: feedbackResult.languageUseFeedback, // Use language feedback for natural flow
-              criticalThinking: "See overall feedback",
-              vocabularyUsage: feedbackResult.languageUseFeedback,
-              languageScore: feedbackResult.languageUseScore, // Add language score
+              naturalFlow: feedbackResult.languageFeedback, // Use language feedback for natural flow
+              criticalThinking: feedbackResult.messageFeedback, // Use message feedback for critical thinking
+              vocabularyUsage: feedbackResult.languageFeedback,
+              languageScore: feedbackResult.languageScore, // Language score (Criterion A)
+              messageScore: feedbackResult.messageScore, // Message score (Criterion B2) - not stored directly in DB
               overallFeedback: feedbackResult.overallFeedback,
               improvementSuggestions: feedbackResult.areasForImprovement
             };
