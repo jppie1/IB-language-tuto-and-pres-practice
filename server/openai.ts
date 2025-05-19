@@ -793,6 +793,90 @@ class OpenAIService {
     }
   }
   
+  // Generate feedback for the discussion responses
+  async generateDiscussionFeedback(
+    exchanges: Array<{ question: string; response: string }>,
+    difficultyLevel: string = 'b2',
+    extractTitle?: string,
+    extractAuthor?: string
+  ): Promise<{ interactiveSkillsScore: number; interactiveSkillsFeedback: string; overallFeedback: string; strengths: string[]; areasForImprovement: string[] } | null> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized. Please provide API key first.");
+    }
+    
+    const prompt = `
+      ## Task: Analyze this IB English B discussion conversation and provide detailed feedback.
+      
+      ## Context:
+      - Difficulty Level: ${difficultyLevel === 'b1' ? 'B1 (Intermediate)' : 'B2 (Upper Intermediate)'}
+      ${extractTitle && extractAuthor ? `- Literary Extract: "${extractTitle}" by ${extractAuthor}` : ''}
+      - This is a speaking assessment for an IB English B student.
+      
+      ## Conversation:
+      ${exchanges.map((ex, i) => 
+        `Teacher: ${ex.question}\nStudent: ${ex.response || "[No response]"}`
+      ).join('\n\n')}
+      
+      ## Instructions:
+      Provide a comprehensive analysis of the student's interactive discussion skills based on IB English B criteria:
+      
+      1. Rate the student's interactive skills on a scale of 1-10
+      2. Provide 3-5 specific strengths demonstrated in the conversation
+      3. Provide 3-5 specific areas for improvement
+      4. Write a detailed paragraph (100-150 words) about the student's overall performance
+      5. Focus your feedback on:
+         - Fluency and spontaneity
+         - Communication strategies
+         - Question comprehension
+         - Appropriate vocabulary and grammar
+         - Development of ideas
+         - Coherence in responses
+      
+      ## Output Format:
+      Provide your response in valid JSON format as follows:
+      {
+        "interactiveSkillsScore": [score between 1-10],
+        "interactiveSkillsFeedback": "[2-3 sentences assessing interactive skills]",
+        "overallFeedback": "[detailed paragraph on overall performance]",
+        "strengths": ["strength 1", "strength 2", "strength 3", ...],
+        "areasForImprovement": ["area 1", "area 2", "area 3", ...]
+      }
+    `;
+    
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: "You are an IB English B examiner providing detailed feedback on a student's discussion skills." },
+          { role: "user", content: prompt }
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: 800,
+        temperature: 0.7,
+      });
+      
+      const content = response.choices[0].message.content;
+      if (!content) return null;
+      
+      try {
+        const feedbackData = JSON.parse(content);
+        return {
+          interactiveSkillsScore: feedbackData.interactiveSkillsScore,
+          interactiveSkillsFeedback: feedbackData.interactiveSkillsFeedback,
+          overallFeedback: feedbackData.overallFeedback,
+          strengths: feedbackData.strengths,
+          areasForImprovement: feedbackData.areasForImprovement
+        };
+      } catch (parseError) {
+        console.error("Error parsing feedback JSON:", parseError);
+        return null;
+      }
+    } catch (error) {
+      console.error("Error generating discussion feedback:", error);
+      return null;
+    }
+  }
+  
   async generateDiscussionQuestion(
     prompt: string,
     maxRetries: number = 3
