@@ -1111,20 +1111,46 @@ Keep your response under 80 words to ensure clear verbal communication.
                         </div>
                       </div>
                       
-                      <div className="flex justify-end mt-4">
-                        <Button 
-                          onClick={() => {
-                            setShowFeedback(false);
-                            // Close the window after showing feedback
-                            setTimeout(() => {
-                              window.close();
-                              // Fallback to navigation if window doesn't close
-                              setTimeout(() => setLocation("/"), 500);
-                            }, 500);
-                          }}
-                        >
-                          Close Feedback
-                        </Button>
+                      <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
+                        <h4 className="text-base font-semibold mb-2">Would you like to try again?</h4>
+                        <p className="text-sm text-muted-foreground mb-3">
+                          Practice makes perfect! Consider trying this discussion again to improve your score in the areas mentioned above.
+                        </p>
+                        <div className="flex justify-end gap-3 mt-4">
+                          <Button 
+                            variant="outline"
+                            onClick={() => {
+                              setShowFeedback(false);
+                              // Close the window after showing feedback
+                              setTimeout(() => {
+                                window.close();
+                                // Fallback to navigation if window doesn't close
+                                setTimeout(() => setLocation("/"), 500);
+                              }, 500);
+                            }}
+                          >
+                            Close Feedback
+                          </Button>
+                          
+                          <Button 
+                            onClick={() => {
+                              // Reset the discussion state
+                              setShowFeedback(false);
+                              setDiscussionFeedback(null);
+                              setMessages(messages.filter(m => m.role === 'system'));
+                              setUserInput("");
+                              setElapsedTime(0);
+                              setTimerDisplay("00:00");
+                              
+                              // Start a new discussion if there's a prepared speech
+                              if (preparedSpeechId && extractInfo) {
+                                startTeacherDiscussion();
+                              }
+                            }}
+                          >
+                            Try Again
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ) : (
