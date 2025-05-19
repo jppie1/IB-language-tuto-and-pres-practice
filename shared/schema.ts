@@ -287,9 +287,12 @@ export const discussionFeedback = pgTable("discussion_feedback", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").references(() => discussionSessions.id).notNull(),
   
-  // Criterion C: Interactive Skills (communication, comprehension, critical thinking)
+  // Criterion B2: Interactive Skills (communication, turn-taking, response development)
   interactiveFeedback: text("interactive_feedback"),
-  interactiveScore: integer("interactive_score"), // 1-10 score for Criterion C
+  interactiveScore: integer("interactive_score"), // 1-10 score for Criterion B2
+  
+  // Criterion C: Use of Language (vocabulary, grammar, pronunciation)
+  languageScore: integer("language_score"), // 1-10 score for Criterion C
   
   naturalFlow: text("natural_flow_feedback"),
   criticalThinking: text("critical_thinking_feedback"),

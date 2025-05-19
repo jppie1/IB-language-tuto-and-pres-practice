@@ -799,18 +799,26 @@ class OpenAIService {
     difficultyLevel: string = 'b2',
     extractTitle?: string,
     extractAuthor?: string
-  ): Promise<{ interactiveSkillsScore: number; interactiveSkillsFeedback: string; overallFeedback: string; strengths: string[]; areasForImprovement: string[] } | null> {
+  ): Promise<{ 
+    interactiveSkillsScore: number; 
+    interactiveSkillsFeedback: string; 
+    languageUseScore: number;
+    languageUseFeedback: string;
+    overallFeedback: string; 
+    strengths: string[]; 
+    areasForImprovement: string[] 
+  } | null> {
     if (!this.client) {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
     }
     
     const prompt = `
-      ## Task: Analyze this IB English B discussion conversation and provide detailed feedback.
+      ## Task: Analyze this IB English B discussion conversation and provide detailed feedback based on IB criteria.
       
       ## Context:
       - Difficulty Level: ${difficultyLevel === 'b1' ? 'B1 (Intermediate)' : 'B2 (Upper Intermediate)'}
       ${extractTitle && extractAuthor ? `- Literary Extract: "${extractTitle}" by ${extractAuthor}` : ''}
-      - This is a speaking assessment for an IB English B student.
+      - This is a speaking assessment for an IB English B student following IB Individual Oral assessment criteria.
       
       ## Conversation:
       ${exchanges.map((ex, i) => 
@@ -818,25 +826,34 @@ class OpenAIService {
       ).join('\n\n')}
       
       ## Instructions:
-      Provide a comprehensive analysis of the student's interactive discussion skills based on IB English B criteria:
+      Provide a comprehensive analysis of the student's interactive discussion skills based specifically on IB English B Individual Oral criteria:
       
-      1. Rate the student's interactive skills on a scale of 1-10
-      2. Provide 3-5 specific strengths demonstrated in the conversation
-      3. Provide 3-5 specific areas for improvement
-      4. Write a detailed paragraph (100-150 words) about the student's overall performance
-      5. Focus your feedback on:
-         - Fluency and spontaneity
-         - Communication strategies
-         - Question comprehension
-         - Appropriate vocabulary and grammar
-         - Development of ideas
-         - Coherence in responses
+      1. Criterion B2 (Interactive Skills): Assess how effectively the student engages in the conversation, responds to questions, and develops ideas without unnecessary repetition or hesitation.
+      
+      2. Criterion C (Use of Language): Evaluate vocabulary range, grammatical structures, pronunciation, and intonation.
+      
+      3. Rate each criterion on a scale of 1-10 with specific justification.
+      
+      4. Provide 3-5 specific strengths demonstrated in the conversation.
+      
+      5. Provide 3-5 specific areas for improvement.
+      
+      6. Write a detailed paragraph (100-150 words) about the student's overall performance with specific references to both criteria.
+      
+      7. Focus your feedback on:
+         - Interactive oral skills and turn-taking (Criterion B2)
+         - Response development and coherence (Criterion B2)
+         - Vocabulary appropriateness and range (Criterion C)  
+         - Grammatical accuracy and variety (Criterion C)
+         - Pronunciation and fluency (Criterion C)
       
       ## Output Format:
       Provide your response in valid JSON format as follows:
       {
-        "interactiveSkillsScore": [score between 1-10],
-        "interactiveSkillsFeedback": "[2-3 sentences assessing interactive skills]",
+        "interactiveSkillsScore": [score between 1-10 for criterion B2],
+        "interactiveSkillsFeedback": "[detailed assessment of criterion B2 (Interactive Skills)]",
+        "languageUseScore": [score between 1-10 for criterion C],
+        "languageUseFeedback": "[detailed assessment of criterion C (Use of Language)]",
         "overallFeedback": "[detailed paragraph on overall performance]",
         "strengths": ["strength 1", "strength 2", "strength 3", ...],
         "areasForImprovement": ["area 1", "area 2", "area 3", ...]
@@ -863,6 +880,8 @@ class OpenAIService {
         return {
           interactiveSkillsScore: feedbackData.interactiveSkillsScore,
           interactiveSkillsFeedback: feedbackData.interactiveSkillsFeedback,
+          languageUseScore: feedbackData.languageUseScore,
+          languageUseFeedback: feedbackData.languageUseFeedback,
           overallFeedback: feedbackData.overallFeedback,
           strengths: feedbackData.strengths,
           areasForImprovement: feedbackData.areasForImprovement

@@ -2183,9 +2183,10 @@ You MUST use this exact format with the RESPONSE: and QUESTION: labels, as this 
               sessionId: id,
               interactiveFeedback: feedbackResult.interactiveSkillsFeedback,
               interactiveScore: feedbackResult.interactiveSkillsScore,
-              naturalFlow: "See overall feedback",
+              naturalFlow: feedbackResult.languageUseFeedback, // Use language feedback for natural flow
               criticalThinking: "See overall feedback",
-              vocabularyUsage: "See overall feedback",
+              vocabularyUsage: feedbackResult.languageUseFeedback,
+              languageScore: feedbackResult.languageUseScore, // Add language score
               overallFeedback: feedbackResult.overallFeedback,
               improvementSuggestions: feedbackResult.areasForImprovement
             };
