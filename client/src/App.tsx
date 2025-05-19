@@ -13,6 +13,7 @@ import DiscussionPage from "@/pages/DiscussionPage";
 import SimpleTranscriptPage from "@/pages/SimpleTranscriptPage";
 import SimpleDiscussionPage from "@/pages/SimpleDiscussionPage";
 import AIDiscussionPage from "@/pages/AIDiscussionPage";
+import DiscussionFeedbackPage from "@/pages/DiscussionFeedbackPage";
 import RecorderTest from "@/pages/RecorderTest";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";

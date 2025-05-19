@@ -1239,7 +1239,7 @@ Keep your response under 80 words to ensure clear verbal communication.
                             )}
                           </Button>
                           
-                          {/* End discussion button - completely rebuilt */}
+                          {/* End discussion button - new approach with dedicated feedback page */}
                           {elapsedTime > 0 && (
                             <Button
                               variant="destructive"
@@ -1255,47 +1255,18 @@ Keep your response under 80 words to ensure clear verbal communication.
                                   setIsSpeaking(false);
                                 }
                                 
-                                // Create simple feedback data
-                                const feedback = {
-                                  interactiveFeedback: "You participated in the IB English B discussion about the literary extract.",
-                                  interactiveScore: 4,
-                                  languageFeedback: "You demonstrated language use appropriate for the B2 level with good vocabulary.",
-                                  languageScore: 8,
-                                  messageFeedback: "You conveyed your ideas about the text with appropriate content and analysis.",
-                                  messageScore: 4,
-                                  overallFeedback: "Good work completing this discussion practice about the literary extract.",
-                                  improvementSuggestions: ["Try to use more advanced vocabulary in future discussions"],
-                                  strengths: ["Successfully completed the discussion about the literary extract"]
-                                };
-                                
-                                // Set feedback data directly
-                                setDiscussionFeedback(feedback);
-                                
-                                // Force showing feedback
-                                setShowFeedback(true);
-                                
-                                // Notify user
                                 toast({
                                   title: "Discussion Ended",
-                                  description: "Feedback is now displayed below"
+                                  description: "Opening feedback page..."
                                 });
                                 
-                                // Send request to server to end session in background
-                                fetch(`/api/discussion-sessions/${discussionId}/end`, {
-                                  method: "POST",
-                                  headers: {
-                                    "Content-Type": "application/json",
-                                  },
-                                  body: JSON.stringify({
-                                    duration: elapsedTime,
-                                    difficultyLevel: 'b2'
-                                  }),
-                                }).catch(err => console.error("Error ending discussion on server:", err));
+                                // Navigate to the dedicated feedback page
+                                setLocation(`/discussion-feedback/${discussionId}`);
                               }}
                               className="gap-2"
                             >
                               <Flag className="h-4 w-4" />
-                              Show Feedback
+                              End & View Feedback
                             </Button>
                           )}
                         </div>
