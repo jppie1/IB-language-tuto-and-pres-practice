@@ -1134,16 +1134,11 @@ Keep your response under 80 words to ensure clear verbal communication.
                           <Button 
                             variant="outline"
                             onClick={() => {
-                              setShowFeedback(false);
-                              // Close the window after showing feedback
-                              setTimeout(() => {
-                                window.close();
-                                // Fallback to navigation if window doesn't close
-                                setTimeout(() => setLocation("/"), 500);
-                              }, 500);
+                              // Simply return to home page instead of closing window
+                              setLocation("/");
                             }}
                           >
-                            Close Feedback
+                            Return to Home
                           </Button>
                           
                           <Button 
