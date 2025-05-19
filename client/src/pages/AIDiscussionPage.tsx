@@ -312,10 +312,19 @@ export default function AIDiscussionPage() {
   
   // State for feedback
   const [discussionFeedback, setDiscussionFeedback] = useState<{
+    // Criterion C: Interactive Skills - communication (6 marks)
     interactiveFeedback?: string;
     interactiveScore?: number;
-    languageUseFeedback?: string;
+    
+    // Criterion A: Language (12 marks)
+    languageFeedback?: string;
     languageScore?: number;
+    
+    // Criterion B2: Message - conversation (6 marks)
+    messageFeedback?: string;
+    messageScore?: number;
+    
+    // Overall feedback
     overallFeedback?: string;
     improvementSuggestions?: string[];
     strengths?: string[];
@@ -1020,34 +1029,56 @@ Keep your response under 80 words to ensure clear verbal communication.
                         <h3 className="text-xl font-bold">Your Discussion Feedback</h3>
                         <div className="flex items-center gap-2">
                           <Badge variant="outline" className={
-                            discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 8 ? "bg-green-100 text-green-800" :
-                            discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 6 ? "bg-blue-100 text-blue-800" :
+                            discussionFeedback?.languageScore && discussionFeedback.languageScore >= 10 ? "bg-green-100 text-green-800" :
+                            discussionFeedback?.languageScore && discussionFeedback.languageScore >= 7 ? "bg-blue-100 text-blue-800" :
                             "bg-orange-100 text-orange-800"
                           }>
-                            Criterion B2: {discussionFeedback?.interactiveScore}/10
+                            Criterion A: {discussionFeedback?.languageScore}/12
                           </Badge>
                           
                           <Badge variant="outline" className={
-                            discussionFeedback?.languageScore && discussionFeedback.languageScore >= 8 ? "bg-green-100 text-green-800" :
-                            discussionFeedback?.languageScore && discussionFeedback.languageScore >= 6 ? "bg-blue-100 text-blue-800" :
+                            discussionFeedback?.messageScore && discussionFeedback.messageScore >= 5 ? "bg-green-100 text-green-800" :
+                            discussionFeedback?.messageScore && discussionFeedback.messageScore >= 3 ? "bg-blue-100 text-blue-800" :
                             "bg-orange-100 text-orange-800"
                           }>
-                            Criterion C: {discussionFeedback?.languageScore}/10
+                            Criterion B2: {discussionFeedback?.messageScore}/6
+                          </Badge>
+                          
+                          <Badge variant="outline" className={
+                            discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 5 ? "bg-green-100 text-green-800" :
+                            discussionFeedback?.interactiveScore && discussionFeedback.interactiveScore >= 3 ? "bg-blue-100 text-blue-800" :
+                            "bg-orange-100 text-orange-800"
+                          }>
+                            Criterion C: {discussionFeedback?.interactiveScore}/6
                           </Badge>
                         </div>
                       </div>
                       
                       <Separator />
                       
-                      <div className="grid gap-4 md:grid-cols-2">
+                      <div className="grid gap-4 md:grid-cols-3">
                         <div>
-                          <h4 className="font-semibold mb-2">Criterion B2: Interactive Skills</h4>
-                          <p className="text-sm text-muted-foreground">{discussionFeedback?.interactiveFeedback}</p>
+                          <h4 className="font-semibold mb-2">Criterion A: Language</h4>
+                          <p className="text-sm text-muted-foreground">{discussionFeedback?.languageFeedback}</p>
+                          <div className="mt-2 text-xs text-muted-foreground">
+                            <em>Assesses command of language, vocabulary range, grammar structures, and pronunciation</em>
+                          </div>
                         </div>
                         
                         <div>
-                          <h4 className="font-semibold mb-2">Criterion C: Use of Language</h4>
-                          <p className="text-sm text-muted-foreground">{discussionFeedback?.languageUseFeedback}</p>
+                          <h4 className="font-semibold mb-2">Criterion B2: Message</h4>
+                          <p className="text-sm text-muted-foreground">{discussionFeedback?.messageFeedback}</p>
+                          <div className="mt-2 text-xs text-muted-foreground">
+                            <em>Evaluates relevance and development of responses, depth, and engagement</em>
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <h4 className="font-semibold mb-2">Criterion C: Interactive Skills</h4>
+                          <p className="text-sm text-muted-foreground">{discussionFeedback?.interactiveFeedback}</p>
+                          <div className="mt-2 text-xs text-muted-foreground">
+                            <em>Assesses sustained comprehension and interaction in conversation</em>
+                          </div>
                         </div>
                       </div>
                       
