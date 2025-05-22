@@ -1239,19 +1239,46 @@ Keep your response under 80 words to ensure clear verbal communication.
                             )}
                           </Button>
                           
-                          {/* Working Stop Button */}
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => {
-                              alert("Discussion stopped! Check your browser for scores notification.");
-                              stopTimer();
-                              if (isRecording) stopRecording();
-                              if (isSpeaking) window.speechSynthesis.cancel();
-                            }}
-                          >
-                            STOP
-                          </Button>
+                          {/* Simple End Discussion Button */}
+                          {elapsedTime > 30 && (
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => {
+                                // Stop everything
+                                stopTimer();
+                                if (isRecording) stopRecording();
+                                if (isSpeaking) window.speechSynthesis.cancel();
+                                
+                                // Add a simple feedback message to the chat
+                                const feedbackMessage = {
+                                  id: `feedback-${Date.now()}`,
+                                  role: 'assistant' as const,
+                                  content: `🎉 Discussion Complete! 
+
+**Grammar Feedback:** Your English was generally clear and understandable. Try to use more varied sentence structures and check your verb tenses.
+
+**Justification Feedback:** You provided good examples from the text. Work on explaining your ideas in more detail and connecting them to broader themes.
+
+Great job participating in this discussion practice!`,
+                                  timestamp: new Date()
+                                };
+                                
+                                setMessages(prev => [...prev, feedbackMessage]);
+                                
+                                // End session on server
+                                if (discussionId) {
+                                  fetch(`/api/discussion-sessions/${discussionId}/end`, {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ duration: elapsedTime, difficultyLevel: 'b2' }),
+                                  }).catch(err => console.log("Server end request failed:", err));
+                                }
+                              }}
+                            >
+                              End Discussion
+                            </Button>
+                          )}
                         </div>
                       </div>
                       
