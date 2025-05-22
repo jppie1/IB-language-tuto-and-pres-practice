@@ -257,8 +257,13 @@ export default function PreparedSpeechPage() {
         return;
       }
       
-      // Use the simplest audio constraints first
+      // Detect if we're on iPad/mobile for better compatibility
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isMobile = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent);
+      
+      // Use the simplest audio constraints, especially for mobile devices
       const constraints = { audio: true };
+      console.log(`Device type: ${isIOS ? 'iOS' : isMobile ? 'Mobile' : 'Desktop'}`);
       console.log("Requesting microphone with constraints:", JSON.stringify(constraints));
       
       let stream: MediaStream | undefined;
@@ -958,13 +963,7 @@ export default function PreparedSpeechPage() {
                     Start Discussion Phase
                   </button>
                   
-                  <Button 
-                    onClick={endDiscussion}
-                    variant="destructive"
-                  >
-                    <X className="mr-2 h-4 w-4" />
-                    End Discussion
-                  </Button>
+
                 </div>
               </div>
             )}
@@ -1456,6 +1455,17 @@ export default function PreparedSpeechPage() {
                   <li>Click <span className="font-medium">"Connection Secure"</span> then <span className="font-medium">"More Information"</span></li>
                   <li>Go to <span className="font-medium">"Permissions"</span> and update the microphone setting</li>
                   <li>Refresh this page and try again</li>
+                </ol>
+              </div>
+              
+              <div className="border rounded-md p-3 bg-blue-50">
+                <h4 className="font-medium mb-1">iPad / iPhone</h4>
+                <ol className="list-decimal list-inside space-y-1 text-sm pl-2 text-gray-700">
+                  <li>Tap the <span className="font-medium">🔒 padlock</span> or <span className="font-medium">aA</span> icon in the address bar</li>
+                  <li>Look for <span className="font-medium">"Website Settings"</span> or microphone icon</li>
+                  <li>Change microphone permission to <span className="font-medium">"Allow"</span></li>
+                  <li>If that doesn't work, go to <span className="font-medium">Settings > Safari > Camera & Microphone Access</span></li>
+                  <li>Refresh this page and try the recording again</li>
                 </ol>
               </div>
             </div>
