@@ -874,11 +874,10 @@ Keep your response under 80 words to ensure clear verbal communication.
                   Back to Discussion
                 </Button>
                 
-                {/* End Discussion Button - simple version */}
+                {/* End Discussion Link - simple text approach */}
                 {elapsedTime > 30 && (
-                  <button
+                  <span
                     onClick={() => {
-                      alert("Ending discussion now...");
                       // Add simple feedback to chat
                       const feedbackMessage = {
                         id: `feedback-${Date.now()}`,
@@ -894,10 +893,10 @@ Keep your response under 80 words to ensure clear verbal communication.
                       };
                       setMessages(prev => [...prev, feedbackMessage]);
                     }}
-                    className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm"
+                    className="text-red-600 hover:text-red-800 underline cursor-pointer text-sm font-medium"
                   >
-                    End Discussion
-                  </button>
+                    📝 End Discussion & Get Feedback
+                  </span>
                 )}
                 
                 {conversationStarted && (
