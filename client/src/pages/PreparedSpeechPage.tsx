@@ -950,17 +950,16 @@ export default function PreparedSpeechPage() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
+                  <button 
+                    onClick={() => {
+                      alert("Button clicked! This should work now.");
                       startDiscussion();
                     }}
-                    className="solid-green-button"
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center gap-2"
                   >
-                    <MessageSquare className="mr-2 h-4 w-4" />
+                    <MessageSquare className="h-4 w-4" />
                     Start Discussion Phase
-                  </Button>
+                  </button>
                   
                   <Button 
                     onClick={endDiscussion}
