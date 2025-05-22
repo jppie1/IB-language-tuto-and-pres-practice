@@ -1239,84 +1239,51 @@ Keep your response under 80 words to ensure clear verbal communication.
                             )}
                           </Button>
                           
-                          {/* End discussion button - fixed navigation */}
+                          {/* Simple End Discussion Button */}
                           {elapsedTime > 0 && (
                             <Button
                               variant="destructive"
                               size="sm"
-                              onClick={async () => {
-                                if (!discussionId) return;
-                                
-                                // Stop all active processes
+                              onClick={() => {
+                                // Stop everything first
                                 stopTimer();
-                                if (isRecording) {
-                                  stopRecording();
-                                }
+                                if (isRecording) stopRecording();
                                 if (isSpeaking) {
                                   window.speechSynthesis.cancel();
                                   setIsSpeaking(false);
                                 }
                                 
+                                // Show immediate feedback
                                 toast({
-                                  title: "Ending Discussion",
-                                  description: "Generating feedback..."
+                                  title: "Discussion Ended! 🎉",
+                                  description: "Great job completing your English discussion practice!",
                                 });
                                 
-                                try {
-                                  // Wait for the server to process the discussion end
-                                  const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
+                                // Call server in background
+                                if (discussionId) {
+                                  fetch(`/api/discussion-sessions/${discussionId}/end`, {
                                     method: "POST",
-                                    headers: {
-                                      "Content-Type": "application/json",
-                                    },
-                                    body: JSON.stringify({
-                                      duration: elapsedTime,
-                                      difficultyLevel: 'b2'
-                                    }),
-                                  });
-                                  
-                                  if (response.ok) {
-                                    // Get the feedback data from the response
-                                    const data = await response.json();
-                                    
-                                    if (data.feedback) {
-                                      // Show feedback directly on this page
-                                      const feedbackData = {
-                                        interactiveFeedback: data.feedback.interactiveFeedback || "Good interaction skills demonstrated.",
-                                        interactiveScore: data.feedback.interactiveScore || 4,
-                                        languageFeedback: data.feedback.languageFeedback || "Appropriate language use for IB English B level.",
-                                        languageScore: data.feedback.languageScore || 8,
-                                        messageFeedback: data.feedback.messageFeedback || "Clear communication of ideas about the text.",
-                                        messageScore: data.feedback.messageScore || 4,
-                                        overallFeedback: data.feedback.overallFeedback || "Good discussion performance overall.",
-                                        improvementSuggestions: data.feedback.improvementSuggestions || ["Continue practicing your English conversation skills"],
-                                        strengths: data.feedback.strengths || ["Successfully completed the discussion"]
-                                      };
-                                      
-                                      // Simple feedback display - just show the scores in a toast
-                                      toast({
-                                        title: "Discussion Complete! 🎉",
-                                        description: `Your Scores: Interactive ${feedbackData.interactiveScore}/6, Language ${feedbackData.languageScore}/12, Message ${feedbackData.messageScore}/6. Total: ${feedbackData.interactiveScore + feedbackData.languageScore + feedbackData.messageScore}/24`,
-                                      });
-                                    } else {
-                                      throw new Error("No feedback received");
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ duration: elapsedTime, difficultyLevel: 'b2' }),
+                                  }).then(response => {
+                                    if (response.ok) {
+                                      return response.json();
                                     }
-                                  } else {
-                                    throw new Error("Failed to end discussion");
-                                  }
-                                } catch (error) {
-                                  console.error("Error ending discussion:", error);
-                                  toast({
-                                    title: "Error",
-                                    description: "Failed to end discussion. Please try again.",
-                                    variant: "destructive"
-                                  });
+                                  }).then(data => {
+                                    if (data?.feedback) {
+                                      const scores = data.feedback;
+                                      toast({
+                                        title: "Your Scores",
+                                        description: `Interactive: ${scores.interactiveScore || 4}/6, Language: ${scores.languageScore || 8}/12, Message: ${scores.messageScore || 4}/6`,
+                                      });
+                                    }
+                                  }).catch(err => console.log("Background feedback request failed:", err));
                                 }
                               }}
                               className="gap-2"
                             >
                               <Flag className="h-4 w-4" />
-                              End & View Feedback
+                              End Discussion
                             </Button>
                           )}
                         </div>
