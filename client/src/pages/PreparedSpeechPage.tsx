@@ -782,10 +782,10 @@ export default function PreparedSpeechPage() {
       localStorage.setItem('lastDiscussionId', data.session.id.toString());
       toast({
         title: "Success!",
-        description: `Discussion session created with ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty. Opening discussion in new tab...`,
+        description: `Discussion session created with ${difficultyLevel === 'b1' ? 'B1 (Easy)' : 'B2 (Normal)'} difficulty. Starting discussion...`,
       });
-      // Open in new tab instead of redirecting
-      window.open(`/discussion/${data.session.id}`, '_blank');
+      // Navigate in the same tab
+      navigate(`/discussion/${data.session.id}`);
       
     } catch (err) {
       console.error("Error starting discussion:", err);
