@@ -1483,9 +1483,9 @@ export default function PreparedSpeechPage() {
                   <Info className="h-5 w-5 text-blue-500" />
                 </div>
                 <div className="ml-3">
-                  <h4 className="text-sm font-medium text-blue-800">Alternative Option</h4>
+                  <h4 className="text-sm font-medium text-blue-800">iPad Users: Manual Transcript Option</h4>
                   <p className="text-sm text-blue-700 mt-1">
-                    If you continue to have microphone issues, you can manually type your transcript in the text area after attempting the recording.
+                    <strong>If microphone still doesn't work:</strong> You can practice by speaking your speech out loud, then manually type what you said in the transcript box below. This works just as well for getting AI feedback!
                   </p>
                 </div>
               </div>
