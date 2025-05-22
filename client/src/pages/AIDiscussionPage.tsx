@@ -220,8 +220,24 @@ export default function AIDiscussionPage() {
       return;
     }
     
+    // iPad/iOS specific check
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    console.log(`Attempting speech on ${isIOS ? 'iOS' : 'other'} device`);
+    
     // Cancel any ongoing speech
     window.speechSynthesis.cancel();
+    
+    // For iOS devices, add a small delay to ensure speech synthesis is ready
+    if (isIOS) {
+      setTimeout(() => {
+        speakTextInternal(text);
+      }, 100);
+    } else {
+      speakTextInternal(text);
+    }
+  };
+  
+  const speakTextInternal = (text: string) => {
     
     // Create a new utterance
     const utterance = new SpeechSynthesisUtterance(text);
