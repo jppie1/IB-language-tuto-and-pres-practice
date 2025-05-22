@@ -385,9 +385,16 @@ export default function PreparedSpeechPage() {
               error.message.includes('denied')
             ))) {
           setShowPermissionDialog(true);
+          
+          // Special message for iPad users
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+          const description = isIOS ? 
+            "iPad detected: Please check Safari settings and allow microphone access. See the dialog for detailed steps." :
+            "Please allow microphone access in your browser to record speech.";
+            
           toast({
             title: "Microphone Permission Required",
-            description: "Please allow microphone access in your browser to record speech.",
+            description,
             variant: "destructive",
           });
         } else {
