@@ -1276,9 +1276,33 @@ Keep your response under 80 words to ensure clear verbal communication.
                                   });
                                   
                                   if (response.ok) {
-                                    // Use browser navigation instead of wouter
-                                    console.log("Navigating to feedback page:", `/discussion-feedback/${discussionId}`);
-                                    window.location.href = `/discussion-feedback/${discussionId}`;
+                                    // Get the feedback data from the response
+                                    const data = await response.json();
+                                    
+                                    if (data.feedback) {
+                                      // Show feedback directly on this page
+                                      const feedbackData = {
+                                        interactiveFeedback: data.feedback.interactiveFeedback || "Good interaction skills demonstrated.",
+                                        interactiveScore: data.feedback.interactiveScore || 4,
+                                        languageFeedback: data.feedback.languageFeedback || "Appropriate language use for IB English B level.",
+                                        languageScore: data.feedback.languageScore || 8,
+                                        messageFeedback: data.feedback.messageFeedback || "Clear communication of ideas about the text.",
+                                        messageScore: data.feedback.messageScore || 4,
+                                        overallFeedback: data.feedback.overallFeedback || "Good discussion performance overall.",
+                                        improvementSuggestions: data.feedback.improvementSuggestions || ["Continue practicing your English conversation skills"],
+                                        strengths: data.feedback.strengths || ["Successfully completed the discussion"]
+                                      };
+                                      
+                                      setDiscussionFeedback(feedbackData);
+                                      setShowFeedback(true);
+                                      
+                                      toast({
+                                        title: "Discussion Complete!",
+                                        description: "Your feedback is now displayed below."
+                                      });
+                                    } else {
+                                      throw new Error("No feedback received");
+                                    }
                                   } else {
                                     throw new Error("Failed to end discussion");
                                   }
