@@ -1250,21 +1250,34 @@ Keep your response under 80 words to ensure clear verbal communication.
                                 if (isRecording) stopRecording();
                                 if (isSpeaking) window.speechSynthesis.cancel();
                                 
-                                // Add a simple feedback message to the chat
+                                // Add simple, focused feedback message to the chat
                                 const feedbackMessage = {
                                   id: `feedback-${Date.now()}`,
                                   role: 'assistant' as const,
-                                  content: `🎉 Discussion Complete! 
+                                  content: `🎯 **Discussion Feedback**
 
-**Grammar Feedback:** Your English was generally clear and understandable. Try to use more varied sentence structures and check your verb tenses.
+**Grammar:** Check your verb tenses and subject-verb agreement. Practice using past perfect and conditional forms.
 
-**Justification Feedback:** You provided good examples from the text. Work on explaining your ideas in more detail and connecting them to broader themes.
+**Sentence Structure:** Try varying your sentence length. Use more complex sentences with clauses (because, although, when).
 
-Great job participating in this discussion practice!`,
+**Transition Signals:** Add words like "furthermore," "however," "in addition," and "on the other hand" to connect your ideas.
+
+**Try Again:** Click "Start New Discussion" below to practice with the same text and improve these areas!`,
                                   timestamp: new Date()
                                 };
                                 
                                 setMessages(prev => [...prev, feedbackMessage]);
+                                
+                                // Show a "Try Again" button
+                                setTimeout(() => {
+                                  const tryAgainMessage = {
+                                    id: `tryagain-${Date.now()}`,
+                                    role: 'assistant' as const,
+                                    content: `Ready to practice again? [Click here to start a new discussion with the same text](/ai-discussion/${discussionId}-retry)`,
+                                    timestamp: new Date()
+                                  };
+                                  setMessages(prev => [...prev, tryAgainMessage]);
+                                }, 2000);
                                 
                                 // End session on server
                                 if (discussionId) {
