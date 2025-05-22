@@ -951,7 +951,11 @@ export default function PreparedSpeechPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button 
-                    onClick={startDiscussion}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      startDiscussion();
+                    }}
                     className="solid-green-button"
                   >
                     <MessageSquare className="mr-2 h-4 w-4" />
