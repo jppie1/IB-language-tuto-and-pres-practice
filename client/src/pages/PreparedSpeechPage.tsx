@@ -1341,19 +1341,15 @@ export default function PreparedSpeechPage() {
                     ) : (
                       <div className="mb-2 text-xs text-muted-foreground flex items-center">
                         <Info className="w-3 h-3 mr-1" />
-                        {audioBlob ? 
-                          "You can edit this transcript if needed before saving." : 
-                          "You can manually type your speech transcript here if recording doesn't work."}
+                        You can edit this transcript if needed before saving.
                       </div>
                     )}
                     <Textarea
-                      placeholder={audioBlob ? 
-                        "Your speech transcript will appear here after recording..." : 
-                        "Type your speech transcript here if auto-transcription isn't working..."}
+                      placeholder="Your speech transcript will appear here after recording..."
                       className="min-h-[200px] text-sm"
                       value={transcript}
                       onChange={(e) => setTranscript(e.target.value)}
-                      disabled={hasFeedback}
+                      disabled={hasFeedback || !audioBlob}
                     />
                   </div>
                 </div>
@@ -1477,19 +1473,7 @@ export default function PreparedSpeechPage() {
               </div>
             </div>
             
-            <div className="rounded-md bg-blue-50 p-4 border border-blue-100">
-              <div className="flex">
-                <div className="flex-shrink-0">
-                  <Info className="h-5 w-5 text-blue-500" />
-                </div>
-                <div className="ml-3">
-                  <h4 className="text-sm font-medium text-blue-800">iPad Users: Manual Transcript Option</h4>
-                  <p className="text-sm text-blue-700 mt-1">
-                    <strong>If microphone still doesn't work:</strong> You can practice by speaking your speech out loud, then manually type what you said in the transcript box below. This works just as well for getting AI feedback!
-                  </p>
-                </div>
-              </div>
-            </div>
+
           </div>
           
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
