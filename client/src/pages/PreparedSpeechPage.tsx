@@ -1464,7 +1464,7 @@ export default function PreparedSpeechPage() {
                   <li>Tap the <span className="font-medium">🔒 padlock</span> or <span className="font-medium">aA</span> icon in the address bar</li>
                   <li>Look for <span className="font-medium">"Website Settings"</span> or microphone icon</li>
                   <li>Change microphone permission to <span className="font-medium">"Allow"</span></li>
-                  <li>If that doesn't work, go to <span className="font-medium">Settings > Safari > Camera & Microphone Access</span></li>
+                  <li>If that doesn't work, go to <span className="font-medium">Settings → Safari → Camera & Microphone Access</span></li>
                   <li>Refresh this page and try the recording again</li>
                 </ol>
               </div>
