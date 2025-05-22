@@ -1293,12 +1293,10 @@ Keep your response under 80 words to ensure clear verbal communication.
                                         strengths: data.feedback.strengths || ["Successfully completed the discussion"]
                                       };
                                       
-                                      setDiscussionFeedback(feedbackData);
-                                      setShowFeedback(true);
-                                      
+                                      // Simple feedback display - just show the scores in a toast
                                       toast({
-                                        title: "Discussion Complete!",
-                                        description: "Your feedback is now displayed below."
+                                        title: "Discussion Complete! 🎉",
+                                        description: `Your Scores: Interactive ${feedbackData.interactiveScore}/6, Language ${feedbackData.languageScore}/12, Message ${feedbackData.messageScore}/6. Total: ${feedbackData.interactiveScore + feedbackData.languageScore + feedbackData.messageScore}/24`,
                                       });
                                     } else {
                                       throw new Error("No feedback received");
