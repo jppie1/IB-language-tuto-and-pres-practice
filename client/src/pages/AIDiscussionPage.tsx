@@ -874,30 +874,7 @@ Keep your response under 80 words to ensure clear verbal communication.
                   Back to Discussion
                 </Button>
                 
-                {/* End Discussion Link - simple text approach */}
-                {elapsedTime > 30 && (
-                  <span
-                    onClick={() => {
-                      // Add simple feedback to chat
-                      const feedbackMessage = {
-                        id: `feedback-${Date.now()}`,
-                        role: 'assistant' as const,
-                        content: `🎯 **Discussion Complete!**
 
-**Grammar Tips:** Focus on using complete sentences and check your verb tenses.
-
-**Structure:** Try connecting your ideas with transition words like "however," "furthermore," and "in contrast."
-
-**Next Steps:** Practice speaking about this topic again to improve fluency!`,
-                        timestamp: new Date()
-                      };
-                      setMessages(prev => [...prev, feedbackMessage]);
-                    }}
-                    className="text-red-600 hover:text-red-800 underline cursor-pointer text-sm font-medium"
-                  >
-                    📝 End Discussion & Get Feedback
-                  </span>
-                )}
                 
                 {conversationStarted && (
                   <Button 
