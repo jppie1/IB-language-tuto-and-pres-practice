@@ -874,6 +874,19 @@ Keep your response under 80 words to ensure clear verbal communication.
                   Back to Discussion
                 </Button>
                 
+                {/* End Discussion Button - moved to top */}
+                {elapsedTime > 30 && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      alert("Button clicked! This works!");
+                    }}
+                  >
+                    End Discussion
+                  </Button>
+                )}
+                
                 {conversationStarted && (
                   <Button 
                     variant="destructive"
@@ -1239,59 +1252,7 @@ Keep your response under 80 words to ensure clear verbal communication.
                             )}
                           </Button>
                           
-                          {/* Simple End Discussion Button */}
-                          {elapsedTime > 30 && (
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => {
-                                // Stop everything
-                                stopTimer();
-                                if (isRecording) stopRecording();
-                                if (isSpeaking) window.speechSynthesis.cancel();
-                                
-                                // Add simple, focused feedback message to the chat
-                                const feedbackMessage = {
-                                  id: `feedback-${Date.now()}`,
-                                  role: 'assistant' as const,
-                                  content: `🎯 **Discussion Feedback**
 
-**Grammar:** Check your verb tenses and subject-verb agreement. Practice using past perfect and conditional forms.
-
-**Sentence Structure:** Try varying your sentence length. Use more complex sentences with clauses (because, although, when).
-
-**Transition Signals:** Add words like "furthermore," "however," "in addition," and "on the other hand" to connect your ideas.
-
-**Try Again:** Click "Start New Discussion" below to practice with the same text and improve these areas!`,
-                                  timestamp: new Date()
-                                };
-                                
-                                setMessages(prev => [...prev, feedbackMessage]);
-                                
-                                // Show a "Try Again" button
-                                setTimeout(() => {
-                                  const tryAgainMessage = {
-                                    id: `tryagain-${Date.now()}`,
-                                    role: 'assistant' as const,
-                                    content: `Ready to practice again? [Click here to start a new discussion with the same text](/ai-discussion/${discussionId}-retry)`,
-                                    timestamp: new Date()
-                                  };
-                                  setMessages(prev => [...prev, tryAgainMessage]);
-                                }, 2000);
-                                
-                                // End session on server
-                                if (discussionId) {
-                                  fetch(`/api/discussion-sessions/${discussionId}/end`, {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ duration: elapsedTime, difficultyLevel: 'b2' }),
-                                  }).catch(err => console.log("Server end request failed:", err));
-                                }
-                              }}
-                            >
-                              End Discussion
-                            </Button>
-                          )}
                         </div>
                       </div>
                       
