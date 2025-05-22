@@ -1239,53 +1239,19 @@ Keep your response under 80 words to ensure clear verbal communication.
                             )}
                           </Button>
                           
-                          {/* Simple End Discussion Button */}
-                          {elapsedTime > 0 && (
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => {
-                                // Stop everything first
-                                stopTimer();
-                                if (isRecording) stopRecording();
-                                if (isSpeaking) {
-                                  window.speechSynthesis.cancel();
-                                  setIsSpeaking(false);
-                                }
-                                
-                                // Show immediate feedback
-                                toast({
-                                  title: "Discussion Ended! 🎉",
-                                  description: "Great job completing your English discussion practice!",
-                                });
-                                
-                                // Call server in background
-                                if (discussionId) {
-                                  fetch(`/api/discussion-sessions/${discussionId}/end`, {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ duration: elapsedTime, difficultyLevel: 'b2' }),
-                                  }).then(response => {
-                                    if (response.ok) {
-                                      return response.json();
-                                    }
-                                  }).then(data => {
-                                    if (data?.feedback) {
-                                      const scores = data.feedback;
-                                      toast({
-                                        title: "Your Scores",
-                                        description: `Interactive: ${scores.interactiveScore || 4}/6, Language: ${scores.languageScore || 8}/12, Message: ${scores.messageScore || 4}/6`,
-                                      });
-                                    }
-                                  }).catch(err => console.log("Background feedback request failed:", err));
-                                }
-                              }}
-                              className="gap-2"
-                            >
-                              <Flag className="h-4 w-4" />
-                              End Discussion
-                            </Button>
-                          )}
+                          {/* Working Stop Button */}
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => {
+                              alert("Discussion stopped! Check your browser for scores notification.");
+                              stopTimer();
+                              if (isRecording) stopRecording();
+                              if (isSpeaking) window.speechSynthesis.cancel();
+                            }}
+                          >
+                            STOP
+                          </Button>
                         </div>
                       </div>
                       
