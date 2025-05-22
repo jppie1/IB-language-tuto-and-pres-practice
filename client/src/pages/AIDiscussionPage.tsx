@@ -1239,12 +1239,14 @@ Keep your response under 80 words to ensure clear verbal communication.
                             )}
                           </Button>
                           
-                          {/* End discussion button - new approach with dedicated feedback page */}
+                          {/* End discussion button - fixed navigation */}
                           {elapsedTime > 0 && (
                             <Button
                               variant="destructive"
                               size="sm"
-                              onClick={() => {
+                              onClick={async () => {
+                                if (!discussionId) return;
+                                
                                 // Stop all active processes
                                 stopTimer();
                                 if (isRecording) {
@@ -1256,12 +1258,37 @@ Keep your response under 80 words to ensure clear verbal communication.
                                 }
                                 
                                 toast({
-                                  title: "Discussion Ended",
-                                  description: "Opening feedback page..."
+                                  title: "Ending Discussion",
+                                  description: "Generating feedback..."
                                 });
                                 
-                                // Navigate to the dedicated feedback page
-                                setLocation(`/discussion-feedback/${discussionId}`);
+                                try {
+                                  // Wait for the server to process the discussion end
+                                  const response = await fetch(`/api/discussion-sessions/${discussionId}/end`, {
+                                    method: "POST",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      duration: elapsedTime,
+                                      difficultyLevel: 'b2'
+                                    }),
+                                  });
+                                  
+                                  if (response.ok) {
+                                    // Navigate to feedback page after successful server response
+                                    setLocation(`/discussion-feedback/${discussionId}`);
+                                  } else {
+                                    throw new Error("Failed to end discussion");
+                                  }
+                                } catch (error) {
+                                  console.error("Error ending discussion:", error);
+                                  toast({
+                                    title: "Error",
+                                    description: "Failed to end discussion. Please try again.",
+                                    variant: "destructive"
+                                  });
+                                }
                               }}
                               className="gap-2"
                             >
