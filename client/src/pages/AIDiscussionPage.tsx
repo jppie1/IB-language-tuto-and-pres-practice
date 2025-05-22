@@ -250,10 +250,16 @@ export default function AIDiscussionPage() {
       }
     }
     
-    // Set speech properties
-    utterance.rate = 0.95; // Slightly slower for clarity
+    // Set speech properties - more conservative for iOS
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    utterance.rate = isIOS ? 0.8 : 0.95; // Slower on iOS for better reliability
     utterance.pitch = 1;
     utterance.volume = 1;
+    
+    // iOS requires more explicit error handling
+    if (isIOS) {
+      console.log("Configuring speech for iOS device");
+    }
     
     // Event handlers
     utterance.onstart = () => {
