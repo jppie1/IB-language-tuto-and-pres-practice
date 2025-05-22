@@ -1276,8 +1276,9 @@ Keep your response under 80 words to ensure clear verbal communication.
                                   });
                                   
                                   if (response.ok) {
-                                    // Navigate to feedback page after successful server response
-                                    setLocation(`/discussion-feedback/${discussionId}`);
+                                    // Use browser navigation instead of wouter
+                                    console.log("Navigating to feedback page:", `/discussion-feedback/${discussionId}`);
+                                    window.location.href = `/discussion-feedback/${discussionId}`;
                                   } else {
                                     throw new Error("Failed to end discussion");
                                   }
