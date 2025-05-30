@@ -68,7 +68,7 @@ export const customTopics = pgTable("custom_topics", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  userId: integer("user_id").references(() => users.id).notNull(),
+  createdBy: integer("created_by").references(() => users.id),
   questions: jsonb("questions").$type<string[]>(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -77,7 +77,7 @@ export const customTopics = pgTable("custom_topics", {
 export const insertCustomTopicSchema = createInsertSchema(customTopics).pick({
   name: true,
   description: true,
-  userId: true,
+  createdBy: true,
   questions: true,
 });
 

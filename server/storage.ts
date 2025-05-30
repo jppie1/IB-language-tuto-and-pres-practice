@@ -35,7 +35,7 @@ export interface IStorage {
   // Custom Topics methods
   createCustomTopic(topic: InsertCustomTopic): Promise<CustomTopic>;
   getCustomTopic(id: number): Promise<CustomTopic | undefined>;
-  getCustomTopicsByUserId(userId: number): Promise<CustomTopic[]>;
+  getAllCustomTopics(): Promise<CustomTopic[]>;
   updateCustomTopic(id: number, data: Partial<CustomTopic>): Promise<CustomTopic | undefined>;
   deleteCustomTopic(id: number): Promise<boolean>;
   
@@ -213,7 +213,7 @@ export class DatabaseStorage implements IStorage {
     // Create an object that only includes fields from the customTopics schema
     const topicData = {
       name: insertTopic.name,
-      userId: insertTopic.userId,
+      createdBy: insertTopic.createdBy,
       description: insertTopic.description || null,
       // Use spread operator to create a proper string array
       questions: Array.isArray(insertTopic.questions) ? 
@@ -235,11 +235,10 @@ export class DatabaseStorage implements IStorage {
     return topic;
   }
 
-  async getCustomTopicsByUserId(userId: number): Promise<CustomTopic[]> {
+  async getAllCustomTopics(): Promise<CustomTopic[]> {
     return await db
       .select()
       .from(customTopics)
-      .where(eq(customTopics.userId, userId))
       .orderBy(asc(customTopics.createdAt));
   }
 

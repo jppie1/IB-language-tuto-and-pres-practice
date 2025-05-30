@@ -748,8 +748,7 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(401).json({ error: "Not authenticated" });
       }
       
-      const userId = req.user!.id;
-      const topics = await storage.getCustomTopicsByUserId(userId);
+      const topics = await storage.getAllCustomTopics();
       
       return res.status(200).json({ topics });
     } catch (error) {
@@ -773,11 +772,6 @@ Keep your response focused and concise (around 100-150 words).
       
       if (!topic) {
         return res.status(404).json({ error: "Topic not found" });
-      }
-      
-      // Check if the topic belongs to the user
-      if (topic.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Unauthorized access to topic" });
       }
       
       return res.status(200).json({ topic });
@@ -812,7 +806,7 @@ Keep your response focused and concise (around 100-150 words).
       
       const topic = await storage.createCustomTopic({
         name,
-        userId,
+        createdBy: userId,
         description: description || null,
         questions: validatedQuestions
       });
@@ -841,10 +835,7 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(404).json({ error: "Topic not found" });
       }
       
-      // Check if the topic belongs to the user
-      if (topic.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Unauthorized access to topic" });
-      }
+      // Topics are now shared among all users - no ownership check needed
       
       const { name, description, questions } = req.body;
       
@@ -892,10 +883,7 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(404).json({ error: "Topic not found" });
       }
       
-      // Check if the topic belongs to the user
-      if (topic.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Unauthorized access to topic" });
-      }
+      // Topics are now shared among all users - no ownership check needed
       
       const success = await storage.deleteCustomTopic(topicId);
       
