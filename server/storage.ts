@@ -797,7 +797,7 @@ class MemStorage implements IStorage {
     const id = this.currentTopicId++;
     const topic: CustomTopic = {
       name: insertTopic.name,
-      userId: insertTopic.userId,
+      createdBy: insertTopic.createdBy,
       id,
       description: insertTopic.description || null,
       questions: Array.isArray(insertTopic.questions) ? 
@@ -813,9 +813,8 @@ class MemStorage implements IStorage {
     return this.customTopics.get(id);
   }
 
-  async getCustomTopicsByUserId(userId: number): Promise<CustomTopic[]> {
+  async getAllCustomTopics(): Promise<CustomTopic[]> {
     return Array.from(this.customTopics.values())
-      .filter(topic => topic.userId === userId)
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   }
 
