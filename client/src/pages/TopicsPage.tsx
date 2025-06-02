@@ -34,7 +34,7 @@ interface CustomTopic {
   name: string;
   description: string | null;
   questions: string[] | null;
-  userId: number;
+  createdBy: number | null;
   createdAt: string;
   updatedAt: string;
 }
