@@ -235,19 +235,20 @@ export default function TopicsPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Custom Topics</h1>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button 
-                className="flex items-center gap-2" 
-                onClick={() => {
-                  resetForm();
-                  setIsCreateDialogOpen(true);
-                }}
-              >
-                <PlusCircle className="h-4 w-4" />
-                Create Topic
-              </Button>
-            </DialogTrigger>
+          {user?.isAdmin && (
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button 
+                  className="flex items-center gap-2" 
+                  onClick={() => {
+                    resetForm();
+                    setIsCreateDialogOpen(true);
+                  }}
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Create Topic
+                </Button>
+              </DialogTrigger>
             <DialogContent className="sm:max-w-[550px]">
               <form onSubmit={handleCreateSubmit}>
                 <DialogHeader>
@@ -317,6 +318,7 @@ export default function TopicsPage() {
               </form>
             </DialogContent>
           </Dialog>
+          )}
         </div>
 
         <div className="grid gap-6">
@@ -333,14 +335,20 @@ export default function TopicsPage() {
           ) : topics.length === 0 ? (
             <Card>
               <CardContent className="pt-6 text-center">
-                <p className="mb-4">You haven't created any custom topics yet.</p>
-                <Button
-                  onClick={() => setIsCreateDialogOpen(true)}
-                  className="flex mx-auto items-center gap-2"
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  Create Your First Topic
-                </Button>
+                {user?.isAdmin ? (
+                  <>
+                    <p className="mb-4">No custom topics have been created yet.</p>
+                    <Button
+                      onClick={() => setIsCreateDialogOpen(true)}
+                      className="flex mx-auto items-center gap-2"
+                    >
+                      <PlusCircle className="h-4 w-4" />
+                      Create Your First Topic
+                    </Button>
+                  </>
+                ) : (
+                  <p className="mb-4">No custom topics are available yet. Your teacher will create discussion topics for the class.</p>
+                )}
               </CardContent>
             </Card>
           ) : (

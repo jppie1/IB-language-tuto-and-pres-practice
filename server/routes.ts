@@ -787,6 +787,10 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(401).json({ error: "Not authenticated" });
       }
       
+      if (!req.user!.isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+      
       const userId = req.user!.id;
       const { name, description, questions } = req.body;
       
