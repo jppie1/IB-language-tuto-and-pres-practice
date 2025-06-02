@@ -58,13 +58,22 @@ export default function TopicsPage() {
   });
   const [currentTopicId, setCurrentTopicId] = useState<number | null>(null);
 
-  // Fetch topics
+  // Fetch topics (shared across all users)
   const {
     data: topicsData,
     isLoading: isTopicsLoading,
     error: topicsError,
   } = useQuery<{ topics: CustomTopic[] }>({
-    queryKey: ["/api/custom-topics"],
+    queryKey: ["shared-custom-topics"],
+    queryFn: async () => {
+      const response = await fetch("/api/custom-topics", {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch topics');
+      }
+      return response.json();
+    },
     enabled: !!user,
   });
 
