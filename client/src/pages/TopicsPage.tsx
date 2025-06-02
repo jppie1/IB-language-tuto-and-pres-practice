@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,6 +78,13 @@ export default function TopicsPage() {
   });
 
   const topics = topicsData?.topics || [];
+  
+  // Force refresh topics on component mount
+  React.useEffect(() => {
+    if (user) {
+      queryClient.invalidateQueries({ queryKey: ["shared-custom-topics"] });
+    }
+  }, [user, queryClient]);
 
 
 
