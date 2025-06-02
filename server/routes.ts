@@ -750,7 +750,7 @@ Keep your response focused and concise (around 100-150 words).
       
       const topics = await storage.getAllCustomTopics();
       
-      return res.status(200).json({ topics });
+      return res.status(200).json(topics);
     } catch (error) {
       console.error("Failed to fetch custom topics:", error);
       return res.status(500).json({ error: "Failed to fetch custom topics" });
