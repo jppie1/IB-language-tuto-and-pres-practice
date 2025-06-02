@@ -68,6 +68,11 @@ export default function TopicsPage() {
     enabled: !!user,
   });
 
+  // Debug: Log the topics data
+  console.log("Topics data:", topicsData);
+  console.log("Topics array:", topicsData?.topics);
+  console.log("Topics length:", topicsData?.topics?.length);
+
   // Create a new topic
   const createTopicMutation = useMutation({
     mutationFn: async (data: TopicFormData) => {
