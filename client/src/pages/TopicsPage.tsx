@@ -63,21 +63,19 @@ export default function TopicsPage() {
     data: topicsData,
     isLoading: isTopicsLoading,
     error: topicsError,
+    refetch: refetchTopics,
   } = useQuery({
     queryKey: ["/api/custom-topics"],
     enabled: !!user,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
+    retry: 3,
+    refetchOnWindowFocus: true,
   });
 
   const topics = topicsData?.topics || [];
-  
-  // Force refresh topics on component mount
-  React.useEffect(() => {
-    if (user) {
-      queryClient.invalidateQueries({ queryKey: ["/api/custom-topics"] });
-    }
-  }, [user, queryClient]);
+
+  // Debug logging
+  console.log("Topics data:", topicsData);
+  console.log("Number of topics:", topics.length);
 
 
 
