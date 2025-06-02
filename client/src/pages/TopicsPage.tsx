@@ -233,8 +233,16 @@ export default function TopicsPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Custom Topics</h1>
-          {user?.isAdmin && (
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => refetchTopics()}
+              disabled={isTopicsLoading}
+            >
+              {isTopicsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+            </Button>
+            {user?.isAdmin && (
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button 
                   className="flex items-center gap-2" 
