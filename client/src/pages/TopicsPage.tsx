@@ -63,18 +63,11 @@ export default function TopicsPage() {
     data: topicsData,
     isLoading: isTopicsLoading,
     error: topicsError,
-  } = useQuery<{ topics: CustomTopic[] }>({
-    queryKey: ["shared-custom-topics"],
-    queryFn: async () => {
-      const response = await fetch("/api/custom-topics", {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch topics');
-      }
-      return response.json();
-    },
+  } = useQuery({
+    queryKey: ["/api/custom-topics"],
     enabled: !!user,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const topics = topicsData?.topics || [];
@@ -82,7 +75,7 @@ export default function TopicsPage() {
   // Force refresh topics on component mount
   React.useEffect(() => {
     if (user) {
-      queryClient.invalidateQueries({ queryKey: ["shared-custom-topics"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/custom-topics"] });
     }
   }, [user, queryClient]);
 
