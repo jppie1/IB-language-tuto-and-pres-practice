@@ -63,10 +63,12 @@ export default function TopicsPage() {
     data: topicsData,
     isLoading: isTopicsLoading,
     error: topicsError,
-  } = useQuery({
+  } = useQuery<{ topics: CustomTopic[] }>({
     queryKey: ["/api/custom-topics"],
     enabled: !!user,
   });
+
+  const topics = topicsData?.topics || [];
 
 
 
@@ -319,7 +321,7 @@ export default function TopicsPage() {
                 <p>Failed to load topics. Please try again later.</p>
               </CardContent>
             </Card>
-          ) : topicsData?.topics?.length === 0 ? (
+          ) : topics.length === 0 ? (
             <Card>
               <CardContent className="pt-6 text-center">
                 <p className="mb-4">You haven't created any custom topics yet.</p>
@@ -352,7 +354,7 @@ export default function TopicsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topicsData?.topics?.map((topic: CustomTopic) => (
+                    {topics.map((topic: CustomTopic) => (
                       <TableRow key={topic.id}>
                         <TableCell className="font-medium">{topic.name}</TableCell>
                         <TableCell>{topic.description || "-"}</TableCell>
