@@ -72,6 +72,8 @@ export default function TopicsPage() {
   console.log("Topics data:", topicsData);
   console.log("Topics array:", topicsData?.topics);
   console.log("Topics length:", topicsData?.topics?.length);
+  console.log("Length check result:", topicsData?.topics?.length === 0);
+  console.log("Should show no topics:", !topicsData?.topics || topicsData?.topics?.length === 0);
 
   // Create a new topic
   const createTopicMutation = useMutation({
