@@ -20,11 +20,18 @@ setupAuth(app);
 // Get all custom topics - public access for students
 app.get("/api/custom-topics", async (req, res) => {
   try {
+    // Check if database is available
+    if (!process.env.DATABASE_URL) {
+      console.log("[API] No DATABASE_URL - using default topics");
+      throw new Error("Database not configured");
+    }
+    
     const topics = await storage.getAllCustomTopics();
     console.log(`[API] Returning ${topics.length} topics from database`);
     res.json(topics);
   } catch (error) {
     console.error("Error fetching custom topics:", error);
+    console.log("[API] Falling back to default topics");
     // Fallback to default topics if database fails
     const defaultTopics = [
       {

@@ -133,6 +133,26 @@ export const endSessionSchema = z.object({
 
 export type EndSession = z.infer<typeof endSessionSchema>;
 
+// Custom topics for conversation practice
+export const customTopics = pgTable("custom_topics", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  questions: jsonb("questions").$type<string[]>().notNull(),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertCustomTopicSchema = createInsertSchema(customTopics).pick({
+  name: true,
+  description: true,
+  questions: true,
+  createdBy: true,
+});
+
+export type InsertCustomTopic = z.infer<typeof insertCustomTopicSchema>;
+export type CustomTopic = typeof customTopics.$inferSelect;
+
 // Literary extracts for prepared speech mode
 export const literaryExtracts = pgTable("literary_extracts", {
   id: serial("id").primaryKey(),
