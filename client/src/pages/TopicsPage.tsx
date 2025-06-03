@@ -52,7 +52,7 @@ export default function TopicsPage() {
     questions: "",
   });
 
-  // Use React Query for topics
+  // Use React Query for topics with debugging
   const {
     data: topics = [],
     isLoading: isTopicsLoading,
@@ -65,6 +65,12 @@ export default function TopicsPage() {
     gcTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
+    onSuccess: (data) => {
+      console.log(`[Frontend] Received ${data?.length || 0} topics:`, data?.map(t => t.id));
+    },
+    onError: (error) => {
+      console.error("[Frontend] Topics query error:", error);
+    }
   });
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
 
