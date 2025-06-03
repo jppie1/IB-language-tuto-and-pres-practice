@@ -62,8 +62,15 @@ export default function TopicsPage() {
     setTopicsError(null);
     
     try {
-      const response = await fetch('/api/custom-topics', {
-        credentials: 'include'
+      // Add cache-busting parameter and headers
+      const cacheBuster = Date.now();
+      const response = await fetch(`/api/custom-topics?_t=${cacheBuster}`, {
+        credentials: 'include',
+        cache: 'no-cache',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
       });
       
       if (!response.ok) {
@@ -71,7 +78,7 @@ export default function TopicsPage() {
       }
       
       const data = await response.json();
-      console.log('Manual fetch result:', data);
+      console.log('Manual fetch result:', data, 'Length:', data.length);
       setTopicsData(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch topics:', error);
@@ -82,12 +89,22 @@ export default function TopicsPage() {
     }
   };
 
-  // Fetch topics when user is authenticated
+  // Fetch topics when user is authenticated or when component mounts
+  useEffect(() => {
+    if (!authLoading && user) {
+      // Add a small delay to ensure authentication is fully settled
+      setTimeout(() => {
+        refetchTopics();
+      }, 100);
+    }
+  }, [authLoading, user]);
+
+  // Also fetch when component mounts (for navigation scenarios)
   useEffect(() => {
     if (!authLoading && user) {
       refetchTopics();
     }
-  }, [authLoading, user]);
+  }, []); // Empty dependency array for mount-only effect
 
   const topics = topicsData;
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
