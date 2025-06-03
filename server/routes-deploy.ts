@@ -1,6 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { openaiService } from "./openai";
+import { storage } from "./storage";
+import { insertCustomTopicSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Topics endpoint - NO AUTH, NO DEPENDENCIES
