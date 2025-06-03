@@ -160,15 +160,24 @@ export default function SimpleConversation2Page() {
     }
   }, []);
   
-  // Load saved custom topics from localStorage
-  const loadSavedCustomTopics = () => {
+  // Load custom topics from API
+  const loadSavedCustomTopics = async () => {
     try {
-      const savedTopics = localStorage.getItem('savedCustomTopics');
-      if (savedTopics) {
-        setSavedCustomTopics(JSON.parse(savedTopics));
+      const response = await fetch('/api/custom-topics');
+      if (response.ok) {
+        const topics = await response.json();
+        // Convert API format to local format
+        const convertedTopics = topics.map((topic: any) => ({
+          id: topic.id.toString(),
+          name: topic.name,
+          instructions: topic.description,
+          questions: topic.questions.join('\n'),
+          createdAt: new Date().toISOString()
+        }));
+        setSavedCustomTopics(convertedTopics);
       }
     } catch (error) {
-      console.error('Error loading saved custom topics:', error);
+      console.error('Error loading custom topics from API:', error);
     }
   };
   
