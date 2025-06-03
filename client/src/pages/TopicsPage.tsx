@@ -61,9 +61,6 @@ export default function TopicsPage() {
   } = useQuery<CustomTopic[]>({
     queryKey: ["/api/custom-topics"],
     enabled: !!user && !authLoading,
-    staleTime: 30000, // Cache for 30 seconds
-    refetchOnMount: true,
-    refetchOnWindowFocus: false,
   });
   
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
