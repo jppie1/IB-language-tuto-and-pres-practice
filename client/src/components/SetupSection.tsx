@@ -58,10 +58,13 @@ export default function SetupSection({
   const { user } = useAuth();
   
   // Fetch custom topics
-  const { data: customTopics, isLoading: isLoadingCustomTopics } = useQuery<{ topics: CustomTopic[] }>({
+  const { data: customTopicsArray, isLoading: isLoadingCustomTopics } = useQuery<CustomTopic[]>({
     queryKey: ['/api/custom-topics'],
     enabled: !!user,
   });
+  
+  // Transform to expected format for compatibility
+  const customTopics = customTopicsArray ? { topics: customTopicsArray } : undefined;
   
   // Debug environment API key state
   useEffect(() => {
