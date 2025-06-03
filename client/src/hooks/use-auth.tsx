@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 interface User {
   id: number;
   username: string;
+  isAdmin: boolean;
 }
 
 // Login and register types
