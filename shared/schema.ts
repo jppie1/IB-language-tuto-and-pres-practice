@@ -64,26 +64,23 @@ export const insertMessageSchema = createInsertSchema(messages).pick({
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
 
-// Custom topics and questions for conversation practice
-export const customTopics = pgTable("custom_topics", {
+// Simple topics table for conversation practice
+export const practiceTopics = pgTable("practice_topics", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
+  title: text("title").notNull(),
   description: text("description"),
-  createdBy: integer("created_by").references(() => users.id),
-  questions: jsonb("questions").$type<string[]>(),
+  questions: text("questions").array().notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const insertCustomTopicSchema = createInsertSchema(customTopics).pick({
-  name: true,
+export const insertPracticeTopicSchema = createInsertSchema(practiceTopics).pick({
+  title: true,
   description: true,
-  createdBy: true,
   questions: true,
 });
 
-export type InsertCustomTopic = z.infer<typeof insertCustomTopicSchema>;
-export type CustomTopic = typeof customTopics.$inferSelect;
+export type InsertPracticeTopic = z.infer<typeof insertPracticeTopicSchema>;
+export type PracticeTopic = typeof practiceTopics.$inferSelect;
 
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
