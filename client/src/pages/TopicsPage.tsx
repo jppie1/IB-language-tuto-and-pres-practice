@@ -50,26 +50,47 @@ export default function TopicsPage() {
     questions: "",
   });
 
-  const {
-    data: topicsData,
-    isLoading: isTopicsLoading,
-    error: topicsError,
-    refetch: refetchTopics,
-  } = useQuery({
-    queryKey: ["/api/custom-topics"],
-    enabled: !authLoading && !!user, // Only fetch when user is authenticated
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: 1,
-  });
+  const [topicsData, setTopicsData] = useState<any[]>([]);
+  const [isTopicsLoading, setIsTopicsLoading] = useState(false);
+  const [topicsError, setTopicsError] = useState<Error | null>(null);
 
-  // Debug: Log the raw data to see what we're actually receiving
-  console.log('Raw topics data:', topicsData, 'Auth loading:', authLoading, 'User:', !!user);
-  
-  // Only process topics if we have authenticated data
-  const topics = Array.isArray(topicsData) ? topicsData : [];
-  
-  // Don't show topics if we're still in auth flow or have no data yet
-  const shouldShowTopics = !authLoading && user && topicsData !== null;
+  // Manual fetch function
+  const refetchTopics = async () => {
+    if (!user) return;
+    
+    setIsTopicsLoading(true);
+    setTopicsError(null);
+    
+    try {
+      const response = await fetch('/api/custom-topics', {
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('Manual fetch result:', data);
+      setTopicsData(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Failed to fetch topics:', error);
+      setTopicsError(error as Error);
+      setTopicsData([]);
+    } finally {
+      setIsTopicsLoading(false);
+    }
+  };
+
+  // Fetch topics when user is authenticated
+  useEffect(() => {
+    if (!authLoading && user) {
+      refetchTopics();
+    }
+  }, [authLoading, user]);
+
+  const topics = topicsData;
+  const shouldShowTopics = !authLoading && user && !isTopicsLoading;
 
   const createTopicMutation = useMutation({
     mutationFn: async (data: Omit<TopicFormData, "id">) => {
