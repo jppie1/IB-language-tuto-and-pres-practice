@@ -60,7 +60,7 @@ export default function SetupSection({
   // Fetch custom topics with forced refetch
   const { data: customTopicsArray, isLoading: isLoadingCustomTopics } = useQuery<CustomTopic[]>({
     queryKey: ["/api/custom-topics"],
-    enabled: !!user,
+    enabled: true,
     refetchOnMount: "always",
     staleTime: 0,
     gcTime: 0,
