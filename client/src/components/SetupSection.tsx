@@ -55,12 +55,16 @@ export default function SetupSection({
   const { user } = useAuth();
   
   // Fetch custom topics with forced refetch - NO AUTH REQUIRED
-  const { data: customTopicsArray, isLoading: isLoadingCustomTopics } = useQuery<CustomTopic[]>({
+  const { data: customTopicsArray, isLoading: isLoadingCustomTopics, error: topicsError } = useQuery<CustomTopic[]>({
     queryKey: ["/api/custom-topics"],
     queryFn: async () => {
+      console.log("Fetching custom topics...");
       const res = await fetch("/api/custom-topics");
+      console.log("API Response status:", res.status);
       if (!res.ok) throw new Error("Failed to fetch topics");
-      return res.json();
+      const data = await res.json();
+      console.log("API Response data:", data);
+      return data;
     },
     enabled: true,
     refetchOnMount: "always",
@@ -71,15 +75,14 @@ export default function SetupSection({
   // Transform to expected format for compatibility
   const customTopics = customTopicsArray ? { topics: customTopicsArray } : undefined;
   
-  // Debug logging
-  console.log('SetupSection Debug:', {
-    customTopicsArray,
-    customTopics,
-    topicsLength: customTopicsArray?.length,
-    isLoadingCustomTopics,
-    topicSelectionMethod,
-    user: !!user
-  });
+  // Debug logging - show in alert for visibility
+  useEffect(() => {
+    if (customTopicsArray) {
+      alert(`Found ${customTopicsArray.length} topics: ${customTopicsArray.map(t => t.name).join(', ')}`);
+    } else if (topicsError) {
+      alert(`Error loading topics: ${topicsError.message}`);
+    }
+  }, [customTopicsArray, topicsError]);
   
   // Debug environment API key state
   useEffect(() => {
