@@ -4,9 +4,7 @@ import { openaiService } from "./openai";
 import { setupAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  setupAuth(app);
-
-  // Simple topics endpoint that always works
+  // Simple topics endpoint that always works - NO AUTH REQUIRED
   app.get("/api/custom-topics", async (req: Request, res: Response) => {
     try {
       const topics = [
@@ -74,6 +72,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ error: "Failed to fetch topics" });
     }
   });
+
+  setupAuth(app);
 
   // API key validation
   app.get("/api/check-api-key", async (_req: Request, res: Response) => {
