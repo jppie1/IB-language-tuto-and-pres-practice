@@ -215,7 +215,7 @@ export default function SetupSection({
                   variant={topicSelectionMethod === "custom" ? "default" : "outline"}
                   className={topicSelectionMethod === "custom" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
                   onClick={() => handleTopicMethodSelection("custom")}
-                  disabled={isLoadingCustomTopics || (customTopics?.topics?.length === 0)}
+                  disabled={isLoadingCustomTopics || (customTopicsArray?.length === 0)}
                 >
                   My Custom Topics
                 </Button>
@@ -236,13 +236,13 @@ export default function SetupSection({
                     </Link>
                   </>
                 )}
-                {user && customTopics?.topics?.length === 0 && (
+                {user && customTopicsArray?.length === 0 && (
                   <div className="absolute top-full left-0 mt-1 bg-black bg-opacity-80 text-white text-xs p-2 rounded z-10 whitespace-nowrap">
                     No topics available. Create one first.
                   </div>
                 )}
               </div>
-              {user && !isLoadingCustomTopics && customTopics?.topics?.length === 0 && (
+              {user && !isLoadingCustomTopics && customTopicsArray?.length === 0 && (
                 <Link href="/topics">
                   <Button
                     type="button"
