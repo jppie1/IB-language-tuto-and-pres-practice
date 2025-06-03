@@ -57,9 +57,9 @@ export default function TopicsPage() {
     refetch: refetchTopics,
   } = useQuery({
     queryKey: ["/api/custom-topics"],
-    enabled: !authLoading,
-    staleTime: 0, // Always fetch fresh data
-    cacheTime: 0, // Don't cache results
+    enabled: !authLoading && !!user, // Only fetch when user is authenticated
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    retry: 1,
   });
 
   // Debug: Log the raw data to see what we're actually receiving
