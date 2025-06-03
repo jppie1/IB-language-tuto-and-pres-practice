@@ -18,7 +18,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { Loader2, PlusCircle, Edit, Trash2 } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
+
 import { Link } from "wouter";
 
 interface CustomTopic {
@@ -63,6 +63,8 @@ export default function TopicsPage() {
     enabled: !!user && !authLoading,
     staleTime: 0,
     gcTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
 
@@ -192,7 +194,6 @@ export default function TopicsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Custom Topics</h1>

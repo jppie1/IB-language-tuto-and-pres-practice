@@ -749,6 +749,7 @@ Keep your response focused and concise (around 100-150 words).
       }
       
       const topics = await storage.getAllCustomTopics();
+      console.log(`[API] Returning ${topics.length} topics for user ${req.user?.id}`);
       
       return res.status(200).json(topics);
     } catch (error) {
