@@ -67,6 +67,10 @@ export default function TopicsPage() {
     refetchOnWindowFocus: true,
 
   });
+  
+  // Direct logging at render time
+  console.log(`[TopicsPage Render] Topics count: ${topics.length}, IDs: [${topics.map(t => t.id).join(', ')}]`);
+  
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
 
   const createTopicMutation = useMutation({
