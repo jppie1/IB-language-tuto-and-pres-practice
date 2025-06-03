@@ -362,17 +362,12 @@ export default function TopicsPage() {
             </Card>
           ) : (
             <>
-              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded">
-                <p>Debug: Found {topics.length} topics in data</p>
-                <p>Topic IDs: {topics.map(t => t.id).join(', ')}</p>
-              </div>
+
               {topics.map((topic: CustomTopic, index: number) => (
                 <Card key={topic.id} className="p-6 mb-4">
                   <div className="flex justify-between items-start mb-4">
                     <div>
-                      <h3 className="text-xl font-semibold mb-2">
-                        #{index + 1}: {topic.name}
-                      </h3>
+                      <h3 className="text-xl font-semibold mb-2">{topic.name}</h3>
                       <p className="text-muted-foreground mb-4">{topic.description}</p>
                     </div>
                     {isAdmin && (
