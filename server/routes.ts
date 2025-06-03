@@ -744,12 +744,9 @@ Keep your response focused and concise (around 100-150 words).
   // Custom topics endpoints
   app.get("/api/custom-topics", async (req: Request, res: Response) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-      
       const topics = await storage.getAllCustomTopics();
-      console.log(`[API] Returning ${topics.length} topics for user ${req.user?.id}`);
+      const userId = req.user?.id || 'anonymous';
+      console.log(`[API] Returning ${topics.length} topics for user ${userId}`);
       
       return res.status(200).json(topics);
     } catch (error) {
