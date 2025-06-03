@@ -57,6 +57,13 @@ export default function SetupSection({
   // Get the authenticated user
   const { user } = useAuth();
   
+  // Clear cache on component mount to ensure fresh data
+  useEffect(() => {
+    if (user) {
+      queryClient.removeQueries({ queryKey: ["/api/custom-topics"] });
+    }
+  }, [user]);
+  
   // Fetch custom topics
   const { data: customTopicsArray, isLoading: isLoadingCustomTopics } = useQuery<CustomTopic[]>({
     queryKey: ["/api/custom-topics"],

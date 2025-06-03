@@ -50,6 +50,7 @@ export const queryClient = new QueryClient({
       staleTime: 0,
       gcTime: 0,
       retry: false,
+      refetchOnMount: true,
     },
     mutations: {
       retry: false,

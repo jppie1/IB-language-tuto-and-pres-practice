@@ -41,6 +41,11 @@ interface TopicFormData {
 export default function TopicsPage() {
   const { user, isLoading: authLoading } = useAuth();
   
+  // Clear cache on component mount to ensure fresh data
+  useEffect(() => {
+    queryClient.removeQueries({ queryKey: ["/api/custom-topics"] });
+  }, []);
+  
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
