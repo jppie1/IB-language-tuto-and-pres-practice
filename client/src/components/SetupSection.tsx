@@ -146,7 +146,7 @@ export default function SetupSection({
       }
     } else if (topicSelectionMethod === "custom" && selectedCustomTopicId) {
       // If a custom topic is selected, find the topic data
-      const customTopic = customTopics?.topics?.find(t => t.id === selectedCustomTopicId);
+      const customTopic = customTopicsArray?.find(t => t.id === selectedCustomTopicId);
       if (customTopic) {
         customTopicInfo = {
           id: customTopic.id,
@@ -289,10 +289,10 @@ export default function SetupSection({
                     <Loader2 className="h-6 w-6 animate-spin text-primary-600 mr-2" />
                     <span className="text-primary-700">Loading your custom topics...</span>
                   </div>
-                ) : customTopics?.topics?.length ? (
+                ) : customTopicsArray?.length ? (
                   <div className="mt-4 space-y-4">
                     <div className="grid grid-cols-1 gap-4">
-                      {customTopics.topics.map((topic) => (
+                      {customTopicsArray.map((topic) => (
                         <div
                           key={topic.id}
                           className={`p-4 border rounded-lg ${
