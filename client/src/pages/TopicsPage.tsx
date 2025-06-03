@@ -51,7 +51,7 @@ export default function TopicsPage() {
   });
 
   const {
-    data: topics = [],
+    data: topicsData,
     isLoading: isTopicsLoading,
     error: topicsError,
     refetch: refetchTopics,
@@ -61,6 +61,12 @@ export default function TopicsPage() {
     staleTime: 0, // Always fetch fresh data
     cacheTime: 0, // Don't cache results
   });
+
+  // Debug: Log the raw data to see what we're actually receiving
+  console.log('Raw topics data:', topicsData);
+  
+  // Ensure topics is always an array
+  const topics = Array.isArray(topicsData) ? topicsData : [];
 
   const createTopicMutation = useMutation({
     mutationFn: async (data: Omit<TopicFormData, "id">) => {
