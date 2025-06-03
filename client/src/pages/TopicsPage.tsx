@@ -41,10 +41,7 @@ interface TopicFormData {
 export default function TopicsPage() {
   const { user, isLoading: authLoading } = useAuth();
   
-  // Debug logging
-  console.log("TopicsPage - User object:", user);
-  console.log("TopicsPage - User isAdmin:", user?.isAdmin);
-  console.log("TopicsPage - Auth loading:", authLoading);
+
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -55,63 +52,18 @@ export default function TopicsPage() {
     questions: "",
   });
 
-  const [topicsData, setTopicsData] = useState<any[]>([]);
-  const [isTopicsLoading, setIsTopicsLoading] = useState(false);
-  const [topicsError, setTopicsError] = useState<Error | null>(null);
-
-  // Manual fetch function
-  const refetchTopics = async () => {
-    if (!user) return;
-    
-    setIsTopicsLoading(true);
-    setTopicsError(null);
-    
-    try {
-      // Add cache-busting parameter and headers
-      const cacheBuster = Date.now();
-      const response = await fetch(`/api/custom-topics?_t=${cacheBuster}`, {
-        credentials: 'include',
-        cache: 'no-cache',
-        headers: {
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      console.log('Manual fetch result:', data, 'Length:', data.length);
-      setTopicsData(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to fetch topics:', error);
-      setTopicsError(error as Error);
-      setTopicsData([]);
-    } finally {
-      setIsTopicsLoading(false);
-    }
-  };
-
-  // Fetch topics when user is authenticated or when component mounts
-  useEffect(() => {
-    if (!authLoading && user) {
-      // Add a small delay to ensure authentication is fully settled
-      setTimeout(() => {
-        refetchTopics();
-      }, 100);
-    }
-  }, [authLoading, user]);
-
-  // Also fetch when component mounts (for navigation scenarios)
-  useEffect(() => {
-    if (!authLoading && user) {
-      refetchTopics();
-    }
-  }, []); // Empty dependency array for mount-only effect
-
-  const topics = topicsData;
+  // Use React Query for topics
+  const {
+    data: topics = [],
+    isLoading: isTopicsLoading,
+    error: topicsError,
+    refetch: refetchTopics
+  } = useQuery<CustomTopic[]>({
+    queryKey: ["/api/custom-topics"],
+    enabled: !!user && !authLoading,
+    staleTime: 0,
+    gcTime: 0,
+  });
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
 
   const createTopicMutation = useMutation({
@@ -226,7 +178,7 @@ export default function TopicsPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  if (authLoading || (isTopicsLoading && !topicsData)) {
+  if (authLoading || (isTopicsLoading && !topics.length)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -236,11 +188,7 @@ export default function TopicsPage() {
 
   const isAdmin = user && (user as any).isAdmin;
   
-  // Debug the admin check
-  console.log("TopicsPage - isAdmin check result:", isAdmin);
-  console.log("TopicsPage - Raw user.isAdmin:", (user as any)?.isAdmin);
-  console.log("TopicsPage - Topics array:", topics);
-  console.log("TopicsPage - Number of topics:", topics?.length);
+
 
   return (
     <div className="min-h-screen bg-background">
