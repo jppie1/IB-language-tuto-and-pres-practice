@@ -40,6 +40,11 @@ interface TopicFormData {
 
 export default function TopicsPage() {
   const { user, isLoading: authLoading } = useAuth();
+  
+  // Debug logging
+  console.log("TopicsPage - User object:", user);
+  console.log("TopicsPage - User isAdmin:", user?.isAdmin);
+  console.log("TopicsPage - Auth loading:", authLoading);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -230,6 +235,10 @@ export default function TopicsPage() {
   }
 
   const isAdmin = user && (user as any).isAdmin;
+  
+  // Debug the admin check
+  console.log("TopicsPage - isAdmin check result:", isAdmin);
+  console.log("TopicsPage - Raw user.isAdmin:", (user as any)?.isAdmin);
 
   return (
     <div className="min-h-screen bg-background">
