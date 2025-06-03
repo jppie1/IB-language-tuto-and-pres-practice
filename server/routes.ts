@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+// Temporarily bypass storage for topics
+// import { storage } from "./storage";
 import { openaiService } from "./openai";
 import { z } from "zod";
 import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel, type DiscussionExchange } from "@shared/schema";

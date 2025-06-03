@@ -28,7 +28,7 @@ interface SetupSectionProps {
 
 interface CustomTopicData {
   id: number;
-  title: string;
+  name: string;
   description: string;
   questions: string[];
 }
@@ -150,11 +150,11 @@ export default function SetupSection({
       if (customTopic) {
         customTopicInfo = {
           id: customTopic.id,
-          title: customTopic.title,
+          name: customTopic.name,
           description: customTopic.description,
           questions: customTopic.questions
         };
-        console.log("Using custom topic for session:", customTopic.title);
+        console.log("Using custom topic for session:", customTopic.name);
       }
     } else {
       console.log("Using selected topic for session:", finalTopic);
