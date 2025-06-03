@@ -76,7 +76,9 @@ export default function SetupSection({
     customTopicsArray,
     customTopics,
     topicsLength: customTopicsArray?.length,
-    isLoadingCustomTopics
+    isLoadingCustomTopics,
+    topicSelectionMethod,
+    user: !!user
   });
   
   // Debug environment API key state
