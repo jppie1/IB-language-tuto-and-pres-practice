@@ -15,11 +15,8 @@ import { DifficultyLevel } from "@shared/schema";
 interface CustomTopic {
   id: number;
   name: string;
-  description: string | null;
-  questions: string[] | null;
-  userId: number;
-  createdAt: string;
-  updatedAt: string;
+  description: string;
+  questions: string[];
 }
 
 interface SetupSectionProps {
@@ -31,9 +28,9 @@ interface SetupSectionProps {
 
 interface CustomTopicData {
   id: number;
-  name: string;
-  description: string | null;
-  questions: string[] | null;
+  title: string;
+  description: string;
+  questions: string[];
 }
 
 export default function SetupSection({
@@ -153,11 +150,11 @@ export default function SetupSection({
       if (customTopic) {
         customTopicInfo = {
           id: customTopic.id,
-          name: customTopic.name,
+          title: customTopic.title,
           description: customTopic.description,
           questions: customTopic.questions
         };
-        console.log("Using custom topic for session:", customTopic.name);
+        console.log("Using custom topic for session:", customTopic.title);
       }
     } else {
       console.log("Using selected topic for session:", finalTopic);
