@@ -59,8 +59,11 @@ export default function SetupSection({
   
   // Fetch custom topics
   const { data: customTopicsArray, isLoading: isLoadingCustomTopics } = useQuery<CustomTopic[]>({
-    queryKey: ['/api/custom-topics'],
+    queryKey: ["/api/custom-topics"],
     enabled: !!user,
+    staleTime: 30000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
   });
   
   // Transform to expected format for compatibility

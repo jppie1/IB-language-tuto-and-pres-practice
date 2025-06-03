@@ -52,7 +52,7 @@ export default function TopicsPage() {
     questions: "",
   });
 
-  // Use React Query for topics with debugging
+  // Use React Query for topics
   const {
     data: topics = [],
     isLoading: isTopicsLoading,
@@ -61,15 +61,10 @@ export default function TopicsPage() {
   } = useQuery<CustomTopic[]>({
     queryKey: ["/api/custom-topics"],
     enabled: !!user && !authLoading,
-    staleTime: 0,
-    gcTime: 0,
+    staleTime: 30000, // Cache for 30 seconds
     refetchOnMount: true,
-    refetchOnWindowFocus: true,
-
+    refetchOnWindowFocus: false,
   });
-  
-  // Direct logging at render time
-  console.log(`[TopicsPage Render] Topics count: ${topics.length}, IDs: [${topics.map(t => t.id).join(', ')}]`);
   
   const shouldShowTopics = !authLoading && user && !isTopicsLoading;
 
