@@ -54,9 +54,14 @@ export default function SetupSection({
   // Get the authenticated user
   const { user } = useAuth();
   
-  // Fetch custom topics with forced refetch
+  // Fetch custom topics with forced refetch - NO AUTH REQUIRED
   const { data: customTopicsArray, isLoading: isLoadingCustomTopics } = useQuery<CustomTopic[]>({
     queryKey: ["/api/custom-topics"],
+    queryFn: async () => {
+      const res = await fetch("/api/custom-topics");
+      if (!res.ok) throw new Error("Failed to fetch topics");
+      return res.json();
+    },
     enabled: true,
     refetchOnMount: "always",
     staleTime: 0,
