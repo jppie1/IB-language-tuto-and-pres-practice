@@ -63,10 +63,13 @@ export default function TopicsPage() {
   });
 
   // Debug: Log the raw data to see what we're actually receiving
-  console.log('Raw topics data:', topicsData);
+  console.log('Raw topics data:', topicsData, 'Auth loading:', authLoading, 'User:', !!user);
   
-  // Ensure topics is always an array
+  // Only process topics if we have authenticated data
   const topics = Array.isArray(topicsData) ? topicsData : [];
+  
+  // Don't show topics if we're still in auth flow or have no data yet
+  const shouldShowTopics = !authLoading && user && topicsData !== null;
 
   const createTopicMutation = useMutation({
     mutationFn: async (data: Omit<TopicFormData, "id">) => {
@@ -290,7 +293,7 @@ export default function TopicsPage() {
         </div>
 
         <div className="grid gap-6">
-          {isTopicsLoading ? (
+          {!shouldShowTopics ? (
             <div className="flex justify-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
