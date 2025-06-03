@@ -344,43 +344,51 @@ export default function TopicsPage() {
               </CardContent>
             </Card>
           ) : (
-            topics.map((topic: CustomTopic) => (
-              <Card key={topic.id} className="p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-xl font-semibold mb-2">{topic.name}</h3>
-                    <p className="text-muted-foreground mb-4">{topic.description}</p>
-                  </div>
-                  {isAdmin && (
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditDialog(topic)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openDeleteDialog(topic)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+            <>
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded">
+                <p>Debug: Found {topics.length} topics in data</p>
+                <p>Topic IDs: {topics.map(t => t.id).join(', ')}</p>
+              </div>
+              {topics.map((topic: CustomTopic, index: number) => (
+                <Card key={topic.id} className="p-6 mb-4">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">
+                        #{index + 1}: {topic.name}
+                      </h3>
+                      <p className="text-muted-foreground mb-4">{topic.description}</p>
                     </div>
-                  )}
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    {topic.questions?.length || 0} questions
-                  </span>
-                  <Link href={`/ai-discussion?topicId=${topic.id}`}>
-                    <Button>Start Discussion</Button>
-                  </Link>
-                </div>
-              </Card>
-            ))
+                    {isAdmin && (
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditDialog(topic)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openDeleteDialog(topic)}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      {topic.questions?.length || 0} questions
+                    </span>
+                    <Link href={`/ai-discussion?topicId=${topic.id}`}>
+                      <Button>Start Discussion</Button>
+                    </Link>
+                  </div>
+                </Card>
+              ))}
+            </>
           )}
         </div>
 
