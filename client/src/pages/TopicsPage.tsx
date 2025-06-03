@@ -239,6 +239,8 @@ export default function TopicsPage() {
   // Debug the admin check
   console.log("TopicsPage - isAdmin check result:", isAdmin);
   console.log("TopicsPage - Raw user.isAdmin:", (user as any)?.isAdmin);
+  console.log("TopicsPage - Topics array:", topics);
+  console.log("TopicsPage - Number of topics:", topics?.length);
 
   return (
     <div className="min-h-screen bg-background">
