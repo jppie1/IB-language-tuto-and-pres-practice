@@ -284,9 +284,7 @@ export default function SetupSection({
             
             {topicSelectionMethod === "custom" && (
               <>
-                <div className="mt-2 p-2 bg-yellow-100 text-xs">
-                  DEBUG: isLoading={String(isLoadingCustomTopics)}, arrayLength={customTopicsArray?.length || 0}
-                </div>
+
                 {isLoadingCustomTopics ? (
                   <div className="mt-4 flex items-center justify-center py-8">
                     <Loader2 className="h-6 w-6 animate-spin text-primary-600 mr-2" />
