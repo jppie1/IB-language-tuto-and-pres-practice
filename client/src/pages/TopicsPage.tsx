@@ -58,6 +58,8 @@ export default function TopicsPage() {
   } = useQuery({
     queryKey: ["/api/custom-topics"],
     enabled: !authLoading,
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache results
   });
 
   const createTopicMutation = useMutation({
