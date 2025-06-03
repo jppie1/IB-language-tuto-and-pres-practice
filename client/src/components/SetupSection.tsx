@@ -69,6 +69,14 @@ export default function SetupSection({
   // Transform to expected format for compatibility
   const customTopics = customTopicsArray ? { topics: customTopicsArray } : undefined;
   
+  // Debug logging
+  console.log('SetupSection Debug:', {
+    customTopicsArray,
+    customTopics,
+    topicsLength: customTopicsArray?.length,
+    isLoadingCustomTopics
+  });
+  
   // Debug environment API key state
   useEffect(() => {
     console.log('Environment API key state:', {
