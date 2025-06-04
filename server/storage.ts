@@ -16,7 +16,7 @@ import {
   type DiscussionFeedback, type InsertDiscussionFeedback,
   type CustomTopic, type InsertCustomTopic
 } from "@shared/schema";
-import { db } from "./shared-db";
+import { db } from "./unified-db";
 import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
