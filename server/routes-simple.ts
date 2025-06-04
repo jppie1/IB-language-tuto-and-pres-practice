@@ -4,10 +4,14 @@ import { openaiService } from "./openai";
 import { setupAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Simple topics endpoint that always works - NO AUTH REQUIRED
+  // In-memory storage for custom topics that teachers can add
+  let customTopics: any[] = [];
+
+  // Topics endpoint for students - includes both default and custom topics
   app.get("/api/custom-topics", async (req: Request, res: Response) => {
     try {
-      const topics = [
+      console.log("[API] Providing student topics including custom ones");
+      const defaultTopics = [
         {
           id: 1,
           name: "Health and Well-being",
@@ -65,8 +69,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       ];
       
-      console.log(`[API] Returning ${topics.length} working topics`);
-      return res.status(200).json(topics);
+      // Combine default topics with custom topics
+      const allTopics = [...defaultTopics, ...customTopics];
+      
+      console.log(`[API] Returning ${allTopics.length} topics (${defaultTopics.length} default + ${customTopics.length} custom)`);
+      return res.status(200).json(allTopics);
     } catch (error) {
       console.error("Failed to fetch topics:", error);
       return res.status(500).json({ error: "Failed to fetch topics" });
@@ -113,6 +120,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         valid: false,
         message: "Failed to validate API key"
       });
+    }
+  });
+
+  // Add custom topic endpoint for teachers
+  app.post("/api/custom-topics", async (req: Request, res: Response) => {
+    try {
+      const { name, description, questions } = req.body;
+      
+      if (!name || !description) {
+        return res.status(400).json({ error: "Name and description are required" });
+      }
+
+      const newTopic = {
+        id: Date.now(), // Simple ID generation
+        name,
+        description,
+        questions: questions || []
+      };
+
+      customTopics.push(newTopic);
+      console.log(`[TEACHER] Added custom topic: ${name}`);
+      
+      return res.status(201).json(newTopic);
+    } catch (error) {
+      console.error("Error creating custom topic:", error);
+      return res.status(500).json({ error: "Failed to create topic" });
     }
   });
 
