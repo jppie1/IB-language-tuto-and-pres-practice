@@ -2,6 +2,7 @@ import {
   users, sessions, messages, feedback, practiceTopics, 
   literaryExtracts, preparedSpeechSessions, preparedSpeechFeedback,
   discussionSessions, discussionExchanges, discussionFeedback, discussionSessionMetadata,
+  customTopics,
   type User, type InsertUser, 
   type Session, type InsertSession, 
   type Message, type InsertMessage, 
@@ -12,9 +13,10 @@ import {
   type PreparedSpeechFeedback, type InsertPreparedSpeechFeedback,
   type DiscussionSession, type InsertDiscussionSession,
   type DiscussionExchange, type InsertDiscussionExchange,
-  type DiscussionFeedback, type InsertDiscussionFeedback
+  type DiscussionFeedback, type InsertDiscussionFeedback,
+  type CustomTopic, type InsertCustomTopic
 } from "@shared/schema";
-import { db } from "./db";
+import { db } from "./shared-db";
 import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {

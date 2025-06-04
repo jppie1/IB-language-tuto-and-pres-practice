@@ -1,7 +1,7 @@
 import express from "express";
 import { openaiService } from "./openai";
 import { setupAuth } from "./auth";
-import { db } from "./db";
+import { db } from "./shared-db";
 import { customTopics } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
