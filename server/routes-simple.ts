@@ -3,9 +3,9 @@ import { createServer, type Server } from "http";
 import { openaiService } from "./openai";
 import { setupAuth } from "./auth";
 
+import { storage } from "./storage";
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  // In-memory storage for custom topics that teachers can add
-  let customTopics: any[] = [];
 
   // Topics endpoint for students - includes both default and custom topics
   app.get("/api/custom-topics", async (req: Request, res: Response) => {
@@ -68,6 +68,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ]
         }
       ];
+      
+      // Get custom topics from database
+      const customTopics = await storage.getCustomTopics();
       
       // Combine default topics with custom topics
       const allTopics = [...defaultTopics, ...customTopics];
@@ -132,14 +135,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Name and description are required" });
       }
 
-      const newTopic = {
-        id: Date.now(), // Simple ID generation
+      const newTopic = await storage.createCustomTopic({
         name,
         description,
         questions: questions || []
-      };
+      });
 
-      customTopics.push(newTopic);
       console.log(`[TEACHER] Added custom topic: ${name}`);
       
       return res.status(201).json(newTopic);
