@@ -15,6 +15,7 @@ import SimpleDiscussionPage from "@/pages/SimpleDiscussionPage";
 import AIDiscussionPage from "@/pages/AIDiscussionPage";
 import DiscussionFeedbackPage from "@/pages/DiscussionFeedbackPage";
 import RecorderTest from "@/pages/RecorderTest";
+import AdminTopicsPage from "@/pages/AdminTopicsPage";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Navbar } from "@/components/Navbar";
@@ -37,6 +38,7 @@ function Router() {
           <ProtectedRoute path="/ai-discussion/:id" component={AIDiscussionPage} />
           <ProtectedRoute path="/discussion-feedback/:id" component={DiscussionFeedbackPage} />
           <ProtectedRoute path="/recorder-test" component={RecorderTest} />
+          <ProtectedRoute path="/admin" component={AdminTopicsPage} />
           <Route component={NotFound} />
         </Switch>
       </main>
