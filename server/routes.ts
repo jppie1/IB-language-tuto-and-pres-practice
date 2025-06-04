@@ -1,7 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
-// Temporarily bypass storage for topics
-// import { storage } from "./storage";
+import { storage } from "./storage";
 import { openaiService } from "./openai";
 import { z } from "zod";
 import { validateApiKeySchema, sendMessageSchema, endSessionSchema, DifficultyLevel, type DiscussionExchange } from "@shared/schema";
@@ -56,6 +55,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Set up authentication routes and middleware
   setupAuth(app);
+
+  // Initialize OpenAI service with API key
+  if (process.env.OPENAI_API_KEY) {
+    openaiService.initialize(process.env.OPENAI_API_KEY);
+    console.log("OpenAI service initialized with environment API key");
+  }
   // Audio transcription endpoint for simple uploader
   app.post("/api/transcribe", upload.single('audio'), async (req: Request, res: Response) => {
     try {
