@@ -78,21 +78,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "OpenAI API key not provided" });
       }
       
-      console.log(`Processing audio file: ${req.file.originalname} (${req.file.size} bytes)`);
+      console.log(`Processing audio file: ${req.file.originalname} (${req.file.size} bytes, mimetype: ${req.file.mimetype})`);
+      
+      // Check file size - very small files are likely empty or corrupted
+      if (req.file.size < 1000) {
+        console.warn(`Audio file too small: ${req.file.size} bytes - likely empty or corrupted`);
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error("Error deleting temporary audio file:", err);
+        });
+        return res.status(400).json({ 
+          error: "Audio file too small - please record for longer", 
+          text: "",
+          success: false
+        });
+      }
       
       // Get session ID if provided
       const sessionId = req.body.sessionId ? parseInt(req.body.sessionId, 10) : undefined;
       
       try {
         // Transcribe the audio file
+        console.log("Starting transcription process...");
         const transcription = await openaiService.transcribeAudioFile(req.file.path);
         
-        console.log("Transcription successful:", transcription.substring(0, 100) + "...");
+        console.log(`Transcription completed: "${transcription}" (${transcription.length} chars)`);
+        
+        // Check if transcription is meaningful
+        if (!transcription || transcription.trim().length === 0) {
+          console.warn("Transcription returned empty or whitespace-only result");
+          // Still return success but with empty text
+          fs.unlink(req.file.path, (err) => {
+            if (err) console.error("Error deleting temporary audio file:", err);
+          });
+          return res.status(200).json({ 
+            text: "",
+            success: true,
+            warning: "No speech detected in audio"
+          });
+        }
         
         // If a session ID was provided, save this as a user message
-        if (sessionId) {
+        if (sessionId && transcription.trim().length > 0) {
           try {
-            // Create student message with the transcription
+            console.log(`Saving transcription to session ${sessionId}: "${transcription}"`);
             await storage.createMessage({
               sessionId,
               content: transcription,
