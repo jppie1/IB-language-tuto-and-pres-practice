@@ -365,9 +365,23 @@ export default function SimpleConversation2Page() {
         }
       }
       
+      console.log('Sending session creation request with payload:', payload);
       const response = await apiRequest('POST', '/api/sessions', payload);
       
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Session creation failed:', response.status, errorText);
+        throw new Error(`Session creation failed: ${response.status} ${errorText}`);
+      }
+      
       const data = await response.json();
+      console.log('Session creation response:', data);
+      
+      if (!data.session || !data.initialMessage) {
+        console.error('Invalid session response structure:', data);
+        throw new Error('Invalid session response structure');
+      }
+      
       setSession(data.session);
       setMessages([data.initialMessage]);
       
