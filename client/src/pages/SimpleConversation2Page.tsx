@@ -70,6 +70,7 @@ export default function SimpleConversation2Page() {
   const [savedCustomTopics, setSavedCustomTopics] = useState<CustomTopic[]>([]);
   const [showSavedTopics, setShowSavedTopics] = useState(false);
   const [currentEditingTopicId, setCurrentEditingTopicId] = useState<string | null>(null);
+  const [selectedCustomTopicId, setSelectedCustomTopicId] = useState<string | null>(null);
 
   // Custom topic interface
   interface CustomTopic {
@@ -1268,14 +1269,21 @@ export default function SimpleConversation2Page() {
                         {savedCustomTopics.map((savedTopic) => (
                           <div 
                             key={savedTopic.id}
-                            className="flex justify-between items-center border rounded-md p-3 bg-card hover:bg-accent/10 cursor-pointer"
+                            className={`flex justify-between items-center border-2 rounded-md p-3 cursor-pointer transition-all duration-200 ${
+                              selectedCustomTopicId === savedTopic.id 
+                                ? 'border-blue-500 bg-blue-100 shadow-lg ring-2 ring-blue-300 transform scale-[1.02]' 
+                                : 'border-gray-200 bg-card hover:border-blue-300 hover:bg-accent/10'
+                            }`}
                             onClick={() => {
+                              setSelectedCustomTopicId(savedTopic.id);
                               loadCustomTopic(savedTopic);
                               // When a topic is selected from browse mode, we stay in browse mode
                             }}
                           >
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium truncate">{savedTopic.name}</p>
+                              <p className={`font-semibold truncate ${
+                                selectedCustomTopicId === savedTopic.id ? 'text-blue-900' : 'text-gray-900'
+                              }`}>{savedTopic.name}</p>
                               <p className="text-xs text-muted-foreground truncate">
                                 {savedTopic.instructions.substring(0, 50)}...
                               </p>
