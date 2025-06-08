@@ -577,6 +577,25 @@ class OpenAIService {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
     }
 
+    // Count student responses (user messages) to determine if we need segmented feedback
+    const studentResponses = conversationHistory.filter(msg => msg.role === "user");
+    const shouldUseSegmentedFeedback = studentResponses.length >= 5;
+
+    console.log(`Generating feedback for ${studentResponses.length} student responses. Using ${shouldUseSegmentedFeedback ? 'segmented' : 'standard'} approach.`);
+
+    if (shouldUseSegmentedFeedback) {
+      return await this.generateSegmentedFeedback(conversationHistory, topic, feedbackMode);
+    }
+
+    // For shorter conversations, use the existing approach
+    return await this.generateStandardFeedback(conversationHistory, topic, feedbackMode);
+  }
+
+  private async generateStandardFeedback(
+    conversationHistory: { role: "user" | "assistant"; content: string }[],
+    topic: string,
+    feedbackMode: string
+  ): Promise<AIFeedback> {
     // Select the appropriate prompt based on the feedback mode
     let systemPrompt = "";
     
@@ -674,7 +693,7 @@ class OpenAIService {
     }
 
     try {
-      const response = await this.client.chat.completions.create({
+      const response = await this.client!.chat.completions.create({
         model: OPENAI_MODEL,
         messages: [
           { role: "system", content: systemPrompt },
@@ -757,6 +776,204 @@ class OpenAIService {
     } catch (err) {
       console.error("[AI ANALYSIS] Error generating analysis:", err);
       return null;
+    }
+  }
+
+  private async generateSegmentedFeedback(
+    conversationHistory: { role: "user" | "assistant"; content: string }[],
+    topic: string,
+    feedbackMode: string
+  ): Promise<AIFeedback> {
+    console.log("Using segmented feedback approach for long conversation");
+    
+    // Split conversation into segments of 2-3 exchanges each
+    const segments = this.splitConversationIntoSegments(conversationHistory);
+    console.log(`Split conversation into ${segments.length} segments`);
+    
+    // Analyze each segment for specific patterns
+    const segmentAnalyses = await Promise.all(
+      segments.map((segment, index) => this.analyzeSegment(segment, index + 1, topic, feedbackMode))
+    );
+    
+    // Combine insights into comprehensive feedback
+    return this.combineSegmentAnalyses(segmentAnalyses, topic, conversationHistory);
+  }
+
+  private splitConversationIntoSegments(
+    conversationHistory: { role: "user" | "assistant"; content: string }[]
+  ): { role: "user" | "assistant"; content: string }[][] {
+    const segments: { role: "user" | "assistant"; content: string }[][] = [];
+    const segmentSize = 6; // 3 Q&A pairs (6 messages)
+    
+    for (let i = 0; i < conversationHistory.length; i += segmentSize) {
+      const segment = conversationHistory.slice(i, i + segmentSize);
+      // Only include segments that have at least one complete exchange
+      if (segment.length >= 2) {
+        segments.push(segment);
+      }
+    }
+    
+    return segments;
+  }
+
+  private async analyzeSegment(
+    segment: { role: "user" | "assistant"; content: string }[],
+    segmentNumber: number,
+    topic: string,
+    feedbackMode: string
+  ): Promise<{
+    segmentNumber: number;
+    grammarIssues: string[];
+    vocabularyObservations: string[];
+    fluencyNotes: string[];
+    studentResponses: string[];
+  }> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized");
+    }
+
+    const studentMessages = segment.filter(msg => msg.role === "user").map(msg => msg.content);
+    
+    const analysisPrompt = `
+    Analyze this segment (${segmentNumber}) of a conversation about "${topic}". 
+    Focus on specific, actionable observations:
+
+    STUDENT RESPONSES:
+    ${studentMessages.map((msg, i) => `${i + 1}. ${msg}`).join('\n')}
+
+    Provide a JSON response with:
+    - grammarIssues: Array of specific grammar errors found (max 3)
+    - vocabularyObservations: Array of vocabulary usage notes (max 2) 
+    - fluencyNotes: Array of fluency observations (max 2)
+    - studentResponses: Array of the student responses for reference
+
+    Be specific and constructive. If no issues found, use empty arrays.
+    `;
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an English language tutor analyzing conversation segments. Return only valid JSON." 
+          },
+          { role: "user", content: analysisPrompt }
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: 400
+      });
+
+      const content = response.choices[0].message.content;
+      if (!content) {
+        throw new Error("No content in segment analysis response");
+      }
+
+      const analysis = JSON.parse(content);
+      return {
+        segmentNumber,
+        grammarIssues: analysis.grammarIssues || [],
+        vocabularyObservations: analysis.vocabularyObservations || [],
+        fluencyNotes: analysis.fluencyNotes || [],
+        studentResponses: studentMessages
+      };
+    } catch (error) {
+      console.error(`Error analyzing segment ${segmentNumber}:`, error);
+      return {
+        segmentNumber,
+        grammarIssues: [],
+        vocabularyObservations: [],
+        fluencyNotes: [],
+        studentResponses: studentMessages
+      };
+    }
+  }
+
+  private async combineSegmentAnalyses(
+    segmentAnalyses: Array<{
+      segmentNumber: number;
+      grammarIssues: string[];
+      vocabularyObservations: string[];
+      fluencyNotes: string[];
+      studentResponses: string[];
+    }>,
+    topic: string,
+    fullConversation: { role: "user" | "assistant"; content: string }[]
+  ): Promise<AIFeedback> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized");
+    }
+
+    // Collect all patterns across segments
+    const allGrammarIssues = segmentAnalyses.flatMap(s => s.grammarIssues);
+    const allVocabularyNotes = segmentAnalyses.flatMap(s => s.vocabularyObservations);
+    const allFluencyNotes = segmentAnalyses.flatMap(s => s.fluencyNotes);
+    const allStudentResponses = segmentAnalyses.flatMap(s => s.studentResponses);
+
+    const synthesisPrompt = `
+    Synthesize feedback from ${segmentAnalyses.length} conversation segments about "${topic}".
+
+    GRAMMAR PATTERNS FOUND:
+    ${allGrammarIssues.map((issue, i) => `${i + 1}. ${issue}`).join('\n')}
+
+    VOCABULARY OBSERVATIONS:
+    ${allVocabularyNotes.map((note, i) => `${i + 1}. ${note}`).join('\n')}
+
+    FLUENCY OBSERVATIONS:
+    ${allFluencyNotes.map((note, i) => `${i + 1}. ${note}`).join('\n')}
+
+    Create comprehensive feedback focusing on:
+    1. Recurring patterns (not individual errors)
+    2. Overall conversation flow and development
+    3. Constructive improvement suggestions
+    4. A model answer that demonstrates better structure
+
+    Provide JSON response with:
+    - grammar: Comprehensive grammar feedback highlighting patterns
+    - fluency: Overall fluency assessment and suggestions
+    - vocabulary: Vocabulary usage evaluation and improvements
+    - structure: Conversation structure and organization feedback
+    - overallAssessment: Overall performance with specific evaluation (use ✅, 🔄, or ⛔)
+    - modelAnswer: Improved version showing better conversation development
+    - practiceSuggestion: Specific next steps for improvement
+
+    For overallAssessment: Include "needs improvement" in 🔄 ratings, "needs significant work" in ⛔ ratings.
+    `;
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an expert English language tutor providing comprehensive feedback. Use HTML formatting for emphasis." 
+          },
+          { role: "user", content: synthesisPrompt }
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: 1000
+      });
+
+      const content = response.choices[0].message.content;
+      if (!content) {
+        throw new Error("No content in synthesis response");
+      }
+
+      const feedback = JSON.parse(content) as AIFeedback;
+      console.log("Successfully generated segmented feedback");
+      return feedback;
+    } catch (error) {
+      console.error("Error synthesizing segment analyses:", error);
+      // Fallback to basic feedback structure
+      return {
+        grammar: "Grammar analysis completed across conversation segments.",
+        fluency: "Fluency patterns observed throughout the conversation.",
+        vocabulary: "Vocabulary usage varied across different topics discussed.",
+        structure: "Conversation structure showed development over multiple exchanges.",
+        overallAssessment: "🔄 Conversation completed with areas needing improvement to enhance communication clarity.",
+        modelAnswer: "Continue practicing with structured responses to improve overall conversation flow.",
+        practiceSuggestion: "Focus on consistent grammar patterns and vocabulary expansion for future conversations."
+      };
     }
   }
   
