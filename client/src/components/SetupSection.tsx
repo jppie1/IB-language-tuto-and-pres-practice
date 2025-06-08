@@ -303,8 +303,10 @@ export default function SetupSection({
                   </div>
                 ) : customTopicsArray?.length ? (
                   <div className="mt-4 space-y-4">
-                    <div className="text-xs text-gray-500 mb-2">
-                      Selected Topic ID: {selectedCustomTopicId || 'None'}
+                    <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-4">
+                      <div className="text-sm text-blue-800 font-medium">Custom Topics Mode Active</div>
+                      <div className="text-xs text-blue-600">Selected Topic ID: {selectedCustomTopicId || 'None selected - click a topic below'}</div>
+                      <div className="text-xs text-blue-600">Current mode: {topicSelectionMethod}</div>
                     </div>
                     <div className="grid grid-cols-1 gap-4">
                       {customTopicsArray.map((topic) => (
