@@ -413,7 +413,13 @@ export default function SimpleConversation2Page() {
       setErrorMessage(null);
       audioChunksRef.current = [];
       
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
       
       let options: MediaRecorderOptions = { 
         audioBitsPerSecond: 128000
