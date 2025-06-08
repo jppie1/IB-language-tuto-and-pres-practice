@@ -69,17 +69,13 @@ class OpenAIService {
         await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
         console.log("MP3 conversion completed successfully with auto-detected format");
         
-        // Now use the converted file for transcription with improved options
-        // Important: Changed prompt approach to avoid having the prompt text appear in transcriptions
-        // Here we'll include common short phrases in the prompt to help Whisper recognize them better
+        // Now use the converted file for transcription
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
-          temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
-          // Include common short phrases in the prompt to improve recognition without influencing transcription
-          prompt: "Thank you. Thanks. Yes. No. Maybe. I agree. I disagree. I'm not sure. Okay. Sure."
+          temperature: 0.0
         });
         
         console.log("Transcription with MP3 succeeded");
@@ -172,12 +168,9 @@ class OpenAIService {
       const transcription = await this.client.audio.transcriptions.create({
         file: createReadStream(filePath),
         model: WHISPER_MODEL,
-        language: "en", // Default to English
+        language: "en",
         response_format: "text",
-        temperature: 0.0, // Use lowest temperature for more accurate transcriptions
-        // Using a minimal prompt to avoid influencing the transcription content
-        // Using empty prompt as per documentation to prevent hallucinations
-        prompt: ""
+        temperature: 0.0
       });
       
       // Handle different response formats
