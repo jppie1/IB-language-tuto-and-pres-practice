@@ -310,12 +310,17 @@ export default function SetupSection({
                       {customTopicsArray.map((topic) => (
                         <div
                           key={topic.id}
-                          className={`p-4 border-2 rounded-lg ${
+                          className={`p-4 border-4 rounded-lg ${
                             selectedCustomTopicId === topic.id 
-                              ? 'border-blue-600 bg-blue-100 shadow-lg ring-4 ring-blue-300 transform scale-[1.02]' 
+                              ? 'border-red-500 bg-red-100 shadow-xl ring-4 ring-red-300' 
                               : 'border-gray-300 hover:border-blue-400 hover:shadow-sm'
                           } cursor-pointer transition-all duration-200`}
-                          onClick={() => handleCustomTopicSelection(topic.id, topic.name)}
+                          onClick={() => {
+                            console.log('CLICK: Topic clicked', topic.id, topic.name);
+                            console.log('BEFORE: selectedCustomTopicId =', selectedCustomTopicId);
+                            handleCustomTopicSelection(topic.id, topic.name);
+                            console.log('AFTER: should be', topic.id);
+                          }}
                         >
                           <div className="flex justify-between items-start">
                             <div>
