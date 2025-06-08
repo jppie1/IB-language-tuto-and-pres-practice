@@ -896,8 +896,8 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(400).json({ error: "Topic name is required" });
       }
       
-      // Ensure questions is an array of strings if provided
-      let validatedQuestions: string[] | null = null;
+      // Ensure questions is an array of strings
+      let validatedQuestions: string[] = [];
       if (questions) {
         if (!Array.isArray(questions)) {
           return res.status(400).json({ error: "Questions must be an array" });
