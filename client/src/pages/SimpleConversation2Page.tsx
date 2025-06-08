@@ -160,6 +160,8 @@ export default function SimpleConversation2Page() {
     }
   }, []);
   
+
+
   // Load custom topics from API
   const loadSavedCustomTopics = async () => {
     try {
