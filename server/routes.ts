@@ -78,20 +78,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "OpenAI API key not provided" });
       }
       
-      console.log(`Processing audio file: ${req.file.originalname} (${req.file.size} bytes, mimetype: ${req.file.mimetype})`);
-      
-      // Check file size - very small files are likely empty or corrupted
-      if (req.file.size < 1000) {
-        console.warn(`Audio file too small: ${req.file.size} bytes - likely empty or corrupted`);
-        fs.unlink(req.file.path, (err) => {
-          if (err) console.error("Error deleting temporary audio file:", err);
-        });
-        return res.status(400).json({ 
-          error: "Audio file too small - please record for longer", 
-          text: "",
-          success: false
-        });
-      }
+      console.log(`Processing audio file: ${req.file.originalname} (${req.file.size} bytes)`);
       
       // Get session ID if provided
       const sessionId = req.body.sessionId ? parseInt(req.body.sessionId, 10) : undefined;

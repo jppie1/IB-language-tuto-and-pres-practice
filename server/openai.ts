@@ -69,13 +69,17 @@ class OpenAIService {
         await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
         console.log("MP3 conversion completed successfully with auto-detected format");
         
-        // Now use the converted file for transcription
+        // Now use the converted file for transcription with improved options
+        // Important: Changed prompt approach to avoid having the prompt text appear in transcriptions
+        // Here we'll include common short phrases in the prompt to help Whisper recognize them better
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
-          temperature: 0.0
+          temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
+          // Include common short phrases in the prompt to improve recognition without influencing transcription
+          prompt: "Thank you. Thanks. Yes. No. Maybe. I agree. I disagree. I'm not sure. Okay. Sure."
         });
         
         console.log("Transcription with MP3 succeeded");
@@ -167,13 +171,23 @@ class OpenAIService {
     try {
       const transcription = await this.client.audio.transcriptions.create({
         file: createReadStream(filePath),
-        model: "whisper-1",
-        language: "en",
-        temperature: 0,
-        response_format: "text"
+        model: WHISPER_MODEL,
+        language: "en", // Default to English
+        response_format: "text",
+        temperature: 0.0, // Use lowest temperature for more accurate transcriptions
+        // Using a minimal prompt to avoid influencing the transcription content
+        // Using empty prompt as per documentation to prevent hallucinations
+        prompt: ""
       });
       
-      return transcription;
+      // Handle different response formats
+      if (typeof transcription === 'string') {
+        return transcription;
+      } else if (typeof transcription === 'object' && transcription !== null && 'text' in transcription) {
+        return (transcription as any).text || '';
+      } else {
+        return String(transcription);
+      }
     } catch (error) {
       console.error("Error transcribing audio file with Whisper API:", error);
       throw new Error("Failed to transcribe audio file. Please try again.");

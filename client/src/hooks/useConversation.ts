@@ -88,7 +88,7 @@ export function useConversation() {
   // Hooks
   const { toast } = useToast();
   
-  // Speech hooks - Using browser's native speech recognition
+  // Speech hooks - Using WebSocket with Whisper API for reliable speech recognition
   const { 
     transcript: recognitionTranscript, 
     isListening, 
@@ -98,11 +98,11 @@ export function useConversation() {
     browserSupportsSpeechRecognition,
     microphoneAccessGranted,
     requestMicrophoneAccess
-  } = useContinuousSpeechRecognition({
+  } = useWebSocketSpeechRecognition({
     onResult: (result) => {
       // Store the incoming transcript
       if (result && result.trim().length > 0) {
-        console.log("Browser speech recognition result:", result);
+        console.log("WebSocket speech recognition result:", result);
         
         // Store the transcript in a global variable for easy access
         (window as any)._lastFullTranscript = result;
@@ -110,12 +110,12 @@ export function useConversation() {
         // Update our local state
         setTranscript(result);
         
-        // Auto-process when we have a substantial transcript
-        if (result.trim().length > 10) {
-          handleSpeechResult(result);
-        }
+        // We've removed auto-processing based on length
+        // to give the user full control via the start/stop buttons
       }
-    }
+    },
+    sessionId: session?.id,
+    userId: (window as any)._userId
   });
   
   const {
