@@ -126,6 +126,7 @@ export default function SetupSection({
   };
   
   const handleCustomTopicSelection = (topicId: number, topicName: string) => {
+    console.log('Selecting custom topic:', { topicId, topicName });
     setSelectedCustomTopicId(topicId);
     setSelectedTopic(topicName);
   };
@@ -302,20 +303,23 @@ export default function SetupSection({
                   </div>
                 ) : customTopicsArray?.length ? (
                   <div className="mt-4 space-y-4">
+                    <div className="text-xs text-gray-500 mb-2">
+                      Selected Topic ID: {selectedCustomTopicId || 'None'}
+                    </div>
                     <div className="grid grid-cols-1 gap-4">
                       {customTopicsArray.map((topic) => (
                         <div
                           key={topic.id}
                           className={`p-4 border-2 rounded-lg ${
                             selectedCustomTopicId === topic.id 
-                              ? 'border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-200' 
-                              : 'border-gray-200 hover:border-blue-300'
+                              ? 'border-blue-600 bg-blue-100 shadow-lg ring-4 ring-blue-300 transform scale-[1.02]' 
+                              : 'border-gray-300 hover:border-blue-400 hover:shadow-sm'
                           } cursor-pointer transition-all duration-200`}
                           onClick={() => handleCustomTopicSelection(topic.id, topic.name)}
                         >
                           <div className="flex justify-between items-start">
                             <div>
-                              <h3 className={`font-medium ${
+                              <h3 className={`font-semibold ${
                                 selectedCustomTopicId === topic.id ? 'text-blue-900' : 'text-gray-900'
                               }`}>{topic.name}</h3>
                               {topic.description && (
