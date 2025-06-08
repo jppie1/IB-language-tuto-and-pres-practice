@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from "@/components/ui/badge";
+import InteractiveFeedback from '@/components/InteractiveFeedback';
 import { 
   AlertTriangle,
   Loader2, 
