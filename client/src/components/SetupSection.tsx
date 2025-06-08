@@ -221,7 +221,7 @@ export default function SetupSection({
                   variant={topicSelectionMethod === "custom" ? "default" : "outline"}
                   className={topicSelectionMethod === "custom" ? "bg-primary-100 text-primary-800 hover:bg-primary-200" : ""}
                   onClick={() => handleTopicMethodSelection("custom")}
-                  disabled={isLoadingCustomTopics || (customTopicsArray?.length === 0)}
+                  disabled={false}
                 >
                   My Custom Topics
                 </Button>
