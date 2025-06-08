@@ -117,6 +117,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   setupAuth(app);
 
+  // Session creation endpoint
+  app.post("/api/sessions", async (req: Request, res: Response) => {
+    try {
+      const { topic, difficultyLevel, customInstructions } = req.body;
+      
+      if (!topic) {
+        return res.status(400).json({ error: "Topic is required" });
+      }
+
+      // Create a simple session object
+      const session = {
+        id: Date.now(),
+        topic,
+        difficultyLevel: difficultyLevel || 'intermediate',
+        startTime: new Date().toISOString()
+      };
+
+      // Generate initial AI message
+      let initialMessage = {
+        id: Date.now() + 1,
+        content: `Hello! I'm here to help you practice your English speaking skills. Today we'll be discussing "${topic}". Let's start with a simple question: What interests you most about this topic?`,
+        isAI: true,
+        timestamp: new Date()
+      };
+
+      // If custom instructions provided, use them to customize the initial message
+      if (customInstructions) {
+        initialMessage.content = `Hello! I'm here to help you practice your English speaking skills. ${customInstructions.substring(0, 200)}... Let's begin our discussion about "${topic}". What would you like to share about this topic?`;
+      }
+
+      console.log(`[SESSION] Created session ${session.id} for topic: ${topic}`);
+      
+      return res.status(200).json({
+        session,
+        initialMessage
+      });
+    } catch (error) {
+      console.error("Error creating session:", error);
+      return res.status(500).json({ error: "Failed to create session" });
+    }
+  });
+
   // API key validation
   app.get("/api/check-api-key", async (_req: Request, res: Response) => {
     try {
