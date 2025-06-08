@@ -69,14 +69,13 @@ class OpenAIService {
         await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
         console.log("MP3 conversion completed successfully with auto-detected format");
         
-        // Now use the converted file for transcription with improved settings
+        // Now use the converted file for transcription
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
-          model: "whisper-1",
+          model: WHISPER_MODEL,
           language: "en",
-          response_format: "verbose_json",
-          temperature: 0.1,
-          prompt: "This is a conversation between a student and an AI teacher discussing topics like culture, travel, identity, and language learning. The student is practicing English speaking skills."
+          response_format: "text",
+          temperature: 0.0
         });
         
         console.log("Transcription with MP3 succeeded");
