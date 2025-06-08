@@ -167,20 +167,10 @@ class OpenAIService {
     try {
       const transcription = await this.client.audio.transcriptions.create({
         file: createReadStream(filePath),
-        model: WHISPER_MODEL,
-        language: "en",
-        response_format: "text",
-        temperature: 0.0
+        model: "whisper-1"
       });
       
-      // Handle different response formats
-      if (typeof transcription === 'string') {
-        return transcription;
-      } else if (typeof transcription === 'object' && transcription !== null && 'text' in transcription) {
-        return (transcription as any).text || '';
-      } else {
-        return String(transcription);
-      }
+      return transcription.text;
     } catch (error) {
       console.error("Error transcribing audio file with Whisper API:", error);
       throw new Error("Failed to transcribe audio file. Please try again.");
