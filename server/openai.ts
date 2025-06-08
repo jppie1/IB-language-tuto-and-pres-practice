@@ -173,7 +173,7 @@ class OpenAIService {
         response_format: "text"
       });
       
-      return transcription.text || transcription;
+      return transcription;
     } catch (error) {
       console.error("Error transcribing audio file with Whisper API:", error);
       throw new Error("Failed to transcribe audio file. Please try again.");
