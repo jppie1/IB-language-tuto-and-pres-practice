@@ -98,29 +98,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       try {
         // Transcribe the audio file
-        console.log("Starting transcription process...");
         const transcription = await openaiService.transcribeAudioFile(req.file.path);
         
-        console.log(`Transcription completed: "${transcription}" (${transcription.length} chars)`);
-        
-        // Check if transcription is meaningful
-        if (!transcription || transcription.trim().length === 0) {
-          console.warn("Transcription returned empty or whitespace-only result");
-          // Still return success but with empty text
-          fs.unlink(req.file.path, (err) => {
-            if (err) console.error("Error deleting temporary audio file:", err);
-          });
-          return res.status(200).json({ 
-            text: "",
-            success: true,
-            warning: "No speech detected in audio"
-          });
-        }
+        console.log("Transcription successful:", transcription.substring(0, 100) + "...");
         
         // If a session ID was provided, save this as a user message
-        if (sessionId && transcription.trim().length > 0) {
+        if (sessionId) {
           try {
-            console.log(`Saving transcription to session ${sessionId}: "${transcription}"`);
+            // Create student message with the transcription
             await storage.createMessage({
               sessionId,
               content: transcription,

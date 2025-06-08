@@ -60,54 +60,29 @@ class OpenAIService {
       const magicBytes = audioBuffer.slice(0, 4).toString('hex');
       console.log(`Magic bytes of audio data: ${magicBytes} (format: ${audioFormat})`);
       
-      // Try direct transcription first without conversion
+      // Let's try converting to mp3 first since that's the most reliable format for Whisper
       try {
-        console.log(`Attempting direct transcription: ${rawTempFilePath}`);
+        console.log(`Converting directly to MP3 first: ${rawTempFilePath} -> ${convertedTempFilePath}`);
         
-        const directTranscription = await this.client.audio.transcriptions.create({
-          file: createReadStream(rawTempFilePath),
-          model: WHISPER_MODEL,
-          language: "en",
-          response_format: "text",
-          temperature: 0.0,
-        });
+        // Try auto-detection with ffmpeg optimized for speech recognition
+        // 16kHz sample rate is optimal for Whisper, with speech-focused audio filters
+        await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -af lowpass=3000,highpass=200 -c:a libmp3lame -q:a 0 ${convertedTempFilePath}`);
+        console.log("MP3 conversion completed successfully with auto-detected format");
         
-        const result = typeof directTranscription === 'string' ? directTranscription.trim() : String(directTranscription).trim();
-        console.log(`Direct transcription result: "${result}" (${result.length} chars)`);
-        
-        if (result && result.length > 0) {
-          // Clean up files
-          try {
-            fs.unlinkSync(rawTempFilePath);
-          } catch (cleanupError) {
-            console.error("Failed to remove temp audio file:", cleanupError);
-          }
-          return result;
-        } else {
-          console.log("Direct transcription returned empty, trying conversion...");
-        }
-      } catch (directError) {
-        console.log("Direct transcription failed, trying conversion:", directError);
-      }
-
-      // If direct transcription fails or returns empty, try converting to mp3
-      try {
-        console.log(`Converting to MP3: ${rawTempFilePath} -> ${convertedTempFilePath}`);
-        
-        // Use ffmpeg with optimized settings for speech recognition
-        await exec(`ffmpeg -i ${rawTempFilePath} -ac 1 -ar 16000 -c:a libmp3lame -b:a 64k ${convertedTempFilePath}`);
-        console.log("MP3 conversion completed successfully");
-        
+        // Now use the converted file for transcription with improved options
+        // Important: Changed prompt approach to avoid having the prompt text appear in transcriptions
+        // Here we'll include common short phrases in the prompt to help Whisper recognize them better
         const transcription = await this.client.audio.transcriptions.create({
           file: createReadStream(convertedTempFilePath),
           model: WHISPER_MODEL,
           language: "en",
           response_format: "text",
-          temperature: 0.0,
+          temperature: 0.0,  // Use lowest temperature for more accurate transcriptions
+          // Include common short phrases in the prompt to improve recognition without influencing transcription
+          prompt: "Thank you. Thanks. Yes. No. Maybe. I agree. I disagree. I'm not sure. Okay. Sure."
         });
         
-        const result = typeof transcription === 'string' ? transcription.trim() : String(transcription).trim();
-        console.log(`MP3 transcription result: "${result}" (${result.length} chars)`);
+        console.log("Transcription with MP3 succeeded");
         
         // Clean up files
         try {
@@ -117,7 +92,7 @@ class OpenAIService {
           console.error("Failed to remove temp audio files:", cleanupError);
         }
         
-        return result;
+        return transcription;
       } catch (directError) {
         console.log("Direct transcription failed, trying conversion with FFmpeg", directError);
         
@@ -194,51 +169,28 @@ class OpenAIService {
     }
 
     try {
-      // Check if file exists and has content
-      const stats = fs.statSync(filePath);
-      if (stats.size === 0) {
-        console.error("Audio file is empty:", filePath);
-        throw new Error("Audio file is empty");
-      }
-      
-      console.log(`Transcribing audio file: ${filePath} (${stats.size} bytes)`);
-      
       const transcription = await this.client.audio.transcriptions.create({
         file: createReadStream(filePath),
         model: WHISPER_MODEL,
-        language: "en",
+        language: "en", // Default to English
         response_format: "text",
-        temperature: 0.0,
-        // Remove prompt to avoid hallucinations
+        temperature: 0.0, // Use lowest temperature for more accurate transcriptions
+        // Using a minimal prompt to avoid influencing the transcription content
+        // Using empty prompt as per documentation to prevent hallucinations
+        prompt: ""
       });
       
       // Handle different response formats
-      let result = '';
       if (typeof transcription === 'string') {
-        result = transcription.trim();
+        return transcription;
       } else if (typeof transcription === 'object' && transcription !== null && 'text' in transcription) {
-        result = ((transcription as any).text || '').trim();
+        return (transcription as any).text || '';
       } else {
-        result = String(transcription).trim();
+        return String(transcription);
       }
-      
-      console.log(`Transcription result: "${result}" (${result.length} chars)`);
-      
-      // If result is empty or very short, it might be silence or poor audio
-      if (result.length === 0) {
-        console.warn("Transcription returned empty result - likely silence or poor audio quality");
-        return ""; // Return empty string instead of throwing error
-      }
-      
-      if (result.length < 3) {
-        console.warn(`Very short transcription: "${result}" - might be background noise`);
-      }
-      
-      return result;
     } catch (error) {
       console.error("Error transcribing audio file with Whisper API:", error);
-      // Return empty string instead of throwing to allow conversation to continue
-      return "";
+      throw new Error("Failed to transcribe audio file. Please try again.");
     }
   }
 
