@@ -30,15 +30,13 @@ export default function AdminTopicsPage() {
   
   const { toast } = useToast();
 
-  // Load topics - only get actual custom topics from database
+  // Load topics
   const loadTopics = async () => {
     try {
       const response = await fetch('/api/custom-topics');
       if (response.ok) {
         const data = await response.json();
-        // Filter to only show custom topics (IDs >= 1000) that can actually be edited
-        const customTopics = data.filter((topic: CustomTopic) => topic.id >= 1000);
-        setTopics(customTopics);
+        setTopics(data);
       }
     } catch (error) {
       console.error('Failed to load topics:', error);
