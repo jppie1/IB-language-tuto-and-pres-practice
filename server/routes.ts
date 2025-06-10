@@ -751,7 +751,7 @@ Keep your response focused and concise (around 100-150 words).
   app.get("/api/custom-topics", async (req: Request, res: Response) => {
     try {
       // Your custom IB English B topics - hardcoded for deployment
-      const topics = [
+      const hardcodedTopics = [
         {
           id: 1,
           name: "DP1 IB English B -How Do Young Adults Deal With Stress?",
@@ -846,8 +846,25 @@ Keep your response focused and concise (around 100-150 words).
         }
       ];
       
-      console.log(`[API] Returning ${topics.length} hardcoded topics`);
-      return res.status(200).json(topics);
+      // Try to get custom topics from database and combine with hardcoded ones
+      try {
+        const customTopics = await storage.getAllCustomTopics();
+        
+        // Convert database topics to match the hardcoded format
+        const formattedCustomTopics = customTopics.map(topic => ({
+          id: topic.id + 1000, // Offset IDs to avoid conflicts
+          name: topic.name,
+          description: topic.description,
+          questions: topic.questions
+        }));
+        
+        const allTopics = [...hardcodedTopics, ...formattedCustomTopics];
+        console.log(`[API] Returning ${hardcodedTopics.length} hardcoded + ${customTopics.length} custom topics`);
+        return res.status(200).json(allTopics);
+      } catch (dbError) {
+        console.log(`[API] Database error, returning ${hardcodedTopics.length} hardcoded topics only:`, dbError);
+        return res.status(200).json(hardcodedTopics);
+      }
     } catch (error) {
       console.error("Failed to fetch topics:", error);
       return res.status(500).json({ error: "Failed to fetch topics" });
