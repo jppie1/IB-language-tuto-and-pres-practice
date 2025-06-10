@@ -902,6 +902,11 @@ export default function SimpleConversation2Page() {
   // Function to start a new conversation after feedback
   const startNewConversation = () => {
     resetSession();
+    // Reset to topic selection state
+    setTopicMode('standard');
+    setSelectedTopicId(null);
+    setCustomTopicName('');
+    setShowingFeedback(false);
   };
   
   // State for tracking if student wants to retry with the same topic
