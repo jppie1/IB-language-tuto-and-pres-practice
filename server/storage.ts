@@ -230,12 +230,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCustomTopic(id: number): Promise<CustomTopic | undefined> {
-    console.log(`[DEBUG] Looking for custom topic with ID: ${id}`);
     const [topic] = await db
       .select()
       .from(customTopics)
       .where(eq(customTopics.id, id));
-    console.log(`[DEBUG] Found topic:`, topic);
     return topic;
   }
 

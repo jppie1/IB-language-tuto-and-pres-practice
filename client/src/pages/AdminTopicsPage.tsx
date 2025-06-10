@@ -207,24 +207,32 @@ export default function AdminTopicsPage() {
                   <p className="text-sm text-muted-foreground mt-1">{topic.description}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button
-                    onClick={() => startEdit(topic)}
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center gap-1"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    Edit
-                  </Button>
-                  <Button
-                    onClick={() => handleDelete(topic.id)}
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center gap-1 text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    Delete
-                  </Button>
+                  {topic.id >= 1000 ? (
+                    <>
+                      <Button
+                        onClick={() => startEdit(topic)}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center gap-1"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </Button>
+                      <Button
+                        onClick={() => handleDelete(topic.id)}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center gap-1 text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Delete
+                      </Button>
+                    </>
+                  ) : (
+                    <span className="text-sm text-muted-foreground italic">
+                      Built-in topic (read-only)
+                    </span>
+                  )}
                 </div>
               </div>
             </CardHeader>
