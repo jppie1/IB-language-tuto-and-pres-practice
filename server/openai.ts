@@ -168,30 +168,52 @@ class OpenAIService {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
     }
 
-    try {
-      const transcription = await this.client.audio.transcriptions.create({
-        file: createReadStream(filePath),
-        model: WHISPER_MODEL,
-        language: "en", // Default to English
-        response_format: "text",
-        temperature: 0.0, // Use lowest temperature for more accurate transcriptions
-        // Using a minimal prompt to avoid influencing the transcription content
-        // Using empty prompt as per documentation to prevent hallucinations
-        prompt: ""
-      });
-      
-      // Handle different response formats
-      if (typeof transcription === 'string') {
-        return transcription;
-      } else if (typeof transcription === 'object' && transcription !== null && 'text' in transcription) {
-        return (transcription as any).text || '';
-      } else {
-        return String(transcription);
+    const maxRetries = 3;
+    const baseDelay = 1000; // 1 second
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const transcription = await this.client.audio.transcriptions.create({
+          file: createReadStream(filePath),
+          model: WHISPER_MODEL,
+          language: "en",
+          response_format: "text",
+          temperature: 0.0,
+          prompt: ""
+        }, {
+          timeout: 60000 // 60 second timeout
+        });
+        
+        // Handle different response formats
+        if (typeof transcription === 'string') {
+          return transcription;
+        } else if (typeof transcription === 'object' && transcription !== null && 'text' in transcription) {
+          return (transcription as any).text || '';
+        } else {
+          return String(transcription);
+        }
+      } catch (error: any) {
+        console.error(`Transcription attempt ${attempt}/${maxRetries} failed:`, error);
+        
+        // Check if it's a connection error that might benefit from retry
+        const isRetryableError = error.code === 'ECONNRESET' || 
+                                error.code === 'ETIMEDOUT' ||
+                                error.message?.includes('Connection error') ||
+                                error.message?.includes('timeout');
+        
+        if (attempt < maxRetries && isRetryableError) {
+          const delay = baseDelay * Math.pow(2, attempt - 1); // Exponential backoff
+          console.log(`Retrying in ${delay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+        
+        // If all retries failed or non-retryable error
+        throw new Error("Failed to transcribe audio file. Please try again.");
       }
-    } catch (error) {
-      console.error("Error transcribing audio file with Whisper API:", error);
-      throw new Error("Failed to transcribe audio file. Please try again.");
     }
+    
+    throw new Error("Failed to transcribe audio file after all retry attempts.");
   }
 
   async validateAPIKey(apiKey: string): Promise<boolean> {
