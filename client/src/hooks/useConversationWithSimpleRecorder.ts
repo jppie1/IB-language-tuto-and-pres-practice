@@ -233,6 +233,10 @@ export function useConversationWithSimpleRecorder({
         sessionId: session.id 
       });
       
+      // Reset timer state
+      setElapsedTime(0);
+      setTimerDisplay('00:00');
+      
       // Get feedback if enabled
       if (writtenFeedback) {
         try {
@@ -255,7 +259,7 @@ export function useConversationWithSimpleRecorder({
   
   // Timer effect
   useEffect(() => {
-    if (session && !session.endTime) {
+    if (session && !session.endTime && !isEnding) {
       const timer = setInterval(() => {
         setElapsedTime(prev => {
           const newTime = prev + 1;
@@ -265,15 +269,11 @@ export function useConversationWithSimpleRecorder({
           const seconds = newTime % 60;
           setTimerDisplay(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
           
-          // Log basic timer info
-          console.log("Basic timer update:", timerDisplay, "elapsed seconds:", newTime);
-          
           // Auto-end after 4 minutes (240 seconds)
-          if (newTime >= 240) {
+          if (newTime >= 240 && !isEnding) {
             console.log("4 minutes reached, auto-ending session");
-            // Force end the conversation immediately
             endConversation();
-            return 240; // Stop timer at exactly 4 minutes
+            return prev; // Keep the previous value to stop incrementing
           }
           
           return newTime;
@@ -282,7 +282,7 @@ export function useConversationWithSimpleRecorder({
       
       return () => clearInterval(timer);
     }
-  }, [session, timerDisplay, endConversation]);
+  }, [session, isEnding]);
   
   return {
     session,
