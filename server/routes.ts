@@ -750,38 +750,45 @@ Keep your response focused and concise (around 100-150 words).
   // Custom topics endpoints
   app.get("/api/custom-topics", async (req: Request, res: Response) => {
     try {
-      // Fetch all custom topics from database
-      const topics = await storage.getAllCustomTopics();
-      console.log(`[API] Returning ${topics.length} topics from database`);
-      return res.status(200).json(topics);
-    } catch (error) {
-      console.error("Failed to fetch topics from database:", error);
-      // Fallback to hardcoded topics if database fails
-      const fallbackTopics = [
+      // Your custom IB English B topics - hardcoded for deployment
+      const topics = [
         {
           id: 1,
-          name: "How Do Young Adults Deal With Stress?",
-          description: "Discussion about stress management and coping strategies for young adults",
+          name: "Human ingenuity a",
+          description: "Your custom topic description here",
           questions: [
-            "What is long-term stress?",
-            "Why don't many young people realize they're stressed?", 
-            "How do young people try to cope with stress?",
-            "What are some signs that someone is under too much stress?"
+            "Question 1 for Human ingenuity a",
+            "Question 2 for Human ingenuity a",
+            "Question 3 for Human ingenuity a"
           ]
         },
         {
           id: 2,
-          name: "Language and Identity",
-          description: "Exploring how language shapes our identity and cultural connections",
+          name: "Human ingenuity b", 
+          description: "Your custom topic description here",
           questions: [
-            "Do you feel different when you speak a different language?",
-            "Can speaking another language change how you think?",
-            "How can language connect people to culture and tradition?"
+            "Question 1 for Human ingenuity b",
+            "Question 2 for Human ingenuity b", 
+            "Question 3 for Human ingenuity b"
+          ]
+        },
+        {
+          id: 3,
+          name: "Human ingenuity c",
+          description: "Your custom topic description here", 
+          questions: [
+            "Question 1 for Human ingenuity c",
+            "Question 2 for Human ingenuity c",
+            "Question 3 for Human ingenuity c"
           ]
         }
       ];
-      console.log(`[API] Database failed, returning ${fallbackTopics.length} fallback topics`);
-      return res.status(200).json(fallbackTopics);
+      
+      console.log(`[API] Returning ${topics.length} hardcoded topics`);
+      return res.status(200).json(topics);
+    } catch (error) {
+      console.error("Failed to fetch topics:", error);
+      return res.status(500).json({ error: "Failed to fetch topics" });
     }
   });
 
