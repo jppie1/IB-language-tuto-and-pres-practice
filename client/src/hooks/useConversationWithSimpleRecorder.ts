@@ -268,9 +268,9 @@ export function useConversationWithSimpleRecorder({
           // Log basic timer info
           console.log("Basic timer update:", timerDisplay, "elapsed seconds:", newTime);
           
-          // Auto-end after 10 minutes (600 seconds)
-          if (newTime >= 600) {
-            console.log("10 minutes reached, auto-ending session");
+          // Auto-end after 4 minutes (240 seconds)
+          if (newTime >= 240) {
+            console.log("4 minutes reached, auto-ending session");
             
             try {
               endConversation().catch(error => {

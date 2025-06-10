@@ -579,9 +579,9 @@ class OpenAIService {
 
     // Count student responses (user messages) to determine if we need segmented feedback
     const studentResponses = conversationHistory.filter(msg => msg.role === "user");
-    const shouldUseSegmentedFeedback = studentResponses.length >= 5;
+    const shouldUseSegmentedFeedback = studentResponses.length >= 3;
 
-    console.log(`Generating feedback for ${studentResponses.length} student responses. Using ${shouldUseSegmentedFeedback ? 'segmented' : 'standard'} approach.`);
+    console.log(`Generating feedback for ${studentResponses.length} student responses. Using ${shouldUseSegmentedFeedback ? 'segmented' : 'standard'} approach for complete coverage.`);
 
     if (shouldUseSegmentedFeedback) {
       return await this.generateSegmentedFeedback(conversationHistory, topic, feedbackMode);
@@ -777,7 +777,7 @@ class OpenAIService {
     conversationHistory: { role: "user" | "assistant"; content: string }[]
   ): { role: "user" | "assistant"; content: string }[][] {
     const segments: { role: "user" | "assistant"; content: string }[][] = [];
-    const segmentSize = 6; // 3 Q&A pairs (6 messages)
+    const segmentSize = 4; // 2 Q&A pairs (4 messages) for better coverage
     
     for (let i = 0; i < conversationHistory.length; i += segmentSize) {
       const segment = conversationHistory.slice(i, i + segmentSize);

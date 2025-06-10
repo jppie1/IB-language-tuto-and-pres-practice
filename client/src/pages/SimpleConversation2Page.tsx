@@ -871,9 +871,9 @@ export default function SimpleConversation2Page() {
           const seconds = newTime % 60;
           setTimerDisplay(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
           
-          // Auto-end after 10 minutes (600 seconds)
-          if (newTime >= 600) {
-            console.log("10 minutes reached, auto-ending session");
+          // Auto-end after 4 minutes (240 seconds)
+          if (newTime >= 240) {
+            console.log("4 minutes reached, auto-ending session");
             try {
               endConversation().catch(error => {
                 console.error("Auto-end session error:", error);
