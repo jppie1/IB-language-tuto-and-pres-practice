@@ -30,13 +30,15 @@ export default function AdminTopicsPage() {
   
   const { toast } = useToast();
 
-  // Load topics
+  // Load topics - only get actual custom topics from database
   const loadTopics = async () => {
     try {
       const response = await fetch('/api/custom-topics');
       if (response.ok) {
         const data = await response.json();
-        setTopics(data);
+        // Filter to only show custom topics (IDs >= 1000) that can actually be edited
+        const customTopics = data.filter((topic: CustomTopic) => topic.id >= 1000);
+        setTopics(customTopics);
       }
     } catch (error) {
       console.error('Failed to load topics:', error);
@@ -56,7 +58,6 @@ export default function AdminTopicsPage() {
   };
 
   const startEdit = (topic: CustomTopic) => {
-    console.log('Starting edit for topic:', topic);
     setFormData({
       name: topic.name,
       description: topic.description,
@@ -64,7 +65,6 @@ export default function AdminTopicsPage() {
     });
     setEditingId(topic.id);
     setShowAddForm(false);
-    console.log('Edit state set - editingId:', topic.id);
   };
 
   const startAdd = () => {
