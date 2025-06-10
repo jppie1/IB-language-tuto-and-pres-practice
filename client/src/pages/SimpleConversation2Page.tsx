@@ -991,52 +991,7 @@ export default function SimpleConversation2Page() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
-              {/* Grammar section */}
-              <div className="rounded-lg border p-4 bg-orange-50">
-                <h3 className="text-lg font-semibold mb-2 flex items-center text-orange-700">
-                  <PenTool className="h-5 w-5 mr-2" />
-                  Grammar
-                </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.grammar === 'string' ? feedback.grammar.replace(/[{}"]/g, '') : JSON.stringify(feedback.grammar)}} />
-              </div>
-              
-              {/* Fluency section */}
-              <div className="rounded-lg border p-4 bg-blue-50">
-                <h3 className="text-lg font-semibold mb-2 flex items-center text-blue-700">
-                  <Mic className="h-5 w-5 mr-2" />
-                  Fluency
-                </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.fluency === 'string' ? feedback.fluency.replace(/[{}"]/g, '') : JSON.stringify(feedback.fluency)}} />
-              </div>
-              
-              {/* Vocabulary section */}
-              <div className="rounded-lg border p-4 bg-green-50">
-                <h3 className="text-lg font-semibold mb-2 flex items-center text-green-700">
-                  <BookOpen className="h-5 w-5 mr-2" />
-                  Vocabulary
-                </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.vocabulary === 'string' ? feedback.vocabulary.replace(/[{}"]/g, '') : JSON.stringify(feedback.vocabulary)}} />
-              </div>
-              
-              {/* Structure section */}
-              <div className="rounded-lg border p-4 bg-purple-50">
-                <h3 className="text-lg font-semibold mb-2 flex items-center text-purple-700">
-                  <LayoutGrid className="h-5 w-5 mr-2" />
-                  Structure
-                </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.structure === 'string' ? feedback.structure.replace(/[{}"]/g, '') : JSON.stringify(feedback.structure)}} />
-              </div>
-              
-              {/* Overall Assessment */}
-              <div className="rounded-lg border p-4 bg-gray-50">
-                <h3 className="text-lg font-semibold mb-2 flex items-center">
-                  <CheckCircle className="h-5 w-5 mr-2" />
-                  Overall Assessment
-                </h3>
-                <div className="whitespace-pre-wrap prose max-w-none" dangerouslySetInnerHTML={{__html: typeof feedback.overallAssessment === 'string' ? feedback.overallAssessment.replace(/[{}"]/g, '') : JSON.stringify(feedback.overallAssessment)}} />
-              </div>
-            </div>
+            <InteractiveFeedback feedback={feedback} />
           </CardContent>
         </Card>
         

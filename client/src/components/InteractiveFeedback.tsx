@@ -47,22 +47,41 @@ export default function InteractiveFeedback({ feedback }: InteractiveFeedbackPro
   // Parse grammar exercises from feedback text
   const parseGrammarExercises = (grammarText: string): GrammarExercise[] => {
     const exercises: GrammarExercise[] = [];
-    const exercisePattern = /You said: ['"]([^'"]+)['"].*?Choose.*?\[([^\]]+)\]/g;
-    let match;
-    let id = 0;
-
-    while ((match = exercisePattern.exec(grammarText)) !== null) {
-      const originalText = match[1];
-      const choicesText = match[2];
-      const choices = choicesText.split('|').map(choice => choice.trim());
+    
+    try {
+      // Try to parse as JSON first (new format)
+      const grammarData = JSON.parse(grammarText);
       
-      exercises.push({
-        id: `grammar-${id++}`,
-        originalText,
-        choices,
-        correctAnswer: choices[1] || choices[0], // Assume second choice is correct by default
-        explanation: "Grammar correction needed"
-      });
+      if (grammarData.errors && Array.isArray(grammarData.errors)) {
+        grammarData.errors.forEach((error: any, index: number) => {
+          exercises.push({
+            id: `grammar-${index}`,
+            originalText: error.incorrect || '',
+            choices: error.options || [],
+            correctAnswer: error.options?.[0] || '',
+            explanation: error.explanation || "Grammar correction needed"
+          });
+        });
+      }
+    } catch (jsonError) {
+      // Fallback to text parsing for old format
+      const exercisePattern = /You said: ['"]([^'"]+)['"].*?Choose.*?\[([^\]]+)\]/g;
+      let match;
+      let id = 0;
+
+      while ((match = exercisePattern.exec(grammarText)) !== null) {
+        const originalText = match[1];
+        const choicesText = match[2];
+        const choices = choicesText.split('|').map(choice => choice.trim());
+        
+        exercises.push({
+          id: `grammar-${id++}`,
+          originalText,
+          choices,
+          correctAnswer: choices[1] || choices[0],
+          explanation: "Grammar correction needed"
+        });
+      }
     }
 
     return exercises;
@@ -71,20 +90,38 @@ export default function InteractiveFeedback({ feedback }: InteractiveFeedbackPro
   // Parse transition suggestions
   const parseTransitionSuggestions = (fluencyText: string): TransitionSuggestion[] => {
     const suggestions: TransitionSuggestion[] = [];
-    const transitionWords = ["First", "Moreover", "For example", "However", "In conclusion", "As a result", "On the other hand"];
     
-    // Simple parsing - in a real implementation, this would be more sophisticated
-    transitionWords.forEach((word, index) => {
-      if (fluencyText.includes(word)) {
-        suggestions.push({
-          id: `transition-${index}`,
-          originalText: "Your response could be improved",
-          improvedText: `${word}, your response flows better`,
-          transitionPhrase: word,
-          placement: "At the beginning of sentences"
+    try {
+      // Try to parse as JSON first
+      const fluencyData = JSON.parse(fluencyText);
+      
+      if (fluencyData.transitions && Array.isArray(fluencyData.transitions)) {
+        fluencyData.transitions.forEach((transition: any, index: number) => {
+          suggestions.push({
+            id: `transition-${index}`,
+            originalText: transition.before || '',
+            improvedText: transition.after || '',
+            transitionPhrase: transition.phrase || '',
+            placement: transition.placement || 'beginning'
+          });
         });
       }
-    });
+    } catch (jsonError) {
+      // Fallback to text parsing
+      const transitionWords = ["First", "Moreover", "For example", "However", "In conclusion", "As a result", "On the other hand"];
+      
+      transitionWords.forEach((word, index) => {
+        if (fluencyText.includes(word)) {
+          suggestions.push({
+            id: `transition-${index}`,
+            originalText: "Your response could be improved",
+            improvedText: `${word}, your response flows better`,
+            transitionPhrase: word,
+            placement: "At the beginning of sentences"
+          });
+        }
+      });
+    }
 
     return suggestions;
   };
@@ -92,21 +129,39 @@ export default function InteractiveFeedback({ feedback }: InteractiveFeedbackPro
   // Parse vocabulary upgrades
   const parseVocabularyUpgrades = (vocabularyText: string): VocabularyUpgrade[] => {
     const upgrades: VocabularyUpgrade[] = [];
-    const upgradePattern = /Instead of ['"]([^'"]+)['"].*?try[:\s]+([^.]+)/g;
-    let match;
-    let id = 0;
-
-    while ((match = upgradePattern.exec(vocabularyText)) !== null) {
-      const originalWord = match[1];
-      const alternativesText = match[2];
-      const alternatives = alternativesText.split(/,|→/).map(alt => alt.trim().replace(/['"]/g, ''));
+    
+    try {
+      // Try to parse as JSON first
+      const vocabularyData = JSON.parse(vocabularyText);
       
-      upgrades.push({
-        id: `vocab-${id++}`,
-        originalWord,
-        alternatives: alternatives.filter(alt => alt.length > 0),
-        context: "Use in formal contexts"
-      });
+      if (vocabularyData.upgrades && Array.isArray(vocabularyData.upgrades)) {
+        vocabularyData.upgrades.forEach((upgrade: any, index: number) => {
+          upgrades.push({
+            id: `vocab-${index}`,
+            originalWord: upgrade.original || '',
+            alternatives: upgrade.alternatives || [],
+            context: upgrade.context || 'Use in formal contexts'
+          });
+        });
+      }
+    } catch (jsonError) {
+      // Fallback to text parsing
+      const upgradePattern = /Instead of ['"]([^'"]+)['"].*?try[:\s]+([^.]+)/g;
+      let match;
+      let id = 0;
+
+      while ((match = upgradePattern.exec(vocabularyText)) !== null) {
+        const originalWord = match[1];
+        const alternativesText = match[2];
+        const alternatives = alternativesText.split(/,|→/).map(alt => alt.trim().replace(/['"]/g, ''));
+        
+        upgrades.push({
+          id: `vocab-${id++}`,
+          originalWord,
+          alternatives: alternatives.filter(alt => alt.length > 0),
+          context: "Use in formal contexts"
+        });
+      }
     }
 
     return upgrades;
