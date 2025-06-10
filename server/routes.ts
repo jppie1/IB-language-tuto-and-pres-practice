@@ -944,12 +944,15 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(401).json({ error: "Not authenticated" });
       }
       
-      const topicId = parseInt(req.params.id);
-      if (isNaN(topicId)) {
+      const frontendTopicId = parseInt(req.params.id);
+      if (isNaN(frontendTopicId)) {
         return res.status(400).json({ error: "Invalid topic ID" });
       }
       
-      const topic = await storage.getCustomTopic(topicId);
+      // Convert frontend ID back to database ID (remove the +1000 offset)
+      const databaseTopicId = frontendTopicId >= 1000 ? frontendTopicId - 1000 : frontendTopicId;
+      
+      const topic = await storage.getCustomTopic(databaseTopicId);
       
       if (!topic) {
         return res.status(404).json({ error: "Topic not found" });
@@ -977,7 +980,7 @@ Keep your response focused and concise (around 100-150 words).
         updateData.questions = questions.filter(q => typeof q === 'string');
       }
       
-      const updatedTopic = await storage.updateCustomTopic(topicId, updateData);
+      const updatedTopic = await storage.updateCustomTopic(databaseTopicId, updateData);
       
       return res.status(200).json({ topic: updatedTopic });
     } catch (error) {
@@ -992,12 +995,15 @@ Keep your response focused and concise (around 100-150 words).
         return res.status(401).json({ error: "Not authenticated" });
       }
       
-      const topicId = parseInt(req.params.id);
-      if (isNaN(topicId)) {
+      const frontendTopicId = parseInt(req.params.id);
+      if (isNaN(frontendTopicId)) {
         return res.status(400).json({ error: "Invalid topic ID" });
       }
       
-      const topic = await storage.getCustomTopic(topicId);
+      // Convert frontend ID back to database ID (remove the +1000 offset)
+      const databaseTopicId = frontendTopicId >= 1000 ? frontendTopicId - 1000 : frontendTopicId;
+      
+      const topic = await storage.getCustomTopic(databaseTopicId);
       
       if (!topic) {
         return res.status(404).json({ error: "Topic not found" });
@@ -1005,7 +1011,7 @@ Keep your response focused and concise (around 100-150 words).
       
       // Topics are now shared among all users - no ownership check needed
       
-      const success = await storage.deleteCustomTopic(topicId);
+      const success = await storage.deleteCustomTopic(databaseTopicId);
       
       if (success) {
         return res.status(200).json({ success: true });
