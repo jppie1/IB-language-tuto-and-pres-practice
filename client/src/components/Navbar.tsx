@@ -102,6 +102,14 @@ export function Navbar() {
                     Custom Topics
                   </Link>
                 </DropdownMenuItem>
+                {user.isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin" className="cursor-pointer w-full flex items-center">
+                      <MessageSquare className="mr-2 h-4 w-4" />
+                      Admin Topics
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="cursor-pointer"
