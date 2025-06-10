@@ -146,10 +146,7 @@ export default function AdminTopicsPage() {
       </div>
 
       {/* Add/Edit Form */}
-      {(() => {
-        console.log('Form display check - showAddForm:', showAddForm, 'editingId:', editingId);
-        return (showAddForm || editingId);
-      })() && (
+      {(showAddForm || editingId !== null) && (
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>{editingId ? "Edit Topic" : "Add New Topic"}</CardTitle>
