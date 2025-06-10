@@ -56,6 +56,7 @@ export default function AdminTopicsPage() {
   };
 
   const startEdit = (topic: CustomTopic) => {
+    console.log('Starting edit for topic:', topic);
     setFormData({
       name: topic.name,
       description: topic.description,
@@ -63,6 +64,7 @@ export default function AdminTopicsPage() {
     });
     setEditingId(topic.id);
     setShowAddForm(false);
+    console.log('Edit state set - editingId:', topic.id);
   };
 
   const startAdd = () => {
