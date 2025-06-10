@@ -271,14 +271,9 @@ export function useConversationWithSimpleRecorder({
           // Auto-end after 4 minutes (240 seconds)
           if (newTime >= 240) {
             console.log("4 minutes reached, auto-ending session");
-            
-            try {
-              endConversation().catch(error => {
-                console.error("End session error:", error);
-              });
-            } catch (error) {
-              console.error("End session error:", error);
-            }
+            // Force end the conversation immediately
+            endConversation();
+            return 240; // Stop timer at exactly 4 minutes
           }
           
           return newTime;

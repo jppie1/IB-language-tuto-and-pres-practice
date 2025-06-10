@@ -869,23 +869,21 @@ export default function SimpleConversation2Page() {
           // Format time display
           const minutes = Math.floor(newTime / 60);
           const seconds = newTime % 60;
-          setTimerDisplay(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+          const timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          
+          // Add warning color for last 30 seconds
+          if (newTime >= 210) {
+            setTimerDisplay(`⚠️ ${timeStr}`);
+          } else {
+            setTimerDisplay(timeStr);
+          }
           
           // Auto-end after 4 minutes (240 seconds)
           if (newTime >= 240) {
             console.log("4 minutes reached, auto-ending session");
-            try {
-              endConversation().catch(error => {
-                console.error("Auto-end session error:", error);
-                // Force reset if auto-ending fails
-                setErrorMessage("Session auto-ended due to time limit, but feedback could not be generated.");
-                resetSession();
-              });
-            } catch (error) {
-              console.error("Error in auto-end logic:", error);
-              setErrorMessage("Session auto-ended due to time limit");
-              resetSession();
-            }
+            // Force end the conversation immediately
+            endConversation();
+            return 240; // Stop timer at exactly 4 minutes
           }
           
           return newTime;

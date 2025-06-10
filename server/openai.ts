@@ -577,18 +577,105 @@ class OpenAIService {
       throw new Error("OpenAI client not initialized. Please provide API key first.");
     }
 
-    // Count student responses (user messages) to determine if we need segmented feedback
+    // Count student responses (user messages) to ensure comprehensive feedback
     const studentResponses = conversationHistory.filter(msg => msg.role === "user");
-    const shouldUseSegmentedFeedback = studentResponses.length >= 3;
+    console.log(`Generating comprehensive feedback for ${studentResponses.length} student responses.`);
 
-    console.log(`Generating feedback for ${studentResponses.length} student responses. Using ${shouldUseSegmentedFeedback ? 'segmented' : 'standard'} approach for complete coverage.`);
+    // Use enhanced feedback that analyzes all responses individually
+    return await this.generateComprehensiveFeedback(conversationHistory, topic, feedbackMode);
+  }
 
-    if (shouldUseSegmentedFeedback) {
-      return await this.generateSegmentedFeedback(conversationHistory, topic, feedbackMode);
+  private async generateComprehensiveFeedback(
+    conversationHistory: { role: "user" | "assistant"; content: string }[],
+    topic: string,
+    feedbackMode: string
+  ): Promise<AIFeedback> {
+    if (!this.client) {
+      throw new Error("OpenAI client not initialized");
     }
 
-    // For shorter conversations, use the existing approach
-    return await this.generateStandardFeedback(conversationHistory, topic, feedbackMode);
+    // Extract all student responses for individual analysis
+    const studentResponses = conversationHistory.filter(msg => msg.role === "user").map(msg => msg.content);
+    
+    let systemPrompt = '';
+    
+    if (feedbackMode === "full") {
+      // Full Interactive Feedback Mode
+      systemPrompt = `
+      🧠 COMPREHENSIVE INTERACTIVE FEEDBACK MODE
+      You are an English B Speaking Tutor. Create detailed interactive feedback covering ALL student responses:
+
+      ANALYZE EACH RESPONSE INDIVIDUALLY:
+      ${studentResponses.map((response, i) => `Response ${i + 1}: "${response}"`).join('\n')}
+
+      1. GRAMMAR INTERACTIVE EXERCISES:
+      ➔ Find 3-5 grammar errors from ALL responses combined
+      ➔ Create multiple choice format: "You said: 'I have many friend' → Choose: [many friends | much friends | many friend]"
+      ➔ Include explanations: "(Countable nouns need plural form)"
+
+      2. TRANSITION EXPRESSION COACHING:
+      ➔ Identify 3-4 places across ALL responses where transitions would improve flow
+      ➔ Suggest specific phrases: "First,", "Moreover,", "For example,", "On the other hand,", "In conclusion,", "As a result,"
+      ➔ Show before/after examples with transitions added
+
+      3. VOCABULARY ENHANCEMENT:
+      ➔ Find 3-4 basic words from ALL responses to upgrade
+      ➔ Format: "Instead of 'very good' → try: 'excellent', 'outstanding', 'remarkable'"
+      ➔ Include context: "Use 'remarkable' for impressive achievements"
+
+      4. STRUCTURE ANALYSIS:
+      ➔ Comment on how well responses were organized across the conversation
+      ➔ Note any missing REE structure (Reason, Example, Explanation)
+
+      5. OVERALL ASSESSMENT:
+      ➔ Use evaluation symbols: ✅ (excellent), 🔄 (needs improvement), ⛔ (significant issues)
+      ➔ Give specific improvement suggestions
+
+      Format as JSON with: grammar, fluency, vocabulary, structure, overallAssessment, modelAnswer, practiceSuggestion.
+      Use HTML formatting for interactive elements.
+      IMPORTANT: Address patterns from ALL ${studentResponses.length} responses, not just one.
+      `;
+    } else {
+      // Speed mode - still comprehensive but shorter
+      systemPrompt = `
+      ⚡ SPEED COMPREHENSIVE FEEDBACK MODE
+      Analyze ALL ${studentResponses.length} student responses about "${topic}":
+
+      ${studentResponses.map((response, i) => `Response ${i + 1}: "${response}"`).join('\n')}
+
+      Provide concise but complete feedback covering:
+      - Grammar patterns across ALL responses
+      - Fluency observations from the entire conversation
+      - Vocabulary usage throughout all responses
+      - Overall structure and coherence
+
+      Use evaluation symbols: ✅ (excellent), 🔄 (needs improvement), ⛔ (significant issues)
+
+      Format as JSON with: grammar, fluency, vocabulary, structure, overallAssessment, modelAnswer, practiceSuggestion.
+      `;
+    }
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Please analyze this conversation about "${topic}" and provide comprehensive feedback covering all student responses.` }
+        ],
+        response_format: { type: "json_object" }
+      });
+
+      const content = response.choices[0].message.content;
+      if (!content) {
+        throw new Error("No content in response");
+      }
+      
+      const parsedFeedback = JSON.parse(content) as AIFeedback;
+      return parsedFeedback;
+    } catch (error: any) {
+      console.error("Error generating comprehensive feedback from OpenAI:", error);
+      throw new Error("Failed to generate comprehensive feedback. Please try again.");
+    }
   }
 
   private async generateStandardFeedback(
