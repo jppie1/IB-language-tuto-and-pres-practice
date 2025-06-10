@@ -848,7 +848,9 @@ Keep your response focused and concise (around 100-150 words).
       
       // Try to get custom topics from database and combine with hardcoded ones
       try {
+        console.log('[API] Attempting to fetch custom topics from database...');
         const customTopics = await storage.getAllCustomTopics();
+        console.log(`[API] Successfully fetched ${customTopics.length} custom topics from database`);
         
         // Convert database topics to match the hardcoded format
         const formattedCustomTopics = customTopics.map(topic => ({
@@ -862,7 +864,7 @@ Keep your response focused and concise (around 100-150 words).
         console.log(`[API] Returning ${hardcodedTopics.length} hardcoded + ${customTopics.length} custom topics`);
         return res.status(200).json(allTopics);
       } catch (dbError) {
-        console.log(`[API] Database error, returning ${hardcodedTopics.length} hardcoded topics only:`, dbError);
+        console.error(`[API] Database error, returning ${hardcodedTopics.length} hardcoded topics only:`, dbError);
         return res.status(200).json(hardcodedTopics);
       }
     } catch (error) {
