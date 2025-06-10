@@ -904,7 +904,7 @@ export default function SimpleConversation2Page() {
     resetSession();
     // Reset to topic selection state
     setTopicMode('standard');
-    setSelectedTopicId(null);
+    setTopic('');
     setCustomTopicName('');
     setShowingFeedback(false);
   };

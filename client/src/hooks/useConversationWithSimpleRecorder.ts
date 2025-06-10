@@ -257,7 +257,7 @@ export function useConversationWithSimpleRecorder({
     }
   }, [session, isRecording, stopRecording, writtenFeedback]);
   
-  // Timer effect
+  // Timer effect - separate the auto-end logic to prevent recursive calls
   useEffect(() => {
     if (session && !session.endTime && !isEnding) {
       const timer = setInterval(() => {
@@ -269,13 +269,6 @@ export function useConversationWithSimpleRecorder({
           const seconds = newTime % 60;
           setTimerDisplay(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
           
-          // Auto-end after 4 minutes (240 seconds)
-          if (newTime >= 240 && !isEnding) {
-            console.log("4 minutes reached, auto-ending session");
-            endConversation();
-            return prev; // Keep the previous value to stop incrementing
-          }
-          
           return newTime;
         });
       }, 1000);
@@ -283,6 +276,14 @@ export function useConversationWithSimpleRecorder({
       return () => clearInterval(timer);
     }
   }, [session, isEnding]);
+
+  // Separate effect for auto-ending to prevent recursive loops
+  useEffect(() => {
+    if (elapsedTime >= 240 && session && !session.endTime && !isEnding) {
+      console.log("4 minutes reached, auto-ending session");
+      endConversation();
+    }
+  }, [elapsedTime, session, isEnding, endConversation]);
   
   return {
     session,
