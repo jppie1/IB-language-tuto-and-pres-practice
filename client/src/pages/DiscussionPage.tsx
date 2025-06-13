@@ -414,9 +414,9 @@ export default function DiscussionPage() {
                 <h4 className="font-semibold">{extract.title}</h4>
                 <p className="text-sm text-muted-foreground mb-3">by {extract.author}</p>
                 <div className="text-sm bg-muted p-3 rounded max-h-32 overflow-y-auto">
-                  {extract.text.length > 200 
+                  {extract.text && extract.text.length > 200 
                     ? `${extract.text.substring(0, 200)}...`
-                    : extract.text
+                    : extract.text || "No extract text available"
                   }
                 </div>
               </CardContent>
