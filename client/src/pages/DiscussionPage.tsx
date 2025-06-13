@@ -59,24 +59,19 @@ export default function DiscussionPage() {
 
   // Load discussion session data
   useEffect(() => {
-    console.log("DiscussionPage: useEffect triggered, sessionId:", sessionId);
-    
     if (!sessionId) {
-      console.log("DiscussionPage: No sessionId provided");
       setIsLoading(false);
       return;
     }
 
     async function loadDiscussion() {
       try {
-        console.log("DiscussionPage: Fetching discussion session", sessionId);
         const response = await fetch(`/api/discussion-sessions/${sessionId}`);
         if (!response.ok) {
           throw new Error("Failed to load discussion session");
         }
 
         const data = await response.json();
-        console.log("DiscussionPage: Loaded discussion data:", data);
         setSession(data.session);
         setExchanges(data.exchanges || []);
         setPreparedSpeech(data.preparedSpeech);
@@ -90,7 +85,6 @@ export default function DiscussionPage() {
         });
         navigate("/");
       } finally {
-        console.log("DiscussionPage: Setting isLoading to false");
         setIsLoading(false);
       }
     }
@@ -205,7 +199,9 @@ export default function DiscussionPage() {
         });
 
         if (response.ok) {
-          // Update local state
+          const responseData = await response.json();
+          
+          // Update local state with the response
           const updatedExchanges = [...exchanges];
           updatedExchanges[currentExchangeIndex] = {
             ...currentExchange,
@@ -214,11 +210,41 @@ export default function DiscussionPage() {
           };
           setExchanges(updatedExchanges);
           
-          // Move to next question or end if this was the last one
-          if (currentExchangeIndex < exchanges.length - 1) {
+          // Check if a new question was generated
+          if (responseData.newQuestionCreated && responseData.newQuestion) {
+            // Add the new question to the exchanges
+            const newExchanges = [...updatedExchanges, responseData.newQuestion];
+            setExchanges(newExchanges);
             setCurrentExchangeIndex(currentExchangeIndex + 1);
+            
+            // Play AI voice response if there's a conversational response
+            if (responseData.newQuestion.metadata) {
+              try {
+                const metadata = JSON.parse(responseData.newQuestion.metadata);
+                if (metadata.conversationalResponse) {
+                  // Use text-to-speech for the AI response
+                  const utterance = new SpeechSynthesisUtterance(metadata.conversationalResponse);
+                  utterance.rate = 0.9;
+                  utterance.pitch = 1.0;
+                  speechSynthesis.speak(utterance);
+                }
+              } catch (e) {
+                console.warn("Could not parse metadata for voice response");
+              }
+            }
           } else {
-            endDiscussion();
+            // No new question generated, check if we should end or continue
+            if (updatedExchanges.length >= 3) {
+              // End after 3 exchanges (reasonable for discussion phase)
+              endDiscussion();
+            } else {
+              // Move to next existing question if available
+              if (currentExchangeIndex < exchanges.length - 1) {
+                setCurrentExchangeIndex(currentExchangeIndex + 1);
+              } else {
+                endDiscussion();
+              }
+            }
           }
         }
       }
@@ -265,7 +291,7 @@ export default function DiscussionPage() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  console.log("DiscussionPage: Render state - isLoading:", isLoading, "session:", session, "exchanges length:", exchanges.length);
+
 
   if (isLoading) {
     return (
