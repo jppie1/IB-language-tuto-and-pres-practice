@@ -200,7 +200,6 @@ export default function DiscussionPage() {
 
         if (response.ok) {
           const responseData = await response.json();
-          console.log("Discussion response data:", responseData);
           
           // Update local state with the response
           const updatedExchanges = [...exchanges];
@@ -212,7 +211,6 @@ export default function DiscussionPage() {
           setExchanges(updatedExchanges);
           
           // Check if a new question was generated
-          console.log("Checking for new question - newQuestionCreated:", responseData.newQuestionCreated, "newQuestion:", responseData.newQuestion);
           if (responseData.newQuestionCreated && responseData.newQuestion) {
             // Add the new question to the exchanges
             const newExchanges = [...updatedExchanges, responseData.newQuestion];
@@ -224,14 +222,33 @@ export default function DiscussionPage() {
               try {
                 const metadata = JSON.parse(responseData.newQuestion.metadata);
                 if (metadata.conversationalResponse) {
-                  // Use text-to-speech for the AI response
-                  const utterance = new SpeechSynthesisUtterance(metadata.conversationalResponse);
-                  utterance.rate = 0.9;
-                  utterance.pitch = 1.0;
-                  speechSynthesis.speak(utterance);
+                  
+                  // Delay slightly to let UI update first
+                  setTimeout(() => {
+                    const utterance = new SpeechSynthesisUtterance(metadata.conversationalResponse);
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1.0;
+                    utterance.voice = speechSynthesis.getVoices().find(voice => 
+                      voice.name.includes('Google') || voice.name.includes('Microsoft')
+                    ) || speechSynthesis.getVoices()[0];
+                    
+                    // Speak the conversational response first
+                    speechSynthesis.speak(utterance);
+                    
+                    // Then speak the question after a brief pause
+                    utterance.onend = () => {
+                      setTimeout(() => {
+                        const questionUtterance = new SpeechSynthesisUtterance(responseData.newQuestion.question);
+                        questionUtterance.rate = 0.9;
+                        questionUtterance.pitch = 1.0;
+                        questionUtterance.voice = utterance.voice;
+                        speechSynthesis.speak(questionUtterance);
+                      }, 500);
+                    };
+                  }, 300);
                 }
               } catch (e) {
-                console.warn("Could not parse metadata for voice response");
+                console.warn("Could not parse metadata for voice response", e);
               }
             }
           } else {
