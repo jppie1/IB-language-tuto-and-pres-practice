@@ -59,16 +59,24 @@ export default function DiscussionPage() {
 
   // Load discussion session data
   useEffect(() => {
-    if (!sessionId) return;
+    console.log("DiscussionPage: useEffect triggered, sessionId:", sessionId);
+    
+    if (!sessionId) {
+      console.log("DiscussionPage: No sessionId provided");
+      setIsLoading(false);
+      return;
+    }
 
     async function loadDiscussion() {
       try {
+        console.log("DiscussionPage: Fetching discussion session", sessionId);
         const response = await fetch(`/api/discussion-sessions/${sessionId}`);
         if (!response.ok) {
           throw new Error("Failed to load discussion session");
         }
 
         const data = await response.json();
+        console.log("DiscussionPage: Loaded discussion data:", data);
         setSession(data.session);
         setExchanges(data.exchanges || []);
         setPreparedSpeech(data.preparedSpeech);
@@ -82,6 +90,7 @@ export default function DiscussionPage() {
         });
         navigate("/");
       } finally {
+        console.log("DiscussionPage: Setting isLoading to false");
         setIsLoading(false);
       }
     }
@@ -255,6 +264,8 @@ export default function DiscussionPage() {
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
+
+  console.log("DiscussionPage: Render state - isLoading:", isLoading, "session:", session, "exchanges length:", exchanges.length);
 
   if (isLoading) {
     return (
