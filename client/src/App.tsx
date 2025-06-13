@@ -23,14 +23,14 @@ function Router() {
       <main className="flex-1">
         <Switch>
           <Route path="/auth" component={AuthPage} />
-          <ProtectedRoute path="/" component={SimpleConversation2Page} />
-          <ProtectedRoute path="/profile" component={ProfilePage} />
-          <ProtectedRoute path="/topics" component={TopicsPage} />
-          <ProtectedRoute path="/literary-extracts" component={LiteraryExtractsPage} />
-          <ProtectedRoute path="/prepared-speech/:id" component={PreparedSpeechPage} />
           <ProtectedRoute path="/discussion/:id" component={DiscussionPage} />
           <ProtectedRoute path="/discussion-feedback/:id" component={DiscussionFeedbackPage} />
+          <ProtectedRoute path="/prepared-speech/:id" component={PreparedSpeechPage} />
+          <ProtectedRoute path="/literary-extracts" component={LiteraryExtractsPage} />
+          <ProtectedRoute path="/topics" component={TopicsPage} />
+          <ProtectedRoute path="/profile" component={ProfilePage} />
           <ProtectedRoute path="/admin" component={AdminTopicsPage} />
+          <ProtectedRoute path="/" component={SimpleConversation2Page} />
           <Route component={NotFound} />
         </Switch>
       </main>
